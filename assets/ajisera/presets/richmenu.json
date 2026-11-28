@@ -1,0 +1,17 @@
+{
+  "title": "リッチメニュー（仮）",
+  "template": "menu-2x2",
+  "size": "2500x1686",
+  "values": {
+    "image": null,
+    "headline": "**アジセラ**公式メニュー",
+    "sub": "気になるメニューをタップしてください",
+    "ribbon": "おすすめ",
+    "buttons": [
+      { "label": "まずはここから", "title": "無料説明会に\n参加する", "icon": null },
+      { "label": "LINE登録の方へ", "title": "5大特典を\n受け取る", "icon": null },
+      { "label": "3分でわかる", "title": "Shopee物販の\nはじめ方", "icon": null },
+      { "label": "お気軽にどうぞ", "title": "質問・相談を\n送る", "icon": null }
+    ]
+  }
+}

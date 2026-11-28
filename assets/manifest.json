@@ -15,6 +15,21 @@
           "id": "5dai-tokuten",
           "template": "tokuten-list",
           "title": "5大特典"
+        },
+        {
+          "id": "kinkyu-banner",
+          "template": "banner-wide",
+          "title": "緊急開催バナー（仮）"
+        },
+        {
+          "id": "richmenu",
+          "template": "menu-2x2",
+          "title": "リッチメニュー（仮）"
+        },
+        {
+          "id": "setsumeikai-2kaijo",
+          "template": "event-multi",
+          "title": "説明会・2日程（仮）"
         }
       ]
     },
@@ -39,7 +54,13 @@
           "thumb": "_thumbs/person_green.bcb4ce52.png"
         }
       ],
-      "presets": []
+      "presets": [
+        {
+          "id": "webinar-kokuchi",
+          "template": "kokuchi",
+          "title": "ウェビナー告知"
+        }
+      ]
     }
   ]
 }

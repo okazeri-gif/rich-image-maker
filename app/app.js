@@ -2,7 +2,7 @@
 
 import { loadTemplate, ensureFonts, waitFonts, render, fit, BASE_CSS, DEFAULT_COLORS, isEmpty } from './engine.js';
 import { loadImage, loadThumb, remember } from './images.js';
-import { exportPng } from './export.js';
+import { exportPng, exportJpeg } from './export.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, props = {}, ...kids) => {
@@ -112,9 +112,32 @@ function draw() {
   if (S.root) S.root.replaceWith(root); else shadow.append(root);
   S.root = root;
   showWarns(fit(root, S.tpl, state()));
+  showAreas();
   S.fontsReady = waitFonts(root, S.tpl.def.fonts).then(() => {
-    if (token === S.token) showWarns(fit(root, S.tpl, state()));
+    if (token === S.token) { showWarns(fit(root, S.tpl, state())); showAreas(); }
   });
+}
+
+// ---------- タップの範囲（型の template.json に "areas": "セレクタ" があるとき） ----------
+// 画像の上での、ボタンごとの左上の座標・幅・高さ（実寸のpx）。LINEのリッチメニューの設定にそのまま写せる。
+function tapAreas() {
+  const sel = S.tpl && S.tpl.def.areas;
+  if (!sel || !S.root) return [];
+  const R = S.root.getBoundingClientRect();
+  const k = R.width / S.size.w || 1;
+  return [...S.root.querySelectorAll(sel)].map((el) => {
+    const r = el.getBoundingClientRect();
+    const x = Math.round((r.left - R.left) / k), y = Math.round((r.top - R.top) / k);
+    return { x, y, width: Math.round((r.right - R.left) / k) - x, height: Math.round((r.bottom - R.top) / k) - y };
+  });
+}
+function showAreas() {
+  const box = $('#areas');
+  const list = tapAreas();
+  box.hidden = !list.length;
+  if (!list.length) return;
+  $('#areasBody').replaceChildren(...list.map((a, i) => h('tr', {},
+    h('th', {}, `ボタン${i + 1}`), h('td', {}, String(a.x)), h('td', {}, String(a.y)), h('td', {}, String(a.width)), h('td', {}, String(a.height)))));
 }
 function layout() {
   const area = $('#stageArea'), box = $('#stageBox'), stage = $('#stage');
@@ -435,7 +458,7 @@ $('#exportPreset').addEventListener('click', async () => {
 // ---------- 型・サイズ ----------
 function buildTemplateCards() {
   $('#templates').replaceChildren(...S.index.map((t) => h('button', {
-    type: 'button', class: `tpl-card ${S.tpl && S.tpl.id === t.id ? 'on' : ''}`, onclick: () => selectTemplate(t.id),
+    type: 'button', class: `tpl-card ${S.tpl && S.tpl.id === t.id ? 'on' : ''}`, onclick: () => { say(''); selectTemplate(t.id); },
   }, h('div', { class: 'th', style: `background-image:url("${t.thumb}")` }), h('span', {}, t.name))));
 }
 function buildSizes() {
@@ -461,28 +484,57 @@ function say(msg, err) {
   el.classList.toggle('err', !!err);
 }
 const pad = (n) => String(n).padStart(2, '0');
-function fileName() {
+function fileName(ext = 'png') {
   const d = new Date();
   const clean = (s) => String(s).replace(/[\\/:*?"<>|\s]+/g, '');
-  return `${clean(S.project.name)}_${clean(S.tpl.def.name)}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.png`;
+  return `${clean(S.project.name)}_${clean(S.tpl.def.name)}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
 }
 async function makePng() {
   await S.fontsReady;
   fit(S.root, S.tpl, state());
   return exportPng(S.root, S.tpl, S.size, S.fontCss);
 }
-$('#download').addEventListener('click', async () => {
-  const btn = $('#download');
-  btn.disabled = true; say('書き出し中…');
+// JPEG。型に重さの上限（template.json の "maxBytes"）があれば、収まるまで画質を自動で下げる
+async function makeJpeg() {
+  await S.fontsReady;
+  fit(S.root, S.tpl, state());
+  return exportJpeg(S.root, S.tpl, S.size, S.fontCss, { maxBytes: S.tpl.def.maxBytes || 0 });
+}
+const kb = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}MB` : `${Math.round(n / 1000)}KB`);
+async function download(format) {
+  const btns = [$('#download'), $('#downloadJpg')];
+  btns.forEach((b) => { b.disabled = true; });
+  say('書き出し中…');
   try {
-    const blob = await makePng();
-    const a = h('a', { href: URL.createObjectURL(blob), download: fileName() });
+    const max = S.tpl.def.maxBytes || 0;
+    const lim = S.tpl.def.maxBytesLabel || `上限${kb(max)}`;
+    let blob, note = '', over = false;
+    if (format === 'jpg') {
+      const r = await makeJpeg();
+      blob = r.blob;
+      note = `${kb(blob.size)}・画質${r.quality}`;
+      if (max) { over = !r.fits; note += over ? `。${lim}を超えています（画像や飾りを減らしてください）` : `。${lim}に収まりました`; }
+    } else {
+      blob = await makePng();
+      note = kb(blob.size);
+      if (max) { over = blob.size > max; note += over ? `。${lim}を超えています → JPEGを使ってください` : `。${lim}に収まりました`; }
+    }
+    const a = h('a', { href: URL.createObjectURL(blob), download: fileName(format) });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 20000);
-    say(`保存しました：${a.download}`);
+    S.lastExport = { format, bytes: blob.size, over };
+    say(`保存しました：${a.download}（${note}）`, over);
   } catch (e) {
     console.error(e); say(`書き出せませんでした：${e.message}`, true);
-  } finally { btn.disabled = false; }
+  } finally { btns.forEach((b) => { b.disabled = false; }); }
+}
+$('#download').addEventListener('click', () => download('png'));
+$('#downloadJpg').addEventListener('click', () => download('jpg'));
+$('#copyAreas').addEventListener('click', async () => {
+  const text = ['ボタン\t左上X\t左上Y\t幅\t高さ', ...tapAreas().map((a, i) => `${i + 1}\t${a.x}\t${a.y}\t${a.width}\t${a.height}`)].join('\n');
+  try { await navigator.clipboard.writeText(text); } catch (e) { /* コピーできなくても表は見える */ }
+  $('#copyAreas').textContent = 'コピーしました';
+  setTimeout(() => { $('#copyAreas').textContent = '表をコピー'; }, 1500);
 });
 $('#copyColors').addEventListener('click', async () => {
   const ta = $('#colorJson');
@@ -521,7 +573,7 @@ async function init() {
 
 // 確認用（scripts/check.mjs から使う）
 window.RIM = {
-  S, draw, buildForm, selectProject, selectTemplate, makePng, isEmpty, loadPreset, applyPreset, presetData,
+  S, draw, buildForm, selectProject, selectTemplate, makePng, makeJpeg, tapAreas, isEmpty, loadPreset, applyPreset, presetData,
   values: () => cur().values, adjust: () => cur().adjust,
   setColors: (c) => { Object.assign(S.colors, c); buildColors(); draw(); },
   pick: async (path, file) => { const a = assetsFor('any').find((x) => x.name === file); await chooseImage(path, a); buildForm(); draw(); },

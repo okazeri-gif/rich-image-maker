@@ -196,7 +196,32 @@ export function render(tpl, st) {
   root.insertAdjacentHTML('beforeend', tpl.html);
   const scope = Object.assign(Object.create(null), values, { __own: values });
   walk(root, scope, '', def);
+  for (const el of root.querySelectorAll('[data-num]')) wrapNumbers(el);
   return root;
+}
+
+// data-num の付いた要素：文字の中の数字（12／20:00／1,000 など）を <span class="num"> で包む。
+// 型のCSSが .num を大きくすれば「数字だけひと回り大きい」見出しになる。
+const NUM_RE = /[0-9０-９]+(?:[.,:：/／][0-9０-９]+)*/g;
+function wrapNumbers(el) {
+  for (const n of textNodes(el)) {
+    const t = n.nodeValue;
+    NUM_RE.lastIndex = 0;
+    if (!NUM_RE.test(t)) continue;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    NUM_RE.lastIndex = 0;
+    for (let m = NUM_RE.exec(t); m; m = NUM_RE.exec(t)) {
+      if (m.index > last) frag.append(t.slice(last, m.index));
+      const sp = document.createElement('span');
+      sp.className = 'num';
+      sp.textContent = m[0];
+      frag.append(sp);
+      last = m.index + m[0].length;
+    }
+    if (last < t.length) frag.append(t.slice(last));
+    n.parentNode.replaceChild(frag, n);
+  }
 }
 
 function fieldDef(def, path) {

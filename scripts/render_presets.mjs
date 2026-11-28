@@ -1,4 +1,5 @@
-// 文言セット（assets/案件のid/presets/名前.json）を、実寸のPNGにして out/案件のid/名前.png に置く。
+// 文言セット（assets/案件のid/presets/名前.json）を、実寸のPNGとJPEGにして out/案件のid/名前.png・名前.jpg に置く。
+// JPEGは軽い（PNGの数分の1）。型に重さの上限（リッチメニューの1MB）があれば、収まるまで画質を下げる。
 // 公開先では https://…/rich-image-maker/out/案件のid/名前.png で、画面を触らずに画像を受け取れる。
 //
 // 使い方（リポジトリの直下で）：
@@ -8,7 +9,7 @@
 // push のあとは GitHub Actions（.github/workflows/manifest.yml）が同じものを走らせる。
 //
 // 「変わった」の見分け：文言セット・案件の色・案件の画像・型・app/ の中身から印（ハッシュ）を作り、
-// out/stamps.json に書いておく。印が同じで PNG があれば作り直さない。
+// out/stamps.json に書いておく。印が同じで PNG と JPEG があれば作り直さない。
 
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
@@ -48,28 +49,29 @@ for (const pid of fs.readdirSync(ASSETS).sort()) {
     for (const t of ['template.json', 'template.html', 'template.css']) sha(h, path.join(tdir, t));
     if (fs.existsSync(path.join(dir, 'project.json'))) sha(h, path.join(dir, 'project.json'));
     for (const a of fs.readdirSync(dir).sort()) if (IMG.test(a) && !a.startsWith('.')) sha(h, path.join(dir, a));
-    jobs.push({ pid: nfc(pid), id: nfc(f.slice(0, -5)), key, stamp: h.digest('hex'), png: path.join(OUT, pid, `${f.slice(0, -5)}.png`) });
+    jobs.push({ pid: nfc(pid), id: nfc(f.slice(0, -5)), key, stamp: h.digest('hex'), png: path.join(OUT, pid, `${f.slice(0, -5)}.png`), jpg: path.join(OUT, pid, `${f.slice(0, -5)}.jpg`) });
   }
 }
 
 let stamps = {};
 try { stamps = JSON.parse(fs.readFileSync(STAMPS, 'utf8')); } catch (e) { /* はじめて */ }
-const todo = jobs.filter((j) => ALL || stamps[j.key] !== j.stamp || !fs.existsSync(j.png));
+const done = (j) => fs.existsSync(j.png) && fs.existsSync(j.jpg);
+const todo = jobs.filter((j) => ALL || stamps[j.key] !== j.stamp || !done(j));
 
 // 文言セットが消えた画像は片づける
-const keep = new Set(jobs.map((j) => j.png));
+const keep = new Set(jobs.flatMap((j) => [j.png, j.jpg]));
 let removed = 0;
 if (fs.existsSync(OUT)) {
   for (const pid of fs.readdirSync(OUT)) {
     const d = path.join(OUT, pid);
     if (!fs.statSync(d).isDirectory()) continue;
-    for (const f of fs.readdirSync(d)) if (f.endsWith('.png') && !keep.has(path.join(d, f))) { fs.unlinkSync(path.join(d, f)); removed++; console.log(`片づけ out/${pid}/${f}`); }
+    for (const f of fs.readdirSync(d)) if (/\.(png|jpg)$/.test(f) && !keep.has(path.join(d, f))) { fs.unlinkSync(path.join(d, f)); removed++; console.log(`片づけ out/${pid}/${f}`); }
     if (!fs.readdirSync(d).length) fs.rmdirSync(d);
   }
 }
 const saveStamps = () => {
   const next = {};
-  for (const j of jobs) if (stamps[j.key] && fs.existsSync(j.png)) next[j.key] = stamps[j.key];
+  for (const j of jobs) if (stamps[j.key] && done(j)) next[j.key] = stamps[j.key];
   if (!jobs.length) { if (fs.existsSync(STAMPS)) fs.unlinkSync(STAMPS); if (fs.existsSync(OUT) && !fs.readdirSync(OUT).length) fs.rmdirSync(OUT); return; }
   fs.mkdirSync(OUT, { recursive: true });
   const text = `${JSON.stringify(next, null, 2)}\n`;
@@ -139,10 +141,20 @@ for (const j of todo) {
     if (errs.length) throw new Error(errs.join(' / '));
     const warns = await page.evaluate(() => window.RIM.warns());
     fs.mkdirSync(path.dirname(j.png), { recursive: true });
+    // JPEG（画面の「JPEGをダウンロード」と同じ）
+    const jp = await page.evaluate(async () => {
+      const r = await window.RIM.makeJpeg();
+      const data = await new Promise((res) => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(r.blob); });
+      return { data, quality: r.quality, fits: r.fits, max: window.RIM.S.tpl.def.maxBytes || 0 };
+    });
+    const jbuf = Buffer.from(jp.data.split(',')[1], 'base64');
+    if (jbuf[0] !== 0xff || jbuf[1] !== 0xd8) throw new Error('JPEGになっていません');
+    if (!jp.fits) throw new Error(`JPEGが重さの上限（${Math.round(jp.max / 1000)}KB）に収まりません（${Math.round(jbuf.length / 1000)}KB）`);
     fs.writeFileSync(j.png, buf);
+    fs.writeFileSync(j.jpg, jbuf);
     stamps[j.key] = j.stamp;
     const notes = [...(st.notes || []), ...(warns.length ? [`長すぎます：${warns.join('・')}`] : [])];
-    console.log(`○ out/${j.key}.png  ${size.w}×${size.h}・${Math.round(buf.length / 1024)}KB${notes.length ? `  注意：${notes.join('／')}` : ''}`);
+    console.log(`○ out/${j.key}.png  ${size.w}×${size.h}・${Math.round(buf.length / 1000)}KB ／ .jpg ${Math.round(jbuf.length / 1000)}KB（画質${jp.quality}${jp.max ? '・上限に収まる' : ''}）${notes.length ? `  注意：${notes.join('／')}` : ''}`);
   } catch (e) {
     failed++;
     console.log(`× ${j.key}：${e.message}`);

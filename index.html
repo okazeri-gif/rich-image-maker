@@ -13,7 +13,7 @@
 <body>
 <header class="top">
   <h1>リッチ画像メーカー</h1>
-  <p>案件と型を選んで、文言を打つだけ。右の見た目のままPNGになります。</p>
+  <p>案件と型を選んで、文言を打つだけ。右の見た目のまま画像（PNG・JPEG）になります。</p>
 </header>
 <main class="main">
   <section class="panel" id="panel">
@@ -56,7 +56,12 @@
     <div class="actions">
       <span id="sizeNote" class="size-note"></span>
       <button type="button" id="download" class="dl">PNGをダウンロード</button>
+      <button type="button" id="downloadJpg" class="dl jpg" title="PNGより軽い（LINEで送る・貼るならこちら）">JPEGをダウンロード</button>
       <span id="status" class="status"></span>
+    </div>
+    <div id="areas" class="areas" hidden>
+      <div class="areas-head"><b>タップの範囲</b><span>LINEのリッチメニューの設定に、そのまま写せます（画像の実寸のpx）</span><button type="button" id="copyAreas" class="mini ghost">表をコピー</button></div>
+      <table><thead><tr><th></th><th>左上 X</th><th>左上 Y</th><th>幅</th><th>高さ</th></tr></thead><tbody id="areasBody"></tbody></table>
     </div>
   </section>
 </main>

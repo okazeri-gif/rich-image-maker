@@ -1,7 +1,8 @@
 // 見た目の確認用：ヘッドレスのChromeで、型を実寸のPNGに書き出して _check/ に置く。
 // 使い方（リポジトリの直下で）：
 //   python3 -m http.server 8765 &        ← 先にローカルで配る
-//   PW_DIR=/path/to/node_modules/の親 node scripts/check.mjs [sample|thumb|long|colors|green|proto|all]
+//   PW_DIR=/path/to/node_modules/の親 node scripts/check.mjs [sample|thumb|long|colors|empty|new|green|proto|all]
+//   new ＝ 型4〜6の見本を docs/check/ に置く（アジセラ・BIBIの色で各1枚＋リッチメニューをスマホ幅に縮めたもの）
 //   直す前と後を並べる： BASE_OLD=http://localhost:8766/ PW_DIR=… node scripts/check.mjs finish
 //     （BASE_OLD は、直す前のコミットを別のフォルダに出して配ったもの。docs/check/ に3枚できる）
 // playwright-core が要る（npm i playwright-core を、どこか別のフォルダで）。
@@ -21,7 +22,11 @@ const what = process.argv[2] || 'all';
 const want = (k) => what === 'all' || what === k;
 fs.mkdirSync(OUT, { recursive: true });
 
-const TPLS = ['kokuchi', 'tokuten-list', 'tokucho-3'];
+const OLD3 = ['kokuchi', 'tokuten-list', 'tokucho-3'];
+const NEW3 = ['event-multi', 'banner-wide', 'menu-2x2'];
+const TPLS = [...OLD3, ...NEW3];
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null; // ONLY=menu-2x2 で型をしぼる
+const pickT = (l) => (only ? l.filter((t) => only.includes(t)) : l);
 const PALETTES = {
   'kon-kin': { main: '#1b2a5c', accent: '#c9a24a', text: '#1b2340', em: '#b07a1e' },
   'midori-kin': { main: '#1f6b4a', accent: '#c9a24a', text: '#17301f', em: '#1c7d55' },
@@ -69,7 +74,7 @@ async function sheet(name, files, { height = 900, bg = '#888' } = {}) {
 }
 
 if (want('sample')) {
-  for (const t of TPLS) {
+  for (const t of OLD3) {
     const page = await open(t);
     await save(page, `sample_${t}.png`);
     if (t !== 'kokuchi') {
@@ -122,7 +127,7 @@ if (want('sample')) {
 }
 
 if (want('thumb')) {
-  for (const t of TPLS) {
+  for (const t of pickT(TPLS)) {
     const page = await open(t);
     await page.evaluate(() => {
       const v = window.RIM.values();
@@ -135,32 +140,123 @@ if (want('thumb')) {
   }
 }
 
+// 2倍の長さの文言（**や__の記法は1回ぶんだけ残す）。素材以外の文字を全部2倍にする
+const LONG_FN = `(v) => {
+  const twice = (s) => s.split('\\n').map((l) => l + l.replace(/\\*\\*|__/g, '')).join('\\n');
+  const walk = (o) => { for (const k of Object.keys(o)) { const x = o[k]; if (typeof x === 'string') o[k] = twice(x); else if (Array.isArray(x)) x.forEach(walk); } };
+  walk(v);
+}`;
 if (want('long')) {
-  const twice = (s) => s.split('\n').map((l) => l + l.replace(/\*\*|__/g, '')).join('\n');
-  for (const t of TPLS) {
+  const list = pickT(TPLS);
+  for (const t of list) {
     const page = await open(t);
-    await page.evaluate((src) => {
-      const twice = new Function(`return ${src}`)();
-      const v = window.RIM.values();
-      for (const k of ['kicker', 'headline', 'event', 'note', 'button', 'tag', 'band', 'catch']) if (typeof v[k] === 'string') v[k] = twice(v[k]);
-      for (const k of ['items', 'cards']) (v[k] || []).forEach((it) => { for (const f of ['title', 'desc']) if (it[f]) it[f] = twice(it[f]); });
-      window.RIM.buildForm(); window.RIM.draw();
-    }, twice.toString());
+    await page.evaluate((src) => { new Function(`return ${src}`)()(window.RIM.values()); window.RIM.buildForm(); window.RIM.draw(); }, LONG_FN);
     await save(page, `long_${t}.png`);
     await page.close();
   }
-  await sheet('sheet_long.png', TPLS.map((t) => `long_${t}.png`), { height: 800 });
+  await sheet('sheet_long.png', list.map((t) => `long_${t}.png`), { height: 620 });
 }
 
 if (want('colors')) {
+  const list = pickT(TPLS);
   for (const [pn, pal] of Object.entries(PALETTES)) {
-    for (const t of TPLS) {
+    for (const t of list) {
       const page = await open(t);
       await page.evaluate((pal) => window.RIM.setColors(pal), pal);
       await save(page, `color_${pn}_${t}.png`);
       await page.close();
     }
-    await sheet(`sheet_color_${pn}.png`, TPLS.map((t) => `color_${pn}_${t}.png`), { height: 800 });
+    await sheet(`sheet_color_${pn}.png`, list.map((t) => `color_${pn}_${t}.png`), { height: 620 });
+  }
+}
+
+// 任意の項目を全部空にする（型4〜6）。残すのは、見出しと、繰り返しの中のいちばん大事な1項目だけ
+if (want('empty')) {
+  const KEEP = { 'event-multi': ['headline', 'dates', 'date'], 'banner-wide': ['headline'], 'menu-2x2': ['headline', 'buttons', 'title'] };
+  for (const t of pickT(NEW3)) {
+    for (const [pn, pal] of [['bibi', null], ['mizu-ki', PALETTES['mizu-ki']]]) {
+      const page = await open(t);
+      await page.evaluate(([keep, pal]) => {
+        const walk = (o) => { for (const k of Object.keys(o)) { const x = o[k]; if (Array.isArray(x)) x.forEach(walk); else if (!keep.includes(k)) o[k] = typeof x === 'string' ? '' : null; } };
+        walk(window.RIM.values());
+        if (pal) window.RIM.setColors(pal);
+        window.RIM.buildForm(); window.RIM.draw();
+      }, [KEEP[t], pal]);
+      await save(page, `empty_${pn}_${t}.png`);
+      await page.close();
+    }
+  }
+  await sheet('sheet_empty.png', pickT(NEW3).flatMap((t) => [`empty_bibi_${t}.png`, `empty_mizu-ki_${t}.png`]), { height: 520 });
+}
+
+// 型4〜6の見本（docs/check/ に置く）と、個数ちがい・素材つき（_check/）
+if (want('new')) {
+  const DOCS = path.join(ROOT, 'docs', 'check');
+  const PRESET = { 'event-multi': 'setsumeikai-2kaijo', 'banner-wide': 'kinkyu-banner', 'menu-2x2': 'richmenu' };
+  const N = { 'event-multi': 9, 'banner-wide': 10, 'menu-2x2': 11 };
+  const openQ = async (q) => {
+    const page = await ctx.newPage();
+    page.on('console', (m) => { if (m.type() === 'error') console.log('  [console]', m.text()); });
+    page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
+    await page.goto(`${BASE}?${q}`);
+    await page.evaluate(() => window.RIM.ready);
+    return page;
+  };
+  const jpeg = async (page, name) => {
+    const r = await page.evaluate(async () => {
+      const j = await window.RIM.makeJpeg();
+      const data = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(j.blob); });
+      return { data, quality: j.quality, fits: j.fits };
+    });
+    const buf = Buffer.from(r.data.split(',')[1], 'base64');
+    fs.writeFileSync(path.join(OUT, name), buf);
+    console.log('saved', `_check/${name}`, `${Math.round(buf.length / 1000)}KB・画質${r.quality}・${r.fits ? '上限に収まる' : '上限を超える'}`);
+  };
+  for (const t of pickT(NEW3)) {
+    // アジセラ：文言セットそのまま（素材なし）
+    let page = await openQ(`project=ajisera&preset=${PRESET[t]}`);
+    await save(page, path.join(DOCS, `${N[t]}_${t}_ajisera.png`));
+    await jpeg(page, `new_${t}_ajisera.jpg`);
+    if (t === 'menu-2x2') {
+      await save(page, path.join(DOCS, '12_menu-2x2_sumaho390.png'), { width: 390 });
+      console.log('  タップの範囲', JSON.stringify(await page.evaluate(() => window.RIM.tapAreas())));
+    }
+    await page.close();
+    // BIBI：型の見本の文言＋BIBIの素材
+    page = await open(t, 'bibi');
+    await page.evaluate(async (t) => {
+      if (t === 'event-multi') { await window.RIM.pick('bg', 'bg_pink.jpg'); }
+      if (t === 'banner-wide') { await window.RIM.pick('person', 'person_green.jpg'); }
+      if (t === 'menu-2x2') { await window.RIM.pick('image', 'person_green.jpg'); }
+    }, t);
+    await save(page, path.join(DOCS, `${N[t]}_${t}_bibi.png`));
+    await jpeg(page, `new_${t}_bibi.jpg`);
+    // 素材・個数ちがい
+    if (t === 'event-multi') {
+      await page.evaluate(async () => { await window.RIM.pick('bg2', 'bg_pink.jpg'); const v = window.RIM.values(); v.dates.push({ name: '福岡会場', date: '12月27日（土）', time: '13:00〜15:00', note: '博多駅から徒歩5分' }); window.RIM.draw(); });
+      await save(page, 'new_event-multi_2photo_3dates.png');
+      await page.evaluate(() => { const v = window.RIM.values(); v.dates.length = 1; v.bg = null; v.bg2 = null; window.RIM.draw(); });
+      await save(page, 'new_event-multi_1date.png');
+    }
+    if (t === 'banner-wide') {
+      await page.evaluate(async () => { await window.RIM.pick('left', 'person_green.jpg'); });
+      await save(page, 'new_banner-wide_both.png');
+      await page.evaluate(async () => { window.RIM.values().person = null; window.RIM.draw(); });
+      await save(page, 'new_banner-wide_left.png');
+      await page.evaluate(async () => { window.RIM.values().left = null; window.RIM.draw(); });
+      await save(page, 'new_banner-wide_none.png');
+    }
+    if (t === 'menu-2x2') {
+      await page.evaluate(async () => { await window.RIM.pick('buttons.0.icon', 'person_green.jpg'); await window.RIM.pick('buttons.1.icon', 'bg_pink.jpg'); });
+      await save(page, 'new_menu-2x2_icons.png');
+      await page.evaluate(() => { window.BASE = JSON.parse(JSON.stringify(window.RIM.values().buttons.map((b) => ({ ...b, icon: null })))); });
+      for (const n of [2, 3, 5, 6]) {
+        await page.evaluate((n) => { const v = window.RIM.values(); v.buttons = Array.from({ length: n }, (_, i) => ({ ...window.BASE[i % 4] })); window.RIM.draw(); }, n);
+        await save(page, `new_menu-2x2_${n}.png`);
+        console.log('  タップの範囲', JSON.stringify(await page.evaluate(() => window.RIM.tapAreas())));
+      }
+    }
+    await page.close();
   }
 }
 

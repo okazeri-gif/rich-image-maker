@@ -1,0 +1,18 @@
+{
+  "name": "横長バナー型",
+  "description": "横長の告知バナー。上の帯＋大きい見出し＋下の帯。左に画像、右に人物を置ける。",
+  "sizes": [
+    { "id": "1040x520", "label": "1040×520（横長）", "w": 1040, "h": 520 }
+  ],
+  "fonts": {
+    "Noto Sans JP": [700, 900]
+  },
+  "fields": [
+    { "id": "bg", "label": "背景（無しなら案件の濃い色）", "type": "image", "kind": "bg" },
+    { "id": "left", "label": "左の画像（キャラクターや商品）", "type": "image", "kind": "any", "adjust": true },
+    { "id": "person", "label": "右の人物", "type": "image", "kind": "person", "adjust": true },
+    { "id": "band", "label": "上の帯（空欄なら消える）", "type": "text", "fitMin": 0.5, "sample": "【緊急開催】" },
+    { "id": "headline", "label": "大見出し（2行まで）", "type": "multiline", "rows": 2, "rich": true, "sizeAdjust": true, "fitMin": 0.36, "sample": "**3日間限定**の\n無料オンライン説明会" },
+    { "id": "bottom", "label": "下の帯（1行。空欄なら消える）", "type": "text", "fitMin": 0.5, "sample": "12月20日（土）20:00スタート／参加無料" }
+  ]
+}

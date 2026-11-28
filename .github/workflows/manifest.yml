@@ -1,6 +1,6 @@
 # push のたびに作り直すもの：
 #   1. 素材と文言セットの一覧（assets/manifest.json）と、選ぶ画面用の小さな画像（assets/*/_thumbs/）
-#   2. 文言セットのできあがりの画像（out/案件のid/名前.png）。新しい・変わったものだけ
+#   2. 文言セットのできあがりの画像（out/案件のid/名前.png と 名前.jpg）。新しい・変わったものだけ
 # 人が画像や文言セットを入れて push するだけで、ツールに出て、画像も受け取れるようにするための仕組み。
 name: 素材の一覧とできあがりの画像を作り直す
 on:
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: 文言セットを実寸のPNGに書き出す（ヘッドレスのChrome）
+      - name: 文言セットを実寸のPNG・JPEGに書き出す（ヘッドレスのChrome）
         run: |
           npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core
           google-chrome --version

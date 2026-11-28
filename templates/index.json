@@ -1,5 +1,8 @@
 [
   { "id": "kokuchi", "name": "告知型", "thumb": "templates/kokuchi/thumb.png" },
   { "id": "tokuten-list", "name": "特典の一覧型", "thumb": "templates/tokuten-list/thumb.png" },
-  { "id": "tokucho-3", "name": "3つの特徴カード型", "thumb": "templates/tokucho-3/thumb.png" }
+  { "id": "tokucho-3", "name": "3つの特徴カード型", "thumb": "templates/tokucho-3/thumb.png" },
+  { "id": "event-multi", "name": "イベント告知・2会場型", "thumb": "templates/event-multi/thumb.png" },
+  { "id": "banner-wide", "name": "横長バナー型", "thumb": "templates/banner-wide/thumb.png" },
+  { "id": "menu-2x2", "name": "リッチメニュー 2×2型", "thumb": "templates/menu-2x2/thumb.png" }
 ]

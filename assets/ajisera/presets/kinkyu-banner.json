@@ -1,0 +1,13 @@
+{
+  "title": "緊急開催バナー（仮）",
+  "template": "banner-wide",
+  "size": "1040x520",
+  "values": {
+    "bg": null,
+    "left": null,
+    "person": null,
+    "band": "【緊急開催】",
+    "headline": "**Shopee物販**の\nはじめ方 無料説明会",
+    "bottom": "1月10日（土）20:00スタート／オンライン・参加無料"
+  }
+}

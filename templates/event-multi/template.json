@@ -1,0 +1,35 @@
+{
+  "name": "イベント告知・2会場型",
+  "description": "複数の日程・会場を並べて告知する。上に写真の帯、日程カード1〜3個、お知らせ・締切の帯、ボタン。",
+  "sizes": [
+    { "id": "1040x1040", "label": "1040×1040（正方形）", "w": 1040, "h": 1040 }
+  ],
+  "fonts": {
+    "Noto Sans JP": [500, 700, 900]
+  },
+  "fields": [
+    { "id": "bg", "label": "上の写真（無しなら案件の色）", "type": "image", "kind": "bg" },
+    { "id": "bg2", "label": "上の写真・2枚目（入れると左右に斜めで並ぶ）", "type": "image", "kind": "bg" },
+    { "id": "kicker", "label": "小見出し（1行）", "type": "text", "fitMin": 0.5, "sample": "東京・大阪の2会場で開催決定" },
+    { "id": "headline", "label": "大見出し（2行まで）", "type": "multiline", "rows": 2, "rich": true, "sizeAdjust": true, "fitMin": 0.45, "sample": "はじめての**個別相談会**" },
+    { "id": "dates", "label": "日程カード", "type": "repeat", "min": 1, "max": 3, "itemLabel": "日程",
+      "fields": [
+        { "id": "name", "label": "色の帯（会場名・回の名前）", "type": "text", "fitMin": 0.5, "sample": "会場名" },
+        { "id": "date", "label": "日付", "type": "text", "width": "m", "fitMin": 0.45, "sample": "1月1日（月）" },
+        { "id": "time", "label": "時刻", "type": "text", "width": "m", "fitMin": 0.45, "sample": "13:00〜" },
+        { "id": "note", "label": "小さい補足（1行）", "type": "text", "fitMin": 0.5, "sample": "" }
+      ],
+      "sample": [
+        { "name": "東京会場", "date": "12月20日（土）", "time": "13:00〜15:00", "note": "渋谷駅から徒歩5分" },
+        { "name": "大阪会場", "date": "12月21日（日）", "time": "14:00〜16:00", "note": "梅田駅から徒歩3分" }
+      ] },
+    { "id": "noticeLabel", "label": "お知らせのラベル", "type": "text", "width": "m", "fitMin": 0.5, "sample": "参加特典" },
+    { "id": "noticeTitle", "label": "お知らせの見出し（空欄なら消える）", "type": "text", "rich": true, "fitMin": 0.5, "sample": "当日参加の方に**限定ガイド**をプレゼント" },
+    { "id": "noticeDesc", "label": "お知らせの説明（2行まで）", "type": "multiline", "rows": 2, "fitMin": 0.5, "sample": "はじめての方でも安心して参加できます。\n持ち物は筆記用具だけでOKです。" },
+    { "id": "deadlineLabel", "label": "締切のラベル", "type": "text", "width": "m", "fitMin": 0.5, "sample": "本日締切" },
+    { "id": "deadlineTag", "label": "締切の右の札", "type": "text", "width": "m", "fitMin": 0.5, "sample": "日本時間" },
+    { "id": "deadline", "label": "締切の日時（空欄なら帯ごと消える）", "type": "text", "fitMin": 0.45, "sample": "12月18日（木）23:59まで" },
+    { "id": "button", "label": "ボタンの文字", "type": "text", "fitMin": 0.45, "sample": "参加する日程をえらぶ" },
+    { "id": "sign", "label": "いちばん下の署名（空欄なら消える）", "type": "text", "fitMin": 0.5, "sample": "主催：個別相談会 運営事務局" }
+  ]
+}

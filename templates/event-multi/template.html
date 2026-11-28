@@ -1,0 +1,57 @@
+<div class="hero">
+  <div class="fx">
+    <svg viewBox="0 0 1040 347" preserveAspectRatio="none">
+      <path class="arc" d="M-20 300 C240 230,640 350,1060 250"/>
+      <path class="arc thin" d="M-20 322 C260 256,660 372,1060 280"/>
+      <g class="spark">
+        <path d="M76 70 l5 15 15 5 -15 5 -5 15 -5 -15 -15 -5 15 -5z"/>
+        <path d="M962 96 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4z"/>
+        <path d="M916 40 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z"/>
+        <path d="M140 270 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z"/>
+      </g>
+    </svg>
+  </div>
+  <div class="ph p1" data-img="bg"></div>
+  <div class="ph p2" data-img="bg2"></div>
+  <svg class="cut" data-if="bg bg2" viewBox="0 0 1040 347" preserveAspectRatio="none"><path d="M582 -4 L458 351"/></svg>
+  <div class="shade"></div>
+  <div class="htx">
+    <div class="kicker" data-if="kicker"><span data-fit>{{kicker}}</span></div>
+    <div class="h1" data-fit data-fit-h="226" data-num>{{headline}}</div>
+  </div>
+</div>
+
+<div class="body">
+  <div class="dates">
+    <div class="dc" data-repeat="dates">
+      <div class="nm" data-if="name"><span data-fit data-fit-group="nm">{{name}}</span></div>
+      <div class="in">
+        <div class="dt" data-if="date" data-fit data-fit-group="dt" data-num>{{date}}</div>
+        <div class="tm" data-if="time" data-fit data-fit-group="tm" data-num>{{time}}</div>
+        <div class="nt" data-if="note" data-fit data-fit-group="nt">{{note}}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notice">
+    <div class="nl" data-if="noticeLabel"><span data-fit>{{noticeLabel}}</span></div>
+    <div class="nb">
+      <div class="ntl" data-if="noticeTitle" data-fit>{{noticeTitle}}</div>
+      <div class="nds" data-if="noticeDesc" data-fit>{{noticeDesc}}</div>
+    </div>
+  </div>
+
+  <div class="dead" data-if="deadline">
+    <div class="dl" data-if="deadlineLabel"><span data-fit>{{deadlineLabel}}</span></div>
+    <div class="dr">
+      <div class="dv" data-fit data-num>{{deadline}}</div>
+      <div class="dtag" data-if="deadlineTag"><span data-fit>{{deadlineTag}}</span></div>
+    </div>
+  </div>
+
+  <div class="btn" data-if="button">
+    <div class="label" data-fit>{{button}}</div>
+    <div class="arrow"><svg viewBox="0 0 30 30"><path d="M11 6 L20 15 L11 24" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+  <div class="sign" data-if="sign" data-fit>{{sign}}</div>
+</div>

@@ -54,7 +54,29 @@ const pickTpl = async (name) => {
 };
 // プレビュー（シャドウDOMの中）を調べる
 const stage = (fn, arg) => page.evaluate(([src, a]) => new Function('root', 'a', `return (${src})(root, a)`)(document.querySelector('#stage').shadowRoot.querySelector('.ri-root'), a), [fn.toString(), arg]);
-const NAMES = { kokuchi: '告知型', 'tokuten-list': '特典の一覧型', 'tokucho-3': '3つの特徴カード型' };
+const NAMES = { kokuchi: '告知型', 'tokuten-list': '特典の一覧型', 'tokucho-3': '3つの特徴カード型', 'event-multi': 'イベント告知・2会場型', 'banner-wide': '横長バナー型', 'menu-2x2': 'リッチメニュー 2×2型' };
+const SIZES = { kokuchi: [1040, 1300], 'tokuten-list': [1040, 1300], 'tokucho-3': [1040, 1040], 'event-multi': [1040, 1040], 'banner-wide': [1040, 520], 'menu-2x2': [2500, 1686] };
+// JPEGの幅と高さ（SOFの印から読む）
+const jpegSize = (buf) => {
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i < buf.length - 9) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+};
+// ダウンロードのボタンを押して、落ちたファイルを受け取る
+const grab = async (sel) => {
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.click(sel)]);
+  const name = dl.suggestedFilename();
+  const file = path.join(OUT, name);
+  await dl.saveAs(file);
+  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('保存しました'));
+  return { name, buf: fs.readFileSync(file), status: await page.textContent('#status') };
+};
 
 // ---------- 0. まっさらな状態で、案件と素材が最初から選べて、3つの型が描ける ----------
 {
@@ -62,10 +84,11 @@ const NAMES = { kokuchi: '告知型', 'tokuten-list': '特典の一覧型', 'tok
   ok('案件「BIBI」が最初から選べる', projects.includes('BIBI'), projects.join(','));
   const thumbs = await page.$$eval('#form .picker .thumb:not(.none):not(.add)', (t) => t.map((x) => x.title));
   ok('素材2枚（背景・人物）が最初から出ている', thumbs.includes('bg_pink.jpg') && thumbs.includes('person_green.jpg'), thumbs.join(','));
-  for (const name of Object.values(NAMES)) {
+  for (const [id, name] of Object.entries(NAMES)) {
     await pickTpl(name);
     const info = await stage((root) => ({ w: root.offsetWidth, h: root.offsetHeight, text: root.textContent.replace(/\s+/g, '').length, kids: root.children.length }));
-    ok(`型「${name}」が描ける`, info.w === 1040 && info.text > 30 && info.kids > 1, `${info.w}×${info.h}・文字${info.text}字`);
+    const warns = await page.evaluate(() => window.RIM.warns());
+    ok(`型「${name}」が描ける`, info.w === SIZES[id][0] && info.h === SIZES[id][1] && info.text > 20 && info.kids > 1 && warns.length === 0, `${info.w}×${info.h}・文字${info.text}字${warns.length ? `・長すぎ ${warns}` : ''}`);
   }
   await pickTpl('告知型');
   await page.screenshot({ path: path.join(OUT, '0_first-open.png') });
@@ -85,6 +108,27 @@ const NAMES = { kokuchi: '告知型', 'tokuten-list': '特典の一覧型', 'tok
   ok('ダウンロード：ファイル名が 案件名_型名_年月日_時分.png', /^BIBI_告知型_\d{8}_\d{4}\.png$/.test(name), name);
   const status = await page.textContent('#status');
   ok('ダウンロード：画面に「保存しました」と出る', status.includes('保存しました'), status);
+}
+
+// ---------- 1b. JPEGをダウンロード ----------
+{
+  const png = fs.readdirSync(OUT).filter((f) => /^BIBI_告知型_.*\.png$/.test(f)).map((f) => fs.statSync(path.join(OUT, f)).size).pop();
+  const j = await grab('#downloadJpg');
+  const sz = jpegSize(j.buf);
+  ok('JPEG：ファイルが落ちる（中身がJPEG）', !!sz && j.buf.length > 30000, `${Math.round(j.buf.length / 1000)}KB`);
+  ok('JPEG：実寸', !!sz && sz.w === 1040 && sz.h === 1300, sz ? `${sz.w}×${sz.h}` : '');
+  ok('JPEG：ファイル名が 案件名_型名_年月日_時分.jpg', /^BIBI_告知型_\d{8}_\d{4}\.jpg$/.test(j.name), j.name);
+  ok('JPEG：PNGよりずっと軽い（半分以下・700KB以下）', j.buf.length < png / 2 && j.buf.length < 700000, `PNG ${Math.round(png / 1000)}KB → JPEG ${Math.round(j.buf.length / 1000)}KB`);
+  ok('JPEG：画面に重さと画質が出る', /保存しました.*KB・画質\d+/.test(j.status), j.status);
+  // 見た目がPNGと同じか：同じ画面を両方で作って、色の差の平均を見る
+  const diff = await page.evaluate(async () => {
+    const px = async (blob) => { const b = await createImageBitmap(blob); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d'); x.drawImage(b, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+    const a = await px(await window.RIM.makePng()), b = await px((await window.RIM.makeJpeg()).blob);
+    let sum = 0, big = 0;
+    for (let i = 0; i < a.length; i += 4) { const d = (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3; sum += d; if (d > 40) big++; }
+    return { mean: sum / (a.length / 4), big: big / (a.length / 4) };
+  });
+  ok('JPEG：見た目がPNGと変わらない（色の差の平均が255のうち2未満）', diff.mean < 2 && diff.big < 0.001, `平均${diff.mean.toFixed(2)}・大きくちがう画素${(diff.big * 100).toFixed(3)}%`);
 }
 
 // ---------- 2. 画像のドラッグ＆ドロップ ----------
@@ -350,6 +394,92 @@ const NAMES = { kokuchi: '告知型', 'tokuten-list': '特典の一覧型', 'tok
   await page.waitForTimeout(200);
   errors.length = nErr; // わざと出した「読めない」は数えない
   ok('文言セット：無い名前は「読めません」と分かる', /読めません/.test(bad || ''), bad);
+}
+
+// ---------- 8. 新しい型（イベント告知・横長バナー・リッチメニュー） ----------
+{
+  await go('?project=bibi');
+  // 型4：日程カードの数・空の帯が消える
+  await pickTpl('イベント告知・2会場型');
+  const ev = () => stage((root) => { const R = root.getBoundingClientRect(); const k = R.width / root.offsetWidth; const b = (s) => { const e = root.querySelector(s); return e && getComputedStyle(e).display !== 'none' ? Math.round((e.getBoundingClientRect().bottom - R.top) / k) : 0; };
+    return { n: root.querySelectorAll('.dc').length, hero: Math.round(root.querySelector('.hero').getBoundingClientRect().height / k), notice: b('.notice'), dead: b('.dead'), btn: b('.btn'), sign: b('.sign'), card: Math.round(root.querySelector('.dc').getBoundingClientRect().height / k), num: root.querySelectorAll('.dt .num').length }; });
+  const e2 = await ev();
+  await page.click('#form .rep-add'); await settle();
+  const e3 = await ev();
+  const w3 = await page.evaluate(() => window.RIM.warns());
+  ok('型4：上の3分の1が写真の帯・日程カード2個→3個・日付の数字が大きくなる', e2.n === 2 && e3.n === 3 && Math.abs(e2.hero - 347) <= 1 && e2.num >= 4 && w3.length === 0, `帯${e2.hero}px・${e2.n}→${e3.n}個`);
+  ok('型4：下まで枠の中に収まる（ボタン・署名）', e2.btn > 0 && e2.sign > e2.btn && e2.sign <= 1040, `署名の下 ${e2.sign}px`);
+  for (const k of ['noticeLabel', 'noticeTitle', 'noticeDesc', 'deadline', 'sign']) await page.fill(`#form .fld[data-path="${k}"] input, #form .fld[data-path="${k}"] textarea`, '');
+  await settle();
+  const e0 = await ev();
+  ok('型4：お知らせ・締切・署名を空にすると消えて、日程カードがひろがる', e0.notice === 0 && e0.dead === 0 && e0.sign === 0 && e0.card > e3.card + 60 && e0.btn <= 1040, `カードの高さ ${e3.card}→${e0.card}px`);
+  await page.screenshot({ path: path.join(OUT, '8_event-multi.png') });
+
+  // 型5：画像の有無で見出しの置き場が変わる
+  await pickTpl('横長バナー型');
+  const mid = () => stage((root) => { const R = root.getBoundingClientRect(); const k = R.width / root.offsetWidth; const m = root.querySelector('.h1').getBoundingClientRect(); return { c: Math.round(((m.left + m.right) / 2 - R.left) / k), fs: Math.round(parseFloat(getComputedStyle(root.querySelector('.h1')).fontSize)), num: root.querySelectorAll('.h1 .num').length, band: !!root.querySelector('.band'), foot: !!root.querySelector('.foot') }; });
+  const m0 = await mid();
+  await page.click('#form .fld[data-path="person"] .thumb[title="person_green.jpg"]');
+  await page.waitForFunction(() => !!window.RIM.values().person); await settle();
+  const m1 = await mid();
+  await page.click('#form .fld[data-path="person"] .thumb.none'); await settle();
+  await page.click('#form .fld[data-path="left"] .thumb[title="person_green.jpg"]');
+  await page.waitForFunction(() => !!window.RIM.values().left); await settle();
+  const m2 = await mid();
+  ok('型5：画像なしは見出しが中央・右に人物なら左寄せ・左に画像なら右寄せ', Math.abs(m0.c - 520) <= 2 && m1.c < 420 && m2.c > 620, `見出しの中心 ${m0.c}→${m1.c}→${m2.c}px`);
+  ok('型5：見出しの数字がひと回り大きい・帯が出ている', m0.num >= 1 && m0.band && m0.foot, `数字${m0.num}か所・見出し${m0.fs}px`);
+  await page.fill('#form .fld[data-path="band"] input', ''); await page.fill('#form .fld[data-path="bottom"] input', ''); await settle();
+  const m3 = await mid();
+  ok('型5：上下の帯を空にすると消える', !m3.band && !m3.foot);
+  const jb = await grab('#downloadJpg');
+  const sb = jpegSize(jb.buf);
+  ok('型5：JPEGが実寸 1040×520', !!sb && sb.w === 1040 && sb.h === 520, sb ? `${sb.w}×${sb.h}・${Math.round(jb.buf.length / 1000)}KB` : '');
+  await page.screenshot({ path: path.join(OUT, '8_banner-wide.png') });
+
+  // 型6：ぴったり等分・タップの範囲の表・重さの上限
+  await pickTpl('リッチメニュー 2×2型');
+  const table = () => page.$$eval('#areasBody tr', (rows) => rows.map((r) => [...r.querySelectorAll('td')].map((c) => Number(c.textContent))));
+  const dom = () => stage((root) => { const R = root.getBoundingClientRect(); const k = R.width / root.offsetWidth; return [...root.querySelectorAll('.bt')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round((r.left - R.left) / k), Math.round((r.top - R.top) / k), Math.round(r.width / k), Math.round(r.height / k)]; }); });
+  const t4 = await table();
+  const want4 = [[0, 562, 1250, 562], [1250, 562, 1250, 562], [0, 1124, 1250, 562], [1250, 1124, 1250, 562]];
+  ok('型6：ボタン4つがぴったり等分（境目が中央 x=1250 と、ヘッダーの下からちょうど半分 y=1124）', JSON.stringify(t4) === JSON.stringify(want4), JSON.stringify(t4));
+  ok('型6：タップの範囲の表が、画像の上のボタンの位置と合っている', JSON.stringify(t4) === JSON.stringify(await dom()) && await page.isVisible('#areas'));
+  const head = await stage((root) => { const R = root.getBoundingClientRect(); const k = R.width / root.offsetWidth; const hb = root.querySelector('.head').getBoundingClientRect(); return { h: Math.round(hb.height / k), fs: [...root.querySelectorAll('.h1,.sub span,.lb span,.tt,.rb span')].map((e) => parseFloat(getComputedStyle(e).fontSize)) }; });
+  const minPx = Math.min(...head.fs) * 390 / 2500;
+  ok('型6：ヘッダーが上の3分の1（562px）・スマホ幅（390px）に縮めても文字が10px以上', head.h === 562 && minPx >= 10, `いちばん小さい文字 ${minPx.toFixed(1)}px`);
+  const rb1 = await stage((root) => { const c = root.querySelectorAll('.card'); return { on: getComputedStyle(root.querySelector('.bt[data-i="0"] .rb')).display, bg0: getComputedStyle(c[0]).backgroundImage, bg1: getComputedStyle(c[1]).backgroundImage }; });
+  await page.fill('#form .fld[data-path="ribbon"] input', ''); await settle();
+  const rb0 = await stage((root) => { const c = root.querySelectorAll('.card'); return { rb: root.querySelectorAll('.rb').length, same: getComputedStyle(c[0]).backgroundImage === getComputedStyle(c[1]).backgroundImage }; });
+  ok('型6：リボンありは1つ目だけ色が濃い・空にすると、ほかと同じ見た目', rb1.on !== 'none' && rb1.bg0 !== rb1.bg1 && rb0.rb === 0 && rb0.same);
+  await page.screenshot({ path: path.join(OUT, '8_menu-2x2.png') });
+  const jm = await grab('#downloadJpg');
+  const sm = jpegSize(jm.buf);
+  ok('型6：JPEGが実寸 2500×1686・LINEの上限1MBに収まる', !!sm && sm.w === 2500 && sm.h === 1686 && jm.buf.length <= 1000000, sm ? `${sm.w}×${sm.h}・${Math.round(jm.buf.length / 1000)}KB` : '');
+  ok('型6：収まったかどうかが画面に出る', jm.status.includes('上限1MBに収まりました'), jm.status);
+  const pm = await grab('#download');
+  ok('型6：PNGが上限を超えるときは「JPEGを使ってください」と出る', pm.buf.length > 1000000 ? pm.status.includes('JPEGを使ってください') : pm.status.includes('収まりました'), pm.status);
+  // 2個・6個
+  while (await page.$$eval('#form .rep-item', (r) => r.length) > 2) await page.click('#form .rep-item:last-of-type .rep-head button:has-text("削除")');
+  await settle();
+  const t2 = await table();
+  while (!(await page.$eval('#form .rep-add', (b) => b.disabled))) await page.click('#form .rep-add');
+  await settle();
+  const t6 = await table();
+  const tiles = (t) => t.reduce((a, r) => a + r[2] * r[3], 0) === 2500 * 1124 && t.every((r) => r[1] >= 562 && r[0] + r[2] <= 2500 && r[1] + r[3] <= 1686);
+  ok('型6：2個（1×2）・6個（2×3）でも、すき間なく並ぶ', t2.length === 2 && t6.length === 6 && tiles(t2) && tiles(t6) && JSON.stringify(t6) === JSON.stringify(await dom()), `2個の幅 ${t2.map((r) => r[2])}／6個の幅 ${t6.slice(0, 3).map((r) => r[2])}`);
+  await pickTpl('告知型');
+  ok('ほかの型では、タップの範囲の表は出ない', !(await page.isVisible('#areas')));
+
+  // 新しい文言セット4本
+  for (const [pj, id, tpl] of [['ajisera', 'setsumeikai-2kaijo', 'event-multi'], ['ajisera', 'kinkyu-banner', 'banner-wide'], ['ajisera', 'richmenu', 'menu-2x2'], ['bibi', 'webinar-kokuchi', 'kokuchi']]) {
+    await go(`?project=${pj}&preset=${id}`);
+    const r = await page.evaluate(() => { const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root'); return { tpl: window.RIM.S.tpl.id, preset: window.RIM.S.preset, notes: window.RIM.S.presetNotes, warns: window.RIM.warns(), w: root.offsetWidth, h: root.offsetHeight, imgs: [...root.querySelectorAll('img')].length, person: !!window.RIM.values().person }; });
+    ok(`文言セット：?project=${pj}&preset=${id} が開く`, r.tpl === tpl && r.preset === id && r.notes.length === 0 && r.warns.length === 0 && r.w === SIZES[tpl][0] && r.h === SIZES[tpl][1] && (id !== 'webinar-kokuchi' || r.person), `${r.tpl}・${r.w}×${r.h}${id === 'webinar-kokuchi' ? `・人物${r.person ? 'あり' : 'なし'}` : ''}`);
+    for (const ext of ['png', 'jpg']) {
+      const res = await page.evaluate(async (u) => { const x = await fetch(u, { cache: 'no-cache' }); return { ok: x.ok, n: (await x.arrayBuffer()).byteLength, type: x.headers.get('content-type') }; }, `out/${pj}/${id}.${ext}`);
+      ok(`できあがりの画像：out/${pj}/${id}.${ext} が受け取れる`, res.ok && res.n > 20000, `${Math.round(res.n / 1000)}KB`);
+    }
+  }
 }
 
 ok('最後まで、読み込みの失敗・エラーが出ていない', errors.length === 0, errors.slice(0, 5).join(' / '));

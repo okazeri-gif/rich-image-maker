@@ -1,0 +1,31 @@
+{
+  "name": "リッチメニュー 2×2型",
+  "description": "LINEのリッチメニュー（トーク画面の下に常に出るメニュー）。上3分の1がヘッダー、下3分の2にボタンを等分で並べる（2・4・6個）。",
+  "sizes": [
+    { "id": "2500x1686", "label": "2500×1686（リッチメニュー・大）", "w": 2500, "h": 1686 }
+  ],
+  "maxBytes": 1000000,
+  "maxBytesLabel": "LINEのリッチメニューの上限1MB",
+  "areas": ".bt",
+  "fonts": {
+    "Noto Sans JP": [700, 900]
+  },
+  "fields": [
+    { "id": "image", "label": "ヘッダーの左の画像（キャラクターや人物）", "type": "image", "kind": "any", "adjust": true },
+    { "id": "headline", "label": "大見出し（1行・12字まで）", "type": "text", "rich": true, "sizeAdjust": true, "fitMin": 0.45, "sample": "**はじめての方**はこちら" },
+    { "id": "sub", "label": "小見出し（1行・20字まで。空欄なら消える）", "type": "text", "fitMin": 0.5, "sample": "気になるメニューをタップしてください" },
+    { "id": "ribbon", "label": "1つ目のボタンのリボン（空欄なら、ほかと同じ見た目）", "type": "text", "fitMin": 0.6, "sample": "おすすめ" },
+    { "id": "buttons", "label": "ボタン（2・4・6個がきれいに並ぶ）", "type": "repeat", "min": 2, "max": 6, "itemLabel": "ボタン",
+      "fields": [
+        { "id": "label", "label": "小さいラベル（1行・8字まで）", "type": "text", "fitMin": 0.55, "sample": "" },
+        { "id": "title", "label": "大きい文言（2行まで・1行7字まで）", "type": "multiline", "rows": 2, "fitMin": 0.4, "sample": "メニュー" },
+        { "id": "icon", "label": "左の画像（任意）", "type": "image", "kind": "any" }
+      ],
+      "sample": [
+        { "label": "まずはここから", "title": "無料説明会に\n参加する", "icon": null },
+        { "label": "3分でわかる", "title": "サービスの\n内容を見る", "icon": null },
+        { "label": "みんなの声", "title": "参加者の\n感想を読む", "icon": null },
+        { "label": "お気軽にどうぞ", "title": "質問・相談を\n送る", "icon": null }
+      ] }
+  ]
+}

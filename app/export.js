@@ -1,4 +1,4 @@
-// プレビューと同じ見た目を、実寸のPNGにする。
+// プレビューと同じ見た目を、実寸のPNG・JPEGにする。
 // 型のHTML・CSS・画像・使っている文字ぶんのフォントを1枚のSVGに詰めて、キャンバスに描く。
 
 import { BASE_CSS } from './engine.js';
@@ -130,7 +130,8 @@ export async function buildSvg(root, tpl, size, fontCss) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function exportPng(root, tpl, size, fontCss) {
+// 実寸のキャンバスに描く（PNG・JPEGのもと）
+export async function exportCanvas(root, tpl, size, fontCss) {
   const svg = await buildSvg(root, tpl, size, fontCss);
   // blob: のURLだとChromeでキャンバスが「汚染」あつかいになり書き出せないので、data: のURLで渡す
   const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -159,6 +160,34 @@ export async function exportPng(root, tpl, size, fontCss) {
       same = s === last ? same + 1 : 0;
       last = s;
     }
-    return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('PNGにできませんでした'))), 'image/png'));
+    return cv;
   }
+}
+
+const toBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('画像にできませんでした'))), type, q));
+
+export async function exportPng(root, tpl, size, fontCss) {
+  return toBlob(await exportCanvas(root, tpl, size, fontCss), 'image/png');
+}
+
+// JPEGにする。ふだんは画質90（見た目はPNGと見分けがつかず、重さは数分の1）。
+// maxBytes（型の template.json の "maxBytes"）があれば、その重さに収まるまで画質を下げる。
+// 戻り値：{ blob, quality（1〜100）, fits（上限に収まったか。上限が無ければ true） }
+export const JPEG_QUALITY = 0.9;
+export async function exportJpeg(root, tpl, size, fontCss, { maxBytes = 0 } = {}) {
+  const src = await exportCanvas(root, tpl, size, fontCss);
+  // JPEGは透明を持てないので、白の上に描き直す
+  const cv = document.createElement('canvas');
+  cv.width = size.w; cv.height = size.h;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#fff';
+  cx.fillRect(0, 0, size.w, size.h);
+  cx.drawImage(src, 0, 0);
+  let q = JPEG_QUALITY;
+  let blob = await toBlob(cv, 'image/jpeg', q);
+  while (maxBytes && blob.size > maxBytes && q > 0.4) {
+    q = Math.round((q - 0.04) * 100) / 100;
+    blob = await toBlob(cv, 'image/jpeg', q);
+  }
+  return { blob, quality: Math.round(q * 100), fits: !maxBytes || blob.size <= maxBytes };
 }

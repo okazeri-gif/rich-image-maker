@@ -96,11 +96,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku
 .stage-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden}
 .stage-box{position:relative;box-shadow:0 10px 40px rgba(20,30,60,.22);background:#fff;overflow:hidden;flex:none}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
-.actions{flex:none;display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 22px 20px;position:relative}
-.dl{font:inherit;font-size:16px;font-weight:700;padding:13px 34px;border-radius:999px;border:0;background:#1f2430;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(31,36,48,.25)}
+.actions{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 22px 20px;position:relative}
+.dl{font:inherit;font-size:15px;font-weight:700;padding:12px 24px;white-space:nowrap;border-radius:999px;border:0;background:#1f2430;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(31,36,48,.25)}
 .dl:hover{background:#000}
 .dl:disabled{opacity:.6;cursor:progress}
-.size-note,.status{font-size:12.5px;color:#6b7385;min-width:150px}
+.dl.jpg{background:#fff;color:#1f2430;box-shadow:inset 0 0 0 2px #1f2430,0 6px 16px rgba(31,36,48,.12)}
+.dl.jpg:hover{background:#eef0f4}
+.size-note,.status{font-size:12.5px;color:#6b7385;flex:1 1 0;min-width:120px}
+.areas{flex:none;margin:0 22px 16px;padding:10px 14px;background:#fff;border:1px solid #e1e5ec;border-radius:10px;font-size:12.5px}
+.areas-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.areas-head span{color:#6b7385;flex:1}
+.areas table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.areas th,.areas td{padding:3px 10px;border-top:1px solid #eceff3;text-align:right}
+.areas thead th{border-top:0;color:#6b7385;font-weight:600}
+.areas tbody th{text-align:left;font-weight:700}
 .size-note{text-align:right}
 .status.err{color:#c62828;font-weight:700}
 .fatal{margin:40px auto;max-width:560px;background:#fff;border:1px solid #e57373;border-radius:12px;padding:20px;color:#c62828}

@@ -1,0 +1,19 @@
+{
+  "title": "ウェビナー告知",
+  "template": "kokuchi",
+  "size": "1040x1300",
+  "values": {
+    "bg": "bg_pink.jpg",
+    "person": "person_green.jpg",
+    "kicker": "理想の収入と自由な時間の両どりを可能に！",
+    "headline": "働く時間は**半分**で、\n__**収入**と**時間**を**2倍**__にする",
+    "event": "看護師免許の使い方\n完全攻略ウェビナー\n開催決定",
+    "month": "11",
+    "day": "26",
+    "weekday": "木",
+    "time": "18時〜",
+    "note": "ZOOMにて開催／参加費無料",
+    "tag": "今すぐタップして",
+    "button": "今すぐ参加枠を確保する"
+  }
+}
