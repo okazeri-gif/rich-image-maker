@@ -1,0 +1,239 @@
+// 型（テンプレート）を読み込み、入力された値を差し込んで描く本体。
+// 型を足しても、このファイルは書き換えない（docs/型の作り方.md を参照）。
+
+export const BASE_CSS = `
+.ri-root{all:initial;display:block;position:relative;overflow:hidden;box-sizing:border-box;
+  width:var(--W);height:var(--H);background:#fff;color:var(--c-text);
+  font-family:"Noto Sans JP",sans-serif;font-size:16px;line-height:1.2;font-weight:400;
+  text-align:left;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:none}
+.ri-root *,.ri-root *::before,.ri-root *::after{box-sizing:border-box;margin:0;padding:0}
+.ri-root img{display:block}
+`;
+
+export const DEFAULT_COLORS = { main: '#2b4c9b', accent: '#d1a54f', text: '#1d2333', em: '#2b4c9b' };
+
+const tplCache = new Map();
+const fontCache = new Map();
+
+export async function loadTemplate(id) {
+  if (tplCache.has(id)) return tplCache.get(id);
+  const base = `templates/${id}/`;
+  const get = (f, as) => fetch(base + f, { cache: 'no-cache' }).then((r) => {
+    if (!r.ok) throw new Error(`${base}${f} が読めません`);
+    return r[as]();
+  });
+  const p = Promise.all([get('template.json', 'json'), get('template.html', 'text'), get('template.css', 'text')])
+    .then(([def, html, css]) => ({ id, def, html, css }));
+  tplCache.set(id, p);
+  return p;
+}
+
+export function fontCssUrl(fonts) {
+  const fam = Object.entries(fonts || {})
+    .map(([n, w]) => `family=${n.trim().replace(/ /g, '+')}:wght@${[...w].sort((a, b) => a - b).join(';')}`)
+    .join('&');
+  return fam ? `https://fonts.googleapis.com/css2?${fam}&display=swap` : '';
+}
+
+// Google Fonts の CSS を文字として取り、ページに入れる。同じ文字を書き出しでも使う。
+export async function ensureFonts(fonts) {
+  const url = fontCssUrl(fonts);
+  if (!url) return '';
+  if (!fontCache.has(url)) {
+    fontCache.set(url, fetch(url).then((r) => {
+      if (!r.ok) throw new Error('フォントの一覧が読めません');
+      return r.text();
+    }).then((css) => {
+      const st = document.createElement('style');
+      st.dataset.riFonts = url;
+      st.textContent = css;
+      document.head.appendChild(st);
+      return css;
+    }));
+  }
+  return fontCache.get(url);
+}
+
+// 画面に出ている文字ぶんのフォントが届くのを待つ
+export async function waitFonts(root, fonts) {
+  const text = root.textContent || '';
+  const jobs = [];
+  for (const [fam, ws] of Object.entries(fonts || {})) {
+    for (const w of ws) jobs.push(document.fonts.load(`${w} 40px "${fam}"`, text).catch(() => {}));
+  }
+  await Promise.all(jobs);
+}
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// 「**語**」＝強調、「__語__」＝下線のまとまり、改行＝改行
+export function richHtml(text) {
+  let h = esc(String(text).replace(/＊＊/g, '**').replace(/＿＿/g, '__'));
+  h = h.replace(/__(.+?)__/g, '<span class="mk">$1</span>');
+  h = h.replace(/\*\*(.+?)\*\*/g, '<span class="em"><span class="em-t">$1</span></span>');
+  return h.replace(/\r?\n/g, '<br>');
+}
+
+export const isEmpty = (v) => v == null
+  || (typeof v === 'string' && v.trim() === '')
+  || (Array.isArray(v) && v.length === 0)
+  || (typeof v === 'object' && !Array.isArray(v) && !v.url);
+
+function luminance(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+}
+const isLight = (hex) => luminance(hex) > 0.45;
+
+function substitute(node, scope, prefix) {
+  const src = node.nodeValue;
+  if (!src.includes('{{')) return;
+  const parts = src.split(/\{\{\s*([^{}\s]+)\s*\}\}/);
+  const tpl = document.createElement('template');
+  let html = '';
+  const used = [];
+  parts.forEach((p, i) => {
+    if (i % 2 === 0) { html += esc(p); return; }
+    const v = scope[p];
+    if (typeof v === 'string' || typeof v === 'number') { html += richHtml(v); used.push(p); }
+  });
+  tpl.innerHTML = html;
+  const parent = node.parentNode;
+  parent.replaceChild(tpl.content, node);
+  const real = used.filter((u) => u !== '#' && u !== '##').map((u) => (u in scope.__own ? prefix : '') + u);
+  if (real.length && parent.nodeType === 1) {
+    parent.setAttribute('data-f', [parent.getAttribute('data-f'), ...real].filter(Boolean).join(' '));
+  }
+}
+
+function processEl(el, scope) {
+  const cond = el.getAttribute('data-if');
+  if (cond != null) {
+    const ok = cond.split(/\s+/).filter(Boolean).every((c) => (c[0] === '!' ? isEmpty(scope[c.slice(1)]) : !isEmpty(scope[c])));
+    if (!ok) { el.remove(); return false; }
+  }
+  const img = el.getAttribute('data-img');
+  if (img != null) {
+    const v = scope[img];
+    if (isEmpty(v)) { el.remove(); return false; }
+    el.setAttribute('data-u', v.url);
+    if (el.tagName === 'IMG') { el.src = v.url; el.alt = ''; el.draggable = false; }
+    else el.style.backgroundImage = `url("${v.url}")`;
+  }
+  return true;
+}
+
+function flagClasses(el, fields, scope) {
+  for (const f of fields) el.classList.add((isEmpty(scope[f.id]) ? 'no-' : 'has-') + f.id);
+}
+
+function walk(node, scope, prefix, def) {
+  for (const child of [...node.childNodes]) {
+    if (child.nodeType === 3) { substitute(child, scope, prefix); continue; }
+    if (child.nodeType !== 1) continue;
+    const rep = child.getAttribute('data-repeat');
+    if (rep != null) {
+      const items = Array.isArray(scope[rep]) ? scope[rep] : [];
+      const fdef = (def.fields || []).find((f) => f.id === rep);
+      items.forEach((item, i) => {
+        const c = child.cloneNode(true);
+        c.removeAttribute('data-repeat');
+        c.setAttribute('data-i', i);
+        c.style.setProperty('--i', i);
+        node.insertBefore(c, child);
+        const own = { ...item, '#': String(i + 1), '##': String(i + 1).padStart(2, '0') };
+        const sub = Object.assign(Object.create(scope), own, { __own: own });
+        if (fdef) flagClasses(c, fdef.fields || [], sub);
+        if (processEl(c, sub)) walk(c, sub, `${rep}.${i}.`, def);
+      });
+      child.remove();
+      continue;
+    }
+    if (!processEl(child, scope)) continue;
+    walk(child, scope, prefix, def);
+  }
+}
+
+// st = { size:{w,h,id}, colors:{main,accent,text,em}, values:{}, adjust:{} }
+export function render(tpl, st) {
+  const { def } = tpl;
+  const root = document.createElement('div');
+  root.className = `ri-root tpl-${tpl.id}`;
+  root.setAttribute('data-size', st.size.id);
+  const c = { ...DEFAULT_COLORS, ...(st.colors || {}) };
+  const dark = isLight(c.text) ? '#1d2333' : c.text;
+  const vars = {
+    '--W': `${st.size.w}px`, '--H': `${st.size.h}px`,
+    '--c-main': c.main, '--c-accent': c.accent, '--c-text': c.text, '--c-em': c.em,
+    '--c-on-main': isLight(c.main) ? dark : '#fff',
+    '--c-on-accent': isLight(c.accent) ? dark : '#fff',
+    '--c-on-em': isLight(c.em) ? dark : '#fff',
+  };
+  for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  for (const k of ['main', 'accent', 'em', 'text']) root.classList.add(`${k}-${isLight(c[k]) ? 'light' : 'dark'}`);
+
+  const values = st.values || {};
+  for (const f of def.fields || []) {
+    if (f.type === 'repeat') {
+      const n = (values[f.id] || []).length;
+      root.style.setProperty(`--n-${f.id}`, n);
+      root.setAttribute(`data-n-${f.id}`, n);
+    }
+    if (f.type === 'image' && f.adjust) {
+      const a = (st.adjust || {})[f.id] || {};
+      root.style.setProperty(`--${f.id}-x`, `${a.x || 0}px`);
+      root.style.setProperty(`--${f.id}-y`, `${a.y || 0}px`);
+      root.style.setProperty(`--${f.id}-s`, a.s || 1);
+    }
+  }
+  flagClasses(root, def.fields || [], values);
+
+  root.insertAdjacentHTML('beforeend', tpl.html);
+  const scope = Object.assign(Object.create(null), values, { __own: values });
+  walk(root, scope, '', def);
+  return root;
+}
+
+function fieldDef(def, path) {
+  const [a, , c] = path.split('.');
+  const top = (def.fields || []).find((f) => f.id === a);
+  if (!top) return null;
+  return c ? (top.fields || []).find((f) => f.id === c) : top;
+}
+
+// data-fit の付いた要素を、はみ出さなくなるまで小さくする。
+// 戻り値：下限でも入らなかった項目（"headline" や "items.2.title"）の集まり
+export function fit(root, tpl, st) {
+  const warns = new Set();
+  for (const el of root.querySelectorAll('[data-fit]')) {
+    const paths = new Set();
+    for (const n of [el, ...el.querySelectorAll('[data-f]')]) {
+      (n.getAttribute('data-f') || '').split(' ').filter(Boolean).forEach((p) => paths.add(p));
+    }
+    let min = parseFloat(el.getAttribute('data-fit'));
+    let base = 1;
+    for (const p of paths) {
+      const fd = fieldDef(tpl.def, p);
+      if (Number.isNaN(min) && fd && fd.fitMin) min = fd.fitMin;
+      const a = (st.adjust || {})[p.split('.')[0]];
+      if (fd && fd.sizeAdjust && a && a.scale) base = a.scale;
+    }
+    if (Number.isNaN(min)) min = 0.6;
+    min = Math.min(min, base);
+    const over = (s) => {
+      el.style.setProperty('--fit', s.toFixed(4));
+      const mw = parseFloat(el.getAttribute('data-fit-w')) || el.clientWidth;
+      const mh = parseFloat(el.getAttribute('data-fit-h')) || Infinity;
+      return el.scrollWidth > mw + 1 || el.scrollHeight > mh + 1;
+    };
+    if (!over(base)) continue;
+    if (over(min)) { paths.forEach((p) => warns.add(p)); continue; }
+    let lo = min, hi = base;
+    for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (over(mid)) hi = mid; else lo = mid; }
+    over(lo);
+  }
+  return warns;
+}

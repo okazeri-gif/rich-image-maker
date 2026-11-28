@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1040px;height:1300px;overflow:hidden}
+body{font-family:"Noto Serif CJK JP",serif;color:#3a1420;position:relative;background:url(bg.jpg) center top/cover no-repeat}
+.glow{text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 -3px 0 #fff,0 3px 0 #fff,-3px 0 0 #fff,3px 0 0 #fff,0 0 14px #fff,0 0 22px rgba(255,255,255,.9)}
+svg.deco{position:absolute;left:0;top:0;width:1040px;height:1300px}
+.kicker{position:absolute;top:104px;left:0;width:1040px;text-align:center;font-family:"Noto Sans CJK JP",sans-serif;font-weight:500;font-size:43px;letter-spacing:.04em;color:#4a2530}
+.h1{position:absolute;top:240px;left:68px;z-index:2;font-weight:900;font-size:76px;line-height:118px;color:#3a1420;white-space:nowrap}
+.h1 .em{font-size:94px;background:linear-gradient(180deg,#f25a84 0%,#d51f58 100%);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px rgba(255,255,255,.9));padding:0 2px;vertical-align:-4px}
+.mk{position:relative;display:inline-block}
+.mk::after{content:"";position:absolute;left:-26px;right:-26px;bottom:-7px;height:25px;border-radius:50%;z-index:-1;
+ background:linear-gradient(90deg,rgba(214,168,88,0) 0%,#d6a858 7%,#ecca84 40%,#f4dfae 55%,#dcb064 85%,#d2a352 94%,rgba(214,168,88,0) 100%);box-shadow:0 2px 4px rgba(150,100,30,.35)}
+.event{position:absolute;left:78px;top:612px;font-weight:900;font-size:65px;line-height:70px;color:#3a1420;letter-spacing:.01em}
+.date{position:absolute;left:74px;top:818px;display:flex;align-items:center;gap:20px}
+.clock{transform:scale(1.18);width:70px;height:70px;border-radius:50%;background:linear-gradient(180deg,#f0668c,#cf2257);position:relative;box-shadow:0 0 0 4px rgba(255,255,255,.85),0 4px 10px rgba(207,34,87,.35);margin-top:8px}
+.clock i{position:absolute;inset:11px;border:4px solid #fff;border-radius:50%}
+.clock i::before{content:"";position:absolute;left:18px;top:7px;width:4px;height:15px;background:#fff;border-radius:2px}
+.clock i::after{content:"";position:absolute;left:18px;top:19px;width:13px;height:4px;background:#fff;border-radius:2px}
+.d{font-weight:900;color:#3a1420;line-height:1;white-space:nowrap}
+.d .n{font-size:98px;letter-spacing:-.01em}.d .u{font-size:60px}.d .w{font-size:58px;margin-left:-8px}
+.time{position:absolute;left:172px;top:920px;font-weight:900;font-size:70px;line-height:1;color:#3a1420}
+.note{position:absolute;left:104px;top:1022px;font-weight:700;font-size:41px;color:#3a1420;letter-spacing:.02em}
+.pimg{position:absolute;right:-44px;top:452px;height:890px;filter:drop-shadow(0 8px 18px rgba(120,40,60,.22))}
+.btn{position:absolute;left:64px;top:1116px;width:912px;height:134px;border-radius:67px;z-index:5;
+ background:linear-gradient(180deg,#f58aa6 0%,#e84f7c 38%,#d42a5e 100%);
+ box-shadow:0 12px 26px rgba(196,31,82,.42),0 0 0 3px rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;gap:24px;padding-top:6px}
+.btn::before{content:"";position:absolute;inset:9px;border-radius:60px;border:2.5px solid rgba(255,255,255,.75)}
+.btn .label{font-weight:900;font-size:53px;letter-spacing:.05em;background:linear-gradient(180deg,#fff4d8,#f2cc88);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(150,20,60,.35))}
+.btn .arrow{width:66px;height:66px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(150,20,60,.3)}
+.btn .arrow svg{width:30px;height:30px}
+.calwrap{position:relative;width:86px;height:70px;transform:scale(1.18)}
+.cal{position:absolute;left:22px;top:6px;width:58px;height:56px;border:4.5px solid #fff3d2;border-radius:9px}
+.cal::before{content:"";position:absolute;left:-4.5px;right:-4.5px;top:9px;height:4.5px;background:#fff3d2}
+.cal::after{content:"";position:absolute;left:8px;top:21px;width:7px;height:7px;background:#fff3d2;box-shadow:14px 0 #fff3d2,28px 0 #fff3d2,0 13px #fff3d2,14px 13px #fff3d2,28px 13px #fff3d2}
+.calwrap svg{position:absolute;left:0;top:0;width:86px;height:70px}
+.tag{position:absolute;left:386px;top:1098px;width:268px;height:40px;border-radius:20px;background:#fff;color:#d92b5f;font-family:"Noto Sans CJK JP";font-weight:900;font-size:24px;display:flex;align-items:center;justify-content:center;letter-spacing:.06em;box-shadow:0 3px 8px rgba(196,31,82,.28);z-index:6}
+</style></head><body>
+<svg class="deco" viewBox="0 0 1040 1300">
+  <path d="M150 196 C260 176,330 172,392 186 C426 194,430 214,410 214 C392 214,396 192,430 186 C560 166,700 176,890 150" fill="none" stroke="#ea6f8c" stroke-width="3" stroke-linecap="round"/>
+</svg>
+<div class="kicker glow">理想の収入と自由な時間の両どりを可能に！</div>
+<div class="h1 glow">働く時間は<span class="mk"><span class="em">半分</span></span>で、<br><span class="mk"><span class="em">収入</span>と<span class="em">時間</span>を<span class="em">2倍</span></span>にする</div>
+
+<div class="event glow">看護師免許の使い方<br>完全攻略ウェビナー<br>開催決定</div>
+<div class="date"><div class="clock"><i></i></div>
+ <div class="d glow"><span class="n">11</span><span class="u">月</span><span class="n">26</span><span class="u">日</span><span class="w">（木）</span></div></div>
+<div class="time glow">18時〜</div>
+<div class="note glow">ZOOMにて開催／参加費無料</div>
+
+<img class="pimg" src="person.png">
+
+<div class="tag">今すぐタップして</div>
+<div class="btn">
+  <div class="calwrap"><svg viewBox="0 0 86 70"><g stroke="#fff3d2" stroke-width="3.5" stroke-linecap="round"><path d="M3 20 L13 25"/><path d="M0 36 L11 36"/><path d="M3 52 L13 47"/></g></svg><div class="cal"></div></div>
+  <div class="label">今すぐ参加枠を確保する</div>
+  <div class="arrow"><svg viewBox="0 0 30 30"><path d="M11 6 L20 15 L11 24" fill="none" stroke="#d92b5f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div>
+</body></html>

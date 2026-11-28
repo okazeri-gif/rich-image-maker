@@ -1,0 +1,37 @@
+<div class="bgfx">
+  <svg viewBox="0 0 1040 1040">
+    <path class="arc" d="M-40 842 C240 770,640 900,1080 790"/>
+    <path class="arc thin" d="M-40 868 C260 800,660 924,1080 822"/>
+    <path class="arc thin" d="M640 -20 C780 90,930 110,1080 50"/>
+    <g class="spark">
+      <path d="M70 196 l5 15 15 5 -15 5 -5 15 -5 -15 -15 -5 15 -5z"/>
+      <path d="M972 150 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4z"/>
+      <path d="M940 232 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z"/>
+    </g>
+  </svg>
+</div>
+<div class="bg" data-img="bg"></div>
+
+<div class="wrap">
+  <div class="band" data-if="band"><span data-fit>{{band}}</span></div>
+  <div class="kicker" data-if="kicker"><i class="sl l"></i><span class="glow" data-fit>{{kicker}}</span><i class="sl r"></i></div>
+  <div class="h1 glow" data-fit>{{headline}}</div>
+
+  <div class="cards">
+    <div class="cd" data-repeat="cards">
+      <div class="no"><small>POINT</small><b>{{##}}</b></div>
+      <div class="body">
+        <div class="ct" data-if="title" data-fit>{{title}}</div>
+        <i class="bar" data-if="title"></i>
+        <div class="ds" data-if="desc" data-fit>{{desc}}</div>
+      </div>
+      <div class="pic" data-img="image"></div>
+    </div>
+  </div>
+
+  <div class="catch glow" data-if="catch" data-fit><span class="mkr">{{catch}}</span></div>
+  <div class="btn" data-if="button">
+    <div class="label" data-fit>{{button}}</div>
+    <div class="arrow"><svg viewBox="0 0 30 30"><path d="M11 6 L20 15 L11 24" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+</div>

@@ -1,0 +1,5 @@
+[
+  { "id": "kokuchi", "name": "告知型", "thumb": "templates/kokuchi/thumb.png" },
+  { "id": "tokuten-list", "name": "特典の一覧型", "thumb": "templates/tokuten-list/thumb.png" },
+  { "id": "tokucho-3", "name": "3つの特徴カード型", "thumb": "templates/tokucho-3/thumb.png" }
+]

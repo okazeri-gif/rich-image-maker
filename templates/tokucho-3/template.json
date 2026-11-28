@@ -1,0 +1,30 @@
+{
+  "name": "3つの特徴カード型",
+  "description": "特徴を2〜4枚のカードで横にならべる。",
+  "sizes": [
+    { "id": "1040x1040", "label": "1040×1040（正方形）", "w": 1040, "h": 1040 }
+  ],
+  "fonts": {
+    "Noto Serif JP": [700, 900],
+    "Noto Sans JP": [500, 700, 900]
+  },
+  "fields": [
+    { "id": "bg", "label": "背景（無しなら案件の色）", "type": "image", "kind": "bg" },
+    { "id": "band", "label": "上の帯（空欄なら消える）", "type": "text", "fitMin": 0.45, "sample": "本日締切！" },
+    { "id": "kicker", "label": "小見出し", "type": "text", "fitMin": 0.5, "sample": "はじめてでも安心して続けられる" },
+    { "id": "headline", "label": "大見出し（1行）", "type": "text", "rich": true, "sizeAdjust": true, "fitMin": 0.45, "sample": "選ばれる**3つの理由**" },
+    { "id": "cards", "label": "カード", "type": "repeat", "min": 2, "max": 4, "itemLabel": "カード",
+      "fields": [
+        { "id": "title", "label": "カードの見出し", "type": "text", "fitMin": 0.45, "sample": "見出し" },
+        { "id": "desc", "label": "説明（2〜3行）", "type": "multiline", "rows": 3, "rich": true, "fitMin": 0.45, "sample": "説明を2〜3行で" },
+        { "id": "image", "label": "画像（任意）", "type": "image", "kind": "any" }
+      ],
+      "sample": [
+        { "title": "完全オンライン", "desc": "スマホひとつで\nいつでも**どこでも**\n学べる", "image": null },
+        { "title": "個別サポート", "desc": "現役のプロが\n**マンツーマン**で\n最後まで伴走", "image": null },
+        { "title": "実践テンプレ", "desc": "そのまま使える\n資料を**すべて**\nプレゼント", "image": null }
+      ] },
+    { "id": "catch", "label": "キャッチ（空欄なら消える）", "type": "text", "rich": true, "fitMin": 0.45, "sample": "まずは**無料**の説明会へ" },
+    { "id": "button", "label": "ボタンの文字", "type": "text", "fitMin": 0.45, "sample": "無料で参加枠を確保する" }
+  ]
+}

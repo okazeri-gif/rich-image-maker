@@ -1,0 +1,100 @@
+/* 3つの特徴カード型（tokucho-3）1040×1040 */
+.tpl-tokucho-3{
+  font-family:"Noto Sans JP",sans-serif;
+  --main-d:color-mix(in srgb,var(--c-main),#000 14%);
+  --acc-d:color-mix(in srgb,var(--c-accent),#000 16%);
+  --acc-l:color-mix(in srgb,var(--c-accent),#fff 45%);
+  --ts:35px; --ds:25px; --ns:60px; --gap:22px; --pad:20px;
+}
+.tpl-tokucho-3[data-n-cards="2"]{--ts:44px;--ds:31px;--ns:68px;--gap:30px;--pad:30px}
+.tpl-tokucho-3[data-n-cards="4"]{--ts:27px;--ds:20.5px;--ns:50px;--gap:16px;--pad:13px}
+
+.tpl-tokucho-3 .bgfx{position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 10% 14%,rgba(255,255,255,.95) 0,rgba(255,255,255,0) 30%),
+    radial-gradient(circle at 94% 22%,color-mix(in srgb,var(--c-accent),#fff 62%) 0,rgba(255,255,255,0) 26%),
+    radial-gradient(circle at 50% 108%,color-mix(in srgb,var(--c-accent),#fff 66%) 0,rgba(255,255,255,0) 36%),
+    linear-gradient(172deg,color-mix(in srgb,var(--c-main),#fff 62%) 0%,color-mix(in srgb,var(--c-main),#fff 90%) 36%,color-mix(in srgb,var(--c-main),#fff 68%) 100%)}
+.tpl-tokucho-3 .bgfx svg{position:absolute;inset:0;width:100%;height:100%}
+.tpl-tokucho-3 .bgfx .arc{fill:none;stroke:var(--c-accent);stroke-width:2.5;opacity:.75}
+.tpl-tokucho-3 .bgfx .arc.thin{stroke-width:1.2;opacity:.6}
+.tpl-tokucho-3 .bgfx .spark{fill:#fff;filter:drop-shadow(0 0 6px #fff)}
+.tpl-tokucho-3 .bg{position:absolute;inset:0;background:center top/cover no-repeat}
+.tpl-tokucho-3 .glow{text-shadow:-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,3px 3px 0 #fff,0 -4px 0 #fff,0 4px 0 #fff,-4px 0 0 #fff,4px 0 0 #fff,0 0 16px #fff,0 0 26px rgba(255,255,255,.9)}
+
+/* 上から順に積む。帯・キャッチが消えたら、カードがその分ひろがる */
+.tpl-tokucho-3 .wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:52px 0 46px}
+.tpl-tokucho-3.has-band .wrap{padding-top:0}
+
+.tpl-tokucho-3 .band{align-self:stretch;flex:none;height:88px;margin-bottom:30px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 16%),var(--main-d));
+  border-bottom:5px solid var(--c-accent);box-shadow:0 2px 0 #fff,0 10px 20px color-mix(in srgb,var(--main-d) 28%,transparent)}
+.tpl-tokucho-3 .band span{display:block;max-width:920px;white-space:nowrap;font-weight:900;font-size:calc(46px*var(--fit,1));line-height:1.3;letter-spacing:.14em;color:var(--c-on-main);
+  text-shadow:0 2px 3px color-mix(in srgb,var(--main-d) 70%,transparent)}
+.tpl-tokucho-3.main-light .band span{text-shadow:none}
+
+.tpl-tokucho-3 .kicker{flex:none;display:flex;align-items:center;justify-content:center;gap:20px;height:56px}
+.tpl-tokucho-3 .kicker span{display:block;max-width:800px;white-space:nowrap;font-weight:700;font-size:calc(36px*var(--fit,1));line-height:56px;letter-spacing:.06em;color:var(--c-text)}
+.tpl-tokucho-3 .kicker .sl{width:4px;height:40px;border-radius:2px;background:var(--main-d);box-shadow:0 0 0 2px #fff}
+.tpl-tokucho-3 .kicker .sl.l{transform:rotate(-24deg)}
+.tpl-tokucho-3 .kicker .sl.r{transform:rotate(24deg)}
+
+.tpl-tokucho-3 .h1{flex:none;width:960px;text-align:center;white-space:nowrap;margin-top:2px;
+  font-family:"Noto Serif JP",serif;font-weight:900;font-size:calc(76px*var(--fit,1));line-height:128px;color:var(--c-text)}
+.tpl-tokucho-3 .h1 .em{display:inline-block}
+.tpl-tokucho-3 .h1 .em-t{font-size:1.28em;padding:0 .03em;vertical-align:-.05em;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c-em),#fff 30%) 0%,var(--c-em) 55%,color-mix(in srgb,var(--c-em),#000 14%) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+  filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 10px rgba(255,255,255,.9))}
+
+.tpl-tokucho-3 .cards{flex:1 1 0;min-height:0;align-self:stretch;margin:46px 42px 0;display:flex;gap:var(--gap)}
+.tpl-tokucho-3 .cd{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;border-radius:20px;
+  padding:calc(var(--ns)*.78 + 12px) var(--pad) var(--pad);
+  background:linear-gradient(180deg,#fff 0%,#fff 72%,color-mix(in srgb,var(--c-accent),#fff 90%) 100%);
+  border:2.5px solid var(--c-accent);
+  box-shadow:0 16px 32px color-mix(in srgb,var(--main-d) 24%,transparent)}
+.tpl-tokucho-3 .cd::before{content:"";position:absolute;inset:7px;border-radius:14px;border:1.2px solid color-mix(in srgb,var(--c-accent),#fff 20%);pointer-events:none}
+
+/* 番号のバッジ（カードの上の辺にまたがる） */
+.tpl-tokucho-3 .no{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:calc(var(--ns)*1.56);height:calc(var(--ns)*1.56);border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c-main),#fff 24%),var(--main-d));
+  box-shadow:0 0 0 4px #fff,0 0 0 6px var(--c-accent),0 8px 14px color-mix(in srgb,var(--main-d) 34%,transparent);color:var(--c-on-main)}
+.tpl-tokucho-3 .no small{font-weight:900;font-size:calc(var(--ns)*.22);line-height:1;letter-spacing:.16em;margin-right:-.16em;opacity:.92}
+.tpl-tokucho-3 .no b{font-family:"Noto Serif JP",serif;font-weight:900;font-size:calc(var(--ns)*.8);line-height:1;margin-top:calc(var(--ns)*.02);letter-spacing:.01em}
+
+.tpl-tokucho-3 .body{flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1}
+.tpl-tokucho-3 .ct{align-self:stretch;text-align:center;white-space:nowrap;font-weight:900;font-size:calc(var(--ts)*var(--fit,1));line-height:1.4;letter-spacing:.02em;color:var(--main-d)}
+.tpl-tokucho-3.main-light .ct{color:var(--c-text)}
+.tpl-tokucho-3 .bar{display:block;width:54px;height:5px;border-radius:3px;margin:8px 0 12px;background:linear-gradient(90deg,var(--c-accent),var(--acc-l),var(--c-accent))}
+.tpl-tokucho-3 .ds{align-self:stretch;text-align:center;white-space:nowrap;font-weight:500;font-size:calc(var(--ds)*var(--fit,1));line-height:1.55;letter-spacing:.02em;color:var(--c-text)}
+.tpl-tokucho-3 .ds .em-t{font-weight:900;color:var(--c-em);background:linear-gradient(180deg,transparent 62%,var(--acc-l) 62%,var(--acc-l) 94%,transparent 94%)}
+.tpl-tokucho-3.em-light .ds .em-t{color:var(--c-text)}
+.tpl-tokucho-3 .pic{flex:1 1 0;min-height:0;align-self:stretch;margin-top:14px;border-radius:12px;position:relative;z-index:1;
+  background:center top/cover no-repeat color-mix(in srgb,var(--c-main),#fff 86%);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c-accent),#fff 30%)}
+/* 画像の無いカード：説明を広く・大きく、上下の中央に */
+.tpl-tokucho-3 .cd.no-image .body{flex:1 1 0;justify-content:center}
+.tpl-tokucho-3 .cd.no-image .ct{font-size:calc(var(--ts)*1.1*var(--fit,1))}
+.tpl-tokucho-3 .cd.no-image .ds{font-size:calc(var(--ds)*1.18*var(--fit,1));line-height:1.75}
+.tpl-tokucho-3 .cd.no-image .bar{margin:14px 0 22px}
+
+.tpl-tokucho-3 .catch{flex:none;width:940px;text-align:center;white-space:nowrap;margin-top:24px;
+  font-family:"Noto Serif JP",serif;font-weight:900;font-size:calc(42px*var(--fit,1));line-height:60px;letter-spacing:.03em;color:var(--c-text)}
+.tpl-tokucho-3 .catch .em-t{font-size:1.22em;color:var(--c-em)}
+.tpl-tokucho-3.em-light .catch .em-t{color:var(--c-text)}
+.tpl-tokucho-3 .catch .mkr{padding:0 .3em;background:linear-gradient(180deg,transparent 70%,var(--acc-l) 70%,var(--acc-l) 96%,transparent 96%)}
+
+.tpl-tokucho-3 .btn{flex:none;position:relative;width:880px;height:112px;margin-top:22px;border-radius:56px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 40%) 0%,color-mix(in srgb,var(--c-main),#fff 10%) 40%,color-mix(in srgb,var(--c-main),#000 10%) 100%);
+  box-shadow:0 12px 24px color-mix(in srgb,var(--main-d) 42%,transparent),0 0 0 3px rgba(255,255,255,.85);
+  display:flex;align-items:center;justify-content:center;gap:22px;padding-top:4px}
+.tpl-tokucho-3.no-catch .btn{margin-top:34px}
+.tpl-tokucho-3 .btn::before{content:"";position:absolute;inset:8px;border-radius:50px;border:2px solid rgba(255,255,255,.7)}
+.tpl-tokucho-3 .btn::after{content:"";position:absolute;left:32px;right:32px;top:10px;height:40px;border-radius:40px 40px 60px 60px/28px 28px 14px 14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0))}
+.tpl-tokucho-3 .btn .label{position:relative;z-index:1;max-width:660px;font-family:"Noto Serif JP",serif;font-weight:900;font-size:calc(48px*var(--fit,1));line-height:1.45;letter-spacing:.06em;white-space:nowrap;
+  color:var(--c-on-main);text-shadow:0 2px 3px color-mix(in srgb,var(--main-d) 60%,transparent)}
+.tpl-tokucho-3.main-light .btn .label{text-shadow:none}
+.tpl-tokucho-3 .btn .arrow{position:relative;z-index:1;flex:none;width:58px;height:58px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px color-mix(in srgb,var(--main-d) 40%,transparent)}
+.tpl-tokucho-3 .btn .arrow svg{width:27px;height:27px;stroke:var(--main-d)}

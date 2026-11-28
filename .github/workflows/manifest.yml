@@ -1,0 +1,34 @@
+# push のたびに、素材の一覧（assets/manifest.json）を作り直す。
+# 人が画像を入れて push するだけで、ツールに素材が出るようにするための仕組み。
+name: 素材の一覧を作り直す
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/**"
+      - "scripts/build_manifest.py"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: manifest
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow
+      - run: python3 scripts/build_manifest.py
+      - name: 変わっていたらコミットする
+        run: |
+          if [ -n "$(git status --porcelain assets/manifest.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/manifest.json
+            git commit -m "素材の一覧を作り直し（自動）"
+            git push
+          fi

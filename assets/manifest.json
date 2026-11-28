@@ -1,0 +1,24 @@
+{
+  "projects": [
+    {
+      "id": "bibi",
+      "name": "BIBI",
+      "colors": {
+        "main": "#e0366b",
+        "accent": "#d6a858",
+        "text": "#3a1420",
+        "em": "#d51f58"
+      },
+      "assets": [
+        {
+          "file": "bg_pink.jpg",
+          "kind": "bg"
+        },
+        {
+          "file": "person_green.jpg",
+          "kind": "person"
+        }
+      ]
+    }
+  ]
+}

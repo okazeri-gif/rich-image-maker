@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1200">
+<meta name="robots" content="noindex">
+<title>リッチ画像メーカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>リッチ画像メーカー</h1>
+  <p>案件と型を選んで、文言を打つだけ。右の見た目のままPNGになります。</p>
+</header>
+<main class="main">
+  <section class="panel" id="panel">
+    <div class="step">
+      <h2><b>1</b>案件</h2>
+      <select id="project" class="select"></select>
+      <details class="colors">
+        <summary>色を変える<span id="colorDots" class="dots"></span></summary>
+        <div id="colorInputs" class="color-grid"></div>
+        <p class="hint">ここでの変更はこの場かぎり。ずっと使うなら、下を <code id="pjPath"></code> に貼ります。</p>
+        <div class="copyrow"><textarea id="colorJson" readonly rows="6" spellcheck="false"></textarea>
+          <div class="copybtns"><button type="button" id="copyColors" class="mini">コピー</button><button type="button" id="resetColors" class="mini ghost">元に戻す</button></div></div>
+      </details>
+    </div>
+    <div class="step">
+      <h2><b>2</b>型とサイズ</h2>
+      <div id="templates" class="tpl-cards"></div>
+      <div id="sizes" class="sizes"></div>
+    </div>
+    <div class="step">
+      <h2><b>3</b>素材と文言</h2>
+      <div id="form"></div>
+    </div>
+  </section>
+  <section class="preview">
+    <div class="stage-area" id="stageArea">
+      <div class="stage-box" id="stageBox"><div id="stage"></div></div>
+    </div>
+    <div class="actions">
+      <span id="sizeNote" class="size-note"></span>
+      <button type="button" id="download" class="dl">PNGをダウンロード</button>
+      <span id="status" class="status"></span>
+    </div>
+  </section>
+</main>
+<script type="module" src="app/app.js"></script>
+</body>
+</html>

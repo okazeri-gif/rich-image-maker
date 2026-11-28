@@ -1,0 +1,86 @@
+/* 告知型（kokuchi）1040×1300。色は案件の変数（--c-main / --c-accent / --c-text / --c-em）で受ける */
+.tpl-kokuchi{
+  font-family:"Noto Serif JP",serif;
+  --main-l1:color-mix(in srgb,var(--c-main),#fff 42%);
+  --main-l2:color-mix(in srgb,var(--c-main),#fff 14%);
+  --main-d1:color-mix(in srgb,var(--c-main),#000 5%);
+  --main-sh:color-mix(in srgb,color-mix(in srgb,var(--c-main),#000 12%) 42%,transparent);
+  --cream:color-mix(in srgb,var(--c-accent),#fff 82%);
+  --cream2:color-mix(in srgb,var(--c-accent),#fff 30%);
+  background:linear-gradient(170deg,color-mix(in srgb,var(--c-main),#fff 78%),color-mix(in srgb,var(--c-main),#fff 92%) 45%,color-mix(in srgb,var(--c-main),#fff 70%));
+}
+.tpl-kokuchi .bg{position:absolute;inset:0;background:center top/cover no-repeat}
+.tpl-kokuchi .glow{text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 -3px 0 #fff,0 3px 0 #fff,-3px 0 0 #fff,3px 0 0 #fff,0 0 14px #fff,0 0 22px rgba(255,255,255,.9)}
+.tpl-kokuchi svg.deco{position:absolute;left:0;top:0;width:1040px;height:1300px}
+.tpl-kokuchi svg.deco path{stroke:color-mix(in srgb,var(--c-main),#fff 28%)}
+
+.tpl-kokuchi .kicker{position:absolute;top:108px;left:40px;width:960px;text-align:center;white-space:nowrap;
+  font-family:"Noto Sans JP",sans-serif;font-weight:500;font-size:calc(43px*var(--fit,1));line-height:62px;letter-spacing:.04em;
+  color:color-mix(in srgb,var(--c-text),#fff 8%)}
+
+.tpl-kokuchi .h1{position:absolute;top:240px;left:68px;width:932px;z-index:2;font-weight:900;
+  font-size:calc(76px*var(--fit,1));line-height:1.553em;color:var(--c-text);white-space:nowrap}
+.tpl-kokuchi .h1 .em,.tpl-kokuchi .h1 .mk{position:relative;display:inline-block}
+.tpl-kokuchi .h1 .em-t{font-size:1.237em;padding:0 .02em;vertical-align:-.043em;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c-em),#fff 26%) 0%,var(--c-em) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+  filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px rgba(255,255,255,.9))}
+.tpl-kokuchi .h1 .mk::after,.tpl-kokuchi .h1 .em::after{content:"";position:absolute;left:-.34em;right:-.34em;bottom:-.09em;height:.33em;border-radius:50%;z-index:-1;
+  background:linear-gradient(90deg,transparent 0%,var(--c-accent) 7%,color-mix(in srgb,var(--c-accent),#fff 38%) 40%,color-mix(in srgb,var(--c-accent),#fff 62%) 55%,color-mix(in srgb,var(--c-accent),#fff 10%) 85%,color-mix(in srgb,var(--c-accent),#000 3%) 94%,transparent 100%);
+  box-shadow:0 2px 4px color-mix(in srgb,color-mix(in srgb,var(--c-accent),#000 35%) 35%,transparent)}
+.tpl-kokuchi .h1 .mk .em::after{content:none}
+
+/* 見出しの下〜ボタンの上。行が減ったら、残りを上下の中央に寄せる */
+.tpl-kokuchi .info{position:absolute;left:0;top:603px;width:700px;height:488px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;color:var(--c-text)}
+.tpl-kokuchi .event{margin-left:78px;width:600px;font-weight:900;font-size:calc(65px*var(--fit,1));line-height:1.077em;letter-spacing:.01em;white-space:nowrap}
+.tpl-kokuchi .date{margin:-4px 0 0 74px;display:flex;align-items:center;gap:20px}
+.tpl-kokuchi .clock{transform:scale(1.18);width:70px;height:70px;border-radius:50%;position:relative;margin-top:8px;flex:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 24%),color-mix(in srgb,var(--c-main),#000 7%));
+  box-shadow:0 0 0 4px rgba(255,255,255,.85),0 4px 10px color-mix(in srgb,var(--c-main) 35%,transparent)}
+.tpl-kokuchi .clock i{position:absolute;inset:11px;border:4px solid #fff;border-radius:50%}
+.tpl-kokuchi .clock i::before{content:"";position:absolute;left:18px;top:7px;width:4px;height:15px;background:#fff;border-radius:2px}
+.tpl-kokuchi .clock i::after{content:"";position:absolute;left:18px;top:19px;width:13px;height:4px;background:#fff;border-radius:2px}
+.tpl-kokuchi .d{font-weight:900;line-height:1;white-space:nowrap}
+.tpl-kokuchi .d .n{font-size:98px;letter-spacing:-.01em}
+.tpl-kokuchi .d .u{font-size:60px}
+.tpl-kokuchi .d .w{font-size:58px;margin-left:-8px}
+.tpl-kokuchi .time{margin:4px 0 0 172px;font-weight:900;font-size:70px;line-height:1;white-space:nowrap}
+.tpl-kokuchi .note{margin:32px 0 0 104px;width:560px;font-weight:700;font-size:calc(41px*var(--fit,1));line-height:59px;letter-spacing:.02em;white-space:nowrap}
+
+.tpl-kokuchi .pimg{position:absolute;right:-44px;top:526px;height:816px;
+  transform:translate(var(--person-x,0px),var(--person-y,0px)) scale(var(--person-s,1));transform-origin:50% 100%;
+  filter:drop-shadow(0 8px 18px color-mix(in srgb,var(--c-text) 24%,transparent))}
+
+/* 人物なし：日時のかたまりを中央に */
+.tpl-kokuchi.no-person .info{width:1040px;align-items:center}
+.tpl-kokuchi.no-person .event{margin-left:0;width:920px;text-align:center}
+.tpl-kokuchi.no-person .date{margin-left:0}
+.tpl-kokuchi.no-person .time{margin-left:0}
+.tpl-kokuchi.no-person .note{margin-left:0;width:920px;text-align:center}
+
+.tpl-kokuchi .btn{position:absolute;left:64px;top:1116px;width:912px;height:134px;border-radius:67px;z-index:5;
+  background:linear-gradient(180deg,var(--main-l1) 0%,var(--main-l2) 38%,var(--main-d1) 100%);
+  box-shadow:0 12px 26px var(--main-sh),0 0 0 3px rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;gap:24px;padding-top:6px}
+.tpl-kokuchi .btn::before{content:"";position:absolute;inset:9px;border-radius:60px;border:2.5px solid rgba(255,255,255,.75)}
+.tpl-kokuchi .btn .label{max-width:610px;font-weight:900;font-size:calc(53px*var(--fit,1));line-height:1.45;letter-spacing:.05em;white-space:nowrap;
+  background:linear-gradient(180deg,var(--cream),var(--cream2));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 2px color-mix(in srgb,color-mix(in srgb,var(--c-main),#000 30%) 40%,transparent))}
+.tpl-kokuchi .btn .arrow{width:66px;height:66px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;
+  box-shadow:0 2px 6px color-mix(in srgb,color-mix(in srgb,var(--c-main),#000 30%) 30%,transparent)}
+.tpl-kokuchi .btn .arrow svg{width:30px;height:30px;stroke:color-mix(in srgb,var(--c-main),#000 3%)}
+.tpl-kokuchi .calwrap{position:relative;width:86px;height:70px;transform:scale(1.18);flex:none}
+.tpl-kokuchi .cal{position:absolute;left:22px;top:6px;width:58px;height:56px;border:4.5px solid var(--cream);border-radius:9px}
+.tpl-kokuchi .cal::before{content:"";position:absolute;left:-4.5px;right:-4.5px;top:9px;height:4.5px;background:var(--cream)}
+.tpl-kokuchi .cal::after{content:"";position:absolute;left:8px;top:21px;width:7px;height:7px;background:var(--cream);
+  box-shadow:14px 0 var(--cream),28px 0 var(--cream),0 13px var(--cream),14px 13px var(--cream),28px 13px var(--cream)}
+.tpl-kokuchi .calwrap svg{position:absolute;left:0;top:0;width:86px;height:70px;stroke:var(--cream)}
+.tpl-kokuchi .tag{position:absolute;left:0;top:1098px;width:1040px;display:flex;justify-content:center;z-index:6}
+.tpl-kokuchi .tag span{display:block;min-width:268px;max-width:520px;height:40px;padding:0 30px;border-radius:20px;background:#fff;white-space:nowrap;text-align:center;
+  color:color-mix(in srgb,var(--c-main),#000 3%);font-family:"Noto Sans JP",sans-serif;font-weight:900;font-size:calc(24px*var(--fit,1));line-height:40px;letter-spacing:.06em;
+  box-shadow:0 3px 8px color-mix(in srgb,color-mix(in srgb,var(--c-main),#000 12%) 28%,transparent)}
+
+/* メインの色が明るい案件：ボタンの文字を濃い色にする */
+.tpl-kokuchi.main-light .btn .label{background:none;color:var(--c-on-main);filter:none}
+.tpl-kokuchi.main-light .cal,.tpl-kokuchi.main-light .calwrap svg{border-color:var(--c-on-main);stroke:var(--c-on-main)}
+.tpl-kokuchi.main-light .cal::before{background:var(--c-on-main)}
+.tpl-kokuchi.main-light .cal::after{background:var(--c-on-main);box-shadow:14px 0 var(--c-on-main),28px 0 var(--c-on-main),0 13px var(--c-on-main),14px 13px var(--c-on-main),28px 13px var(--c-on-main)}

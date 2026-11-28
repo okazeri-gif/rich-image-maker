@@ -1,0 +1,40 @@
+<div class="bgfx">
+  <svg viewBox="0 0 1040 1300">
+    <path class="arc" d="M-40 96 C120 150,300 40,420 -20" />
+    <path class="arc thin" d="M620 -20 C760 70,920 90,1080 30" />
+    <path class="arc thin" d="M-40 1236 C320 1150,720 1322,1080 1180" />
+    <path class="arc" d="M-40 1210 C300 1120,700 1300,1080 1150" />
+    <g class="spark">
+      <path d="M90 118 l6 18 18 6 -18 6 -6 18 -6 -18 -18 -6 18 -6z"/>
+      <path d="M948 286 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5z"/>
+      <path d="M968 84 l3.5 10 10 3.5 -10 3.5 -3.5 10 -3.5 -10 -10 -3.5 10 -3.5z"/>
+      <path d="M52 300 l3.5 10 10 3.5 -10 3.5 -3.5 10 -3.5 -10 -10 -3.5 10 -3.5z"/>
+    </g>
+  </svg>
+</div>
+<div class="bg" data-img="bg"></div>
+
+<div class="kicker" data-if="kicker"><i class="sl l"></i><span data-fit>{{kicker}}</span><i class="sl r"></i></div>
+<div class="h1 glow" data-fit>{{headline}}</div>
+<svg class="rule" viewBox="0 0 520 24"><path d="M0 12 H228 M292 12 H520"/><path class="dia" d="M260 2 L270 12 L260 22 L250 12Z"/><path class="dia s" d="M238 12 l5 -5 5 5 -5 5z M272 12 l5 -5 5 5 -5 5z"/></svg>
+
+<div class="card">
+  <div class="rows">
+    <div class="row" data-repeat="items">
+      <div class="chk"><svg viewBox="0 0 40 40"><path d="M10 21 L17.5 28.5 L31 13" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="txt">
+        <div class="sub" data-if="label"><span class="chip">{{label}}</span><span class="desc" data-if="desc" data-fit>{{desc}}</span></div>
+        <div class="sub" data-if="!label desc"><span class="desc" data-fit>{{desc}}</span></div>
+        <div class="ttl" data-fit><span class="mkr">{{title}}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<img class="pimg" data-img="person">
+
+<div class="tag" data-if="tag button"><span data-fit>{{tag}}</span></div>
+<div class="btn" data-if="button">
+  <div class="label" data-fit>{{button}}</div>
+  <div class="arrow"><svg viewBox="0 0 30 30"><path d="M11 6 L20 15 L11 24" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div>
