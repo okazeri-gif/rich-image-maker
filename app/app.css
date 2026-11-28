@@ -37,6 +37,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku
 .sizes button{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1.5px solid #cfd5df;background:#fff;cursor:pointer}
 .sizes button.on{border-color:#1f2430;background:#1f2430;color:#fff}
 
+.preset-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #eceff3}
+.preset-row label{flex:none;font-size:12.5px;font-weight:700;color:#3a4252}
+.preset-row .select{font-size:13.5px;padding:7px 8px}
+.preset-out{margin-top:14px;padding-top:12px;border-top:1px solid #eceff3}
+.preset-out .mini{width:100%;padding:8px 10px;font-size:13px}
+.preset-out textarea{width:100%;font:12px/1.5 ui-monospace,Menlo,monospace;border:1px solid #cfd5df;border-radius:8px;padding:8px;resize:vertical;background:#fafbfc;color:#333}
+#presetSkip{color:#c62828}
+
 .group{margin-top:14px}
 .group:first-child{margin-top:0}
 .group>h3{margin:0 0 8px;font-size:12.5px;color:#6b7385;letter-spacing:.08em;font-weight:700;border-bottom:1px solid #eceff3;padding-bottom:4px}

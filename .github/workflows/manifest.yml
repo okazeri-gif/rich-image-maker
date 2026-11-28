@@ -1,12 +1,19 @@
-# push のたびに、素材の一覧（assets/manifest.json）と、選ぶ画面用の小さな画像（assets/*/_thumbs/）を作り直す。
-# 人が画像を入れて push するだけで、ツールに素材が出るようにするための仕組み。
-name: 素材の一覧を作り直す
+# push のたびに作り直すもの：
+#   1. 素材と文言セットの一覧（assets/manifest.json）と、選ぶ画面用の小さな画像（assets/*/_thumbs/）
+#   2. 文言セットのできあがりの画像（out/案件のid/名前.png）。新しい・変わったものだけ
+# 人が画像や文言セットを入れて push するだけで、ツールに出て、画像も受け取れるようにするための仕組み。
+name: 素材の一覧とできあがりの画像を作り直す
 on:
   push:
     branches: [main]
     paths:
       - "assets/**"
+      - "templates/**"
+      - "app/**"
+      - "index.html"
       - "scripts/build_manifest.py"
+      - "scripts/render_presets.mjs"
+      - ".github/workflows/manifest.yml"
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,12 +30,21 @@ jobs:
           python-version: "3.12"
       - run: pip install --quiet pillow
       - run: python3 scripts/build_manifest.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 文言セットを実寸のPNGに書き出す（ヘッドレスのChrome）
+        run: |
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core
+          google-chrome --version
+          PW_DIR="$RUNNER_TEMP/pw" node scripts/render_presets.mjs
       - name: 変わっていたらコミットする
         run: |
-          if [ -n "$(git status --porcelain assets)" ]; then
+          if [ -n "$(git status --porcelain assets out)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A assets
-            git commit -m "素材の一覧を作り直し（自動）"
+            git add -A assets out
+            git commit -m "素材の一覧・できあがりの画像を作り直し（自動）"
+            git pull --rebase
             git push
           fi

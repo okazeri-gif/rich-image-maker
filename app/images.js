@@ -47,6 +47,7 @@ function keyOut(d, w, h, key) {
     }
     d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = Math.round(a * 255);
   }
+  defringe(d, w, h, key);
   despill(d, w, h, key, kd);
   // 1画素ぶん内側へ寄せる（残った細い縁を消す）：まわりの最小と平均する
   const al = new Uint8Array(w * h);
@@ -67,6 +68,98 @@ function keyOut(d, w, h, key) {
       if (al[p + w + 1] < mn) mn = al[p + w + 1];
       if (mn < a) d[p * 4 + 3] = (a + mn * 3) / 4;
     }
+  }
+}
+
+// 四角い窓でぼかす（窓の中の合計÷窓の広さ。画像の外は0）
+function boxBlur(src, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  const win = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = 0;
+    for (let x = 0; x <= r && x < w; x++) sum += src[row + x];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / win;
+      const inn = x + r + 1, o = x - r;
+      if (inn < w) sum += src[row + inn];
+      if (o >= 0) sum -= src[row + o];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = 0; y <= r && y < h; y++) sum += tmp[y * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / win;
+      const inn = y + r + 1, o = y - r;
+      if (inn < h) sum += tmp[inn * w + x];
+      if (o >= 0) sum -= tmp[o * w + x];
+    }
+  }
+  return out;
+}
+
+// 髪のように細かい輪郭に残る「オリーブ色の縁」とギザギザを消す。
+// 細い髪は背景の緑が透けて写るが、緑が少ないので「不透明」と判定され、黄緑がかった硬い縁になる。
+// そこで、輪郭の帯の画素を「すぐ内側の色（髪なら髪の色）」と比べ、内側より緑に寄っているぶんだけ
+// 緑が混ざっているとみなして、そのぶんを引き（色を内側の色あいに戻し）、同じぶんだけ透明にする。
+// 内側と同じ色あいの輪郭（指・肩など）は、緑に寄っていないので変わらない。
+function defringe(d, w, h, key) {
+  const n = w * h;
+  const [kr, kg, kb] = key;
+  const Gk = kg - (kr + kb) / 2;
+  const R = Math.max(3, Math.round(Math.max(w, h) / 260));
+  const solid = new Float32Array(n);
+  for (let p = 0; p < n; p++) solid[p] = d[p * 4 + 3] === 255 ? 1 : 0;
+  const deep = boxBlur(solid, w, h, Math.round(R * 1.5)); // 1に近い＝輪郭から十分に内側
+  const inside = new Float32Array(n), cr = new Float32Array(n), cg = new Float32Array(n), cb = new Float32Array(n);
+  let any = false;
+  for (let p = 0; p < n; p++) {
+    if (deep[p] > 0.985) { inside[p] = 1; cr[p] = d[p * 4]; cg[p] = d[p * 4 + 1]; cb[p] = d[p * 4 + 2]; any = true; }
+  }
+  if (!any) return;
+  // 内側の色の平均を、近い範囲と広い範囲の2通りで持つ（毛先のように細い所は、近くに「内側」が無い）
+  const refs = [R * 3, R * 9].map((r) => ({ m: boxBlur(inside, w, h, r), r: boxBlur(cr, w, h, r), g: boxBlur(cg, w, h, r), b: boxBlur(cb, w, h, r) }));
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    const a = d[i + 3];
+    if (a === 0 || inside[p]) continue;
+    const ref = refs[0].m[p] > 0.004 ? refs[0] : refs[1].m[p] > 0.0005 ? refs[1] : null;
+    if (!ref) continue;
+    const rr = ref.r[p] / ref.m[p], rg = ref.g[p] / ref.m[p], rb = ref.b[p] / ref.m[p];
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    if (a < 90) {
+      // ほとんど透明な画素は、緑を引いた色があてにならない（白や桃色のもやになる）。内側の色にする
+      d[i] = rr; d[i + 1] = rg; d[i + 2] = rb;
+      r = rr; g = rg; b = rb;
+    }
+    const mx = Math.max(r, g, b, 32);
+    const Gh = ((rg - (rr + rb) / 2) / Math.max(rr, rg, rb, 32)) * mx; // 内側と同じ色あいなら、このくらいの緑
+    let c = (g - (r + b) / 2 - Gh) / (Gk - Gh);
+    if (!(c > 0.04)) continue;
+    c *= c >= 0.1 ? 1 : (c - 0.04) / 0.06; // 小さな差は、なめらかに効き始める
+    if (c > 0.85) c = 0.85;
+    // 引きすぎて赤紫に転ばない所まで（緑が、赤・青の弱い方を下回らない）。白っぽい指先や肌はここでほぼ0になる
+    const lim = Math.max((g - r) / Math.max(1, kg - kr), (g - b) / Math.max(1, kg - kb));
+    if (c > lim) c = lim;
+    if (!(c > 0.005)) continue;
+    const k = 1 - c;
+    r = (r - c * kr) / k; g = (g - c * kg) / k; b = (b - c * kb) / k;
+    d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+    d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    d[i + 3] = Math.round(a * k);
+  }
+  // 体から離れて浮いている、ごく薄いもや（細い毛の写りこみ）は消す。
+  // 濃い画素のすぐ隣にある薄い画素＝ふつうの輪郭のぼかしは、そのまま残す。
+  const strong = new Float32Array(n);
+  for (let p = 0; p < n; p++) strong[p] = d[p * 4 + 3] >= 128 ? 1 : 0;
+  const near = boxBlur(strong, w, h, 3);
+  for (let p = 0; p < n; p++) {
+    const a = d[p * 4 + 3];
+    if (a === 0 || a >= 128) continue;
+    const f = near[p] * 49 / 5; // 7×7の中に濃い画素が5つ以上あれば、そのまま
+    if (f < 1) d[p * 4 + 3] = Math.round(a * f);
   }
 }
 

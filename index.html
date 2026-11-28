@@ -35,7 +35,18 @@
     </div>
     <div class="step">
       <h2><b>3</b>素材と文言</h2>
+      <div class="preset-row">
+        <label for="preset">保存した文言</label>
+        <select id="preset" class="select"></select>
+      </div>
       <div id="form"></div>
+      <div class="preset-out">
+        <button type="button" id="exportPreset" class="mini ghost">この内容を文言セットとして書き出す</button>
+        <div id="presetOut" hidden>
+          <p class="hint">コピーしました。チャットに貼って渡すと、<code id="presetPath"></code> として保存され、次から「保存した文言」で選べます。<span id="presetSkip"></span></p>
+          <textarea id="presetJson" readonly rows="7" spellcheck="false"></textarea>
+        </div>
+      </div>
     </div>
   </section>
   <section class="preview">

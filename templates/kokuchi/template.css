@@ -30,10 +30,12 @@
   box-shadow:0 2px 4px color-mix(in srgb,color-mix(in srgb,var(--c-accent),#000 35%) 35%,transparent)}
 .tpl-kokuchi .h1 .mk .em::after{content:none}
 
-/* 見出しの下〜ボタンの上。行が減ったら、残りを上下の中央に寄せる */
-.tpl-kokuchi .info{position:absolute;left:0;top:603px;width:700px;height:488px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;color:var(--c-text)}
+/* 見出しの下〜ボタンの上。イベント名と日付の間は、見出しとイベント名の間と同じくらい空ける。
+   イベント名の行が減ったら、イベント名〜補足のかたまりごと上下の中央に寄る */
+.tpl-kokuchi .info{position:absolute;left:0;top:568px;width:700px;height:526px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;color:var(--c-text)}
 .tpl-kokuchi .event{margin-left:78px;width:600px;font-weight:900;font-size:calc(65px*var(--fit,1));line-height:1.077em;letter-spacing:.01em;white-space:nowrap}
-.tpl-kokuchi .date{margin:-4px 0 0 74px;display:flex;align-items:center;gap:20px}
+.tpl-kokuchi .date{margin:0 0 0 74px;display:flex;align-items:center;gap:20px}
+.tpl-kokuchi .event+.date,.tpl-kokuchi .event+.time{margin-top:44px}
 .tpl-kokuchi .clock{transform:scale(1.18);width:70px;height:70px;border-radius:50%;position:relative;margin-top:8px;flex:none;
   background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 24%),color-mix(in srgb,var(--c-main),#000 7%));
   box-shadow:0 0 0 4px rgba(255,255,255,.85),0 4px 10px color-mix(in srgb,var(--c-main) 35%,transparent)}
@@ -45,7 +47,7 @@
 .tpl-kokuchi .d .u{font-size:60px}
 .tpl-kokuchi .d .w{font-size:58px;margin-left:-8px}
 .tpl-kokuchi .time{margin:4px 0 0 172px;font-weight:900;font-size:70px;line-height:1;white-space:nowrap}
-.tpl-kokuchi .note{margin:32px 0 0 104px;width:560px;font-weight:700;font-size:calc(41px*var(--fit,1));line-height:59px;letter-spacing:.02em;white-space:nowrap}
+.tpl-kokuchi .note{margin:24px 0 0 104px;width:560px;font-weight:700;font-size:calc(41px*var(--fit,1));line-height:59px;letter-spacing:.02em;white-space:nowrap}
 
 .tpl-kokuchi .pimg{position:absolute;right:-44px;top:526px;height:816px;
   transform:translate(var(--person-x,0px),var(--person-y,0px)) scale(var(--person-s,1));transform-origin:50% 100%;

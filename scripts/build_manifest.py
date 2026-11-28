@@ -8,6 +8,8 @@
 種類はファイル名の頭で決める： bg_＝背景 / person_＝人物 / deco_＝飾り
 頭が無いファイルは、縦横比と、透明・緑の有無から推定する（Pillow が要る。無ければ背景あつかい）。
 
+文言セット（assets/案件のid/presets/名前.json）の一覧も入れる。
+
 選ぶ画面に出す小さな画像（サムネイル）も作る： assets/案件のid/_thumbs/
   人物・飾りは、緑の背景を抜いたあとの見た目にする。Pillow が無ければ作らない
   （そのときはブラウザがその場で作る。push のあと GitHub Actions が必ず作る）。
@@ -141,6 +143,29 @@ def kind_of(path):
     return guess_kind(path)
 
 
+def list_presets(d):
+    """文言セット（assets/案件のid/presets/名前.json）の一覧。書き方は docs/文言セットの作り方.md"""
+    out = []
+    pdir = d / "presets"
+    if not pdir.is_dir():
+        return out
+    for f in sorted(pdir.glob("*.json"), key=lambda p: nfc(p.name)):
+        if f.name.startswith("."):
+            continue
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+            if not isinstance(data, dict) or not data.get("template"):
+                raise ValueError("template（型のid）がありません")
+        except Exception as e:
+            print(f"注意: {f} が読めません（一覧に入れません）: {e}", file=sys.stderr)
+            continue
+        item = {"id": nfc(f.stem), "template": data["template"]}
+        if data.get("title"):
+            item["title"] = str(data["title"])
+        out.append(item)
+    return out
+
+
 def build():
     projects = []
     if ASSETS.is_dir():
@@ -176,7 +201,8 @@ def build():
                     tdir.rmdir()
             order = {"bg": 0, "person": 1, "deco": 2}
             assets.sort(key=lambda a: (order[a["kind"]], a["file"]))
-            projects.append({"id": nfc(d.name), "name": meta.get("name") or nfc(d.name), "colors": colors, "assets": assets})
+            projects.append({"id": nfc(d.name), "name": meta.get("name") or nfc(d.name), "colors": colors, "assets": assets,
+                             "presets": list_presets(d)})
     return {"projects": projects}
 
 

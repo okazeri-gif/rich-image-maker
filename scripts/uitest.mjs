@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const require = createRequire(path.join(process.env.PW_DIR || process.cwd(), 'x.js'));
 const { chromium } = require('playwright-core');
@@ -23,6 +24,7 @@ const ok = (name, pass, note = '') => { results.push({ name, pass }); console.lo
 // 何も保存していない、まっさらなブラウザで開く
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
 const page = await ctx.newPage();
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -30,10 +32,19 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('requestfailed', (r) => errors.push(`読めない: ${r.url()}`));
 page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()}: ${r.url()}`); });
 
-await page.goto(BASE, { waitUntil: 'networkidle' });
-await page.evaluate(() => window.RIM.ready);
 const settle = async () => { await page.evaluate(() => window.RIM.S.fontsReady); await page.waitForTimeout(150); };
-await settle();
+const go = async (query = '') => {
+  await page.goto(BASE + query, { waitUntil: 'networkidle' });
+  await page.evaluate(() => window.RIM.ready);
+  await settle();
+};
+// 何も付けないURLでも開ける（案件は一覧の先頭）
+await go();
+{
+  const first = await page.evaluate(() => ({ project: window.RIM.S.project.id, w: document.querySelector('#stage').shadowRoot.querySelector('.ri-root').offsetWidth }));
+  ok('何も付けないURLで開ける', first.w === 1040, `案件 ${first.project}`);
+}
+await go('?project=bibi');
 
 // 型のカードを押して切り替える（描き終わるまで待つ）
 const pickTpl = async (name) => {
@@ -244,6 +255,101 @@ const NAMES = { kokuchi: '告知型', 'tokuten-list': '特典の一覧型', 'tok
   if (errors.length > errBefore) bad.push(`エラー：${errors.slice(errBefore).join(' / ')}`);
   ok('切り替え10回：表示が壊れない・前の型の文言が混ざらない', bad.length === 0, bad.join('、'));
   await page.screenshot({ path: path.join(OUT, '6_after-switching.png') });
+}
+
+// ---------- 7. 文言セット ----------
+{
+  const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(BASE);
+  const snap = () => page.evaluate(() => {
+    const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
+    return {
+      tpl: window.RIM.S.tpl.id, project: window.RIM.S.project.id, preset: window.RIM.S.preset, sel: document.querySelector('#preset').value,
+      headline: (document.querySelector('#form .fld[data-path="headline"] input, #form .fld[data-path="headline"] textarea') || {}).value,
+      text: root.textContent, rows: root.querySelectorAll('.row').length, main: root.style.getPropertyValue('--c-main'),
+      ttl: [...new Set([...root.querySelectorAll('.ttl')].map((e) => Math.round(parseFloat(getComputedStyle(e).fontSize) * 10) / 10))],
+      warns: window.RIM.warns(), notes: window.RIM.S.presetNotes, status: document.querySelector('#status').textContent,
+    };
+  });
+  // URLで開く
+  await go('?project=ajisera&preset=5dai-tokuten');
+  const a = await snap();
+  ok('文言セット：?project=ajisera&preset=5dai-tokuten で、文言が入った状態で出る',
+    a.tpl === 'tokuten-list' && a.project === 'ajisera' && a.headline === '**5大特典**プレゼント' && a.rows === 5 && a.text.includes('ズルラク海外物販') && a.text.includes('利益が跳ねる高額商品10選') && a.sel === '5dai-tokuten' && a.notes.length === 0,
+    `${a.tpl}・${a.rows}行・見出し「${a.headline}」`);
+  ok('文言セット：案件の色（紺×金）で出る・長すぎの注意なし', a.main === '#1b2a5c' && a.warns.length === 0, a.main);
+  ok('特典名：全部の行が同じ大きさ（40px以上）', a.ttl.length === 1 && a.ttl[0] >= 40, `${a.ttl.join('・')}px`);
+  await page.screenshot({ path: path.join(OUT, '7_preset-url.png') });
+
+  // プルダウンで流し込む
+  await go('?project=ajisera');
+  const b0 = await snap();
+  const opts = await page.$$eval('#preset option', (o) => o.map((x) => `${x.value}=${x.textContent}`));
+  await page.selectOption('#preset', '5dai-tokuten');
+  await page.waitForFunction(() => window.RIM.S.preset === '5dai-tokuten');
+  await settle();
+  const b = await snap();
+  ok('文言セット：「保存した文言」のプルダウンに出る', opts.some((o) => o.startsWith('5dai-tokuten=')), opts.join(' / '));
+  ok('文言セット：プルダウンで選ぶと入力欄に流し込まれる', b0.preset === '' && !b0.text.includes('ズルラク') && b.tpl === 'tokuten-list' && b.headline === '**5大特典**プレゼント' && b.text.includes('ズルラク海外物販') && page.url().includes('preset=5dai-tokuten'), page.url().replace(BASE, ''));
+
+  // 文言を変えて書き出す
+  await page.fill('#form .fld[data-path="headline"] input', '**7大特典**を全員に');
+  await page.fill('#form .fld[data-path="items.0.title"] input', '書き出しの確認');
+  await settle();
+  await page.click('#exportPreset');
+  await page.waitForFunction(() => !document.querySelector('#presetOut').hidden);
+  const shown = await page.inputValue('#presetJson');
+  const clip = await page.evaluate(() => navigator.clipboard.readText()).catch((e) => `読めない：${e.message}`);
+  let out = null;
+  try { out = JSON.parse(shown); } catch (e) { /* 下で×になる */ }
+  ok('書き出し：今の入力が文言セットの形になる', !!out && out.template === 'tokuten-list' && out.size === '1040x1300' && out.values.headline === '**7大特典**を全員に' && out.values.items.length === 5 && out.values.items[0].title === '書き出しの確認' && out.values.items[4].desc === 'Shopeeで出品するならコレ！' && out.values.bg === null,
+    out ? `${out.template}・${out.values.items.length}行` : 'JSONではない');
+  ok('書き出し：クリップボードにコピーされる', clip === shown, clip === shown ? `${shown.length}字` : String(clip).slice(0, 60));
+  await page.screenshot({ path: path.join(OUT, '7_preset-export.png') });
+
+  // 書き出したものを別の名前で置く → プルダウンに出て、流し込める
+  if (LOCAL && out) {
+    const file = path.join(ROOT, 'assets', 'ajisera', 'presets', 'uitest-copy.json');
+    const manifest = () => execFileSync('python3', [path.join(ROOT, 'scripts', 'build_manifest.py')], { stdio: 'ignore' });
+    try {
+      fs.writeFileSync(file, shown);
+      manifest();
+      await go('?project=ajisera');
+      const o2 = await page.$$eval('#preset option', (o) => o.map((x) => x.value));
+      await page.selectOption('#preset', 'uitest-copy');
+      await page.waitForFunction(() => window.RIM.S.preset === 'uitest-copy');
+      await settle();
+      const c = await snap();
+      ok('書き出したものを別の名前で置く：プルダウンに出て、流し込める', o2.includes('uitest-copy') && o2.includes('5dai-tokuten') && c.headline === '**7大特典**を全員に' && c.text.includes('書き出しの確認') && c.rows === 5 && c.notes.length === 0, o2.filter(Boolean).join('・'));
+    } finally {
+      fs.rmSync(file, { force: true });
+      manifest();
+    }
+  } else if (out) {
+    // 公開先にはファイルを置けないので、書き出したものをそのまま入れ直して確かめる
+    await go('?project=ajisera');
+    await page.evaluate((p) => window.RIM.applyPreset(p, ''), out);
+    await settle();
+    const c = await snap();
+    ok('書き出したものを入れ直す：同じ内容になる（公開先ではファイルを置かずに確かめる）', c.headline === '**7大特典**を全員に' && c.text.includes('書き出しの確認') && c.rows === 5 && c.notes.length === 0);
+  }
+
+  // 素材つきの文言セット・省いた項目・書きまちがい
+  await go('?project=bibi');
+  await page.evaluate(() => window.RIM.applyPreset({ template: 'kokuchi', values: { bg: 'bg_pink.jpg', person: 'person_green.jpg', headline: '素材つきの確認', day: '3', nai: 'x' }, adjust: { person: { x: -50, y: 10, s: 0.8 }, headline: { scale: 0.9 } }, colors: { main: '#1f6b4a' } }, ''));
+  await settle();
+  const d = await page.evaluate(() => {
+    const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
+    const v = window.RIM.values();
+    return { bg: v.bg && v.bg.name, person: v.person && v.person.name, kicker: v.kicker, event: v.event, text: root.textContent.replace(/\s+/g, ''), px: root.style.getPropertyValue('--person-x'), main: root.style.getPropertyValue('--c-main'), notes: window.RIM.S.presetNotes, imgs: [...root.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0) };
+  });
+  ok('文言セット：素材はファイル名で入る・微調整と色の上書きが効く', d.bg === 'bg_pink.jpg' && d.person === 'person_green.jpg' && d.imgs && d.px === '-50px' && d.main === '#1f6b4a', `${d.bg}・${d.person}・人物の左右${d.px}`);
+  ok('文言セット：省いた項目は空（見本の文言は入らない）', d.kicker === '' && d.event === '' && !d.text.includes('看護師免許') && d.text.includes('素材つきの確認'), `画像の文字「${d.text.slice(0, 24)}…」`);
+  ok('文言セット：型に無い項目は注意が出る', d.notes.some((n) => n.includes('nai')), d.notes.join('／'));
+  const nErr = errors.length;
+  const bad = await page.evaluate(async () => { await window.RIM.loadPreset('nai-nai').catch((e) => { window.E = e.message; }); return window.E; });
+  await page.waitForTimeout(200);
+  errors.length = nErr; // わざと出した「読めない」は数えない
+  ok('文言セット：無い名前は「読めません」と分かる', /読めません/.test(bad || ''), bad);
 }
 
 ok('最後まで、読み込みの失敗・エラーが出ていない', errors.length === 0, errors.slice(0, 5).join(' / '));

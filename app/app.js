@@ -22,6 +22,7 @@ const COLOR_KEYS = [['main', 'メインの色'], ['accent', 'アクセントの�
 const S = {
   manifest: null, index: null, project: null, colors: null,
   tpl: null, size: null, fontCss: '', store: {}, session: [], root: null, token: 0,
+  preset: '', presetNotes: [],
 };
 
 const shadow = $('#stage').attachShadow({ mode: 'open' });
@@ -292,8 +293,144 @@ async function selectProject(id) {
   $('#project').value = S.project.id;
   S.colors = { ...DEFAULT_COLORS, ...(S.project.colors || {}) };
   buildColors();
+  S.preset = '';
+  buildPresets();
   if (S.tpl) { await applyDefaults(); buildForm(); draw(); }
 }
+
+// ---------- 文言セット（assets/案件のid/presets/名前.json） ----------
+// 書き方は docs/文言セットの作り方.md
+const presetUrl = (pid, id) => `assets/${encodeURIComponent(pid)}/presets/${encodeURIComponent(id)}.json`;
+function buildPresets() {
+  const sel = $('#preset');
+  const list = S.project.presets || [];
+  const tname = (id) => (S.index.find((t) => t.id === id) || {}).name || id;
+  sel.replaceChildren(
+    h('option', { value: '' }, list.length ? '選ぶと、下の入力欄に流し込みます' : 'この案件に保存した文言はまだありません'),
+    ...list.map((p) => h('option', { value: p.id }, `${p.title || p.id}（${tname(p.template)}）`)));
+  // 一覧（manifest）にまだ無い文言セットをURLで開いたときも、選ばれている名前を出す
+  if (S.preset && !list.some((p) => p.id === S.preset)) sel.append(h('option', { value: S.preset }, S.preset));
+  sel.value = S.preset;
+  sel.disabled = !list.length && !S.preset;
+}
+// 今の入力を、文言セットの形にする
+function presetData() {
+  const notes = [];
+  const img = (v, path) => {
+    if (!v) return null;
+    if (String(v.id).startsWith('repo:')) return v.name;
+    notes.push(path); // この場かぎりの画像は、ファイルが無いので書き出せない
+    return null;
+  };
+  const vals = (fields, src, prefix) => {
+    const o = {};
+    for (const f of fields) {
+      const v = src[f.id];
+      if (f.type === 'image') o[f.id] = img(v, prefix + f.id);
+      else if (f.type === 'repeat') o[f.id] = (v || []).map((it, i) => vals(f.fields, it, `${prefix}${f.id}.${i}.`));
+      else o[f.id] = v == null ? '' : String(v);
+    }
+    return o;
+  };
+  const out = { template: S.tpl.id, size: S.size.id, values: vals(S.tpl.def.fields, cur().values, '') };
+  const adjust = {};
+  for (const f of S.tpl.def.fields) {
+    const a = cur().adjust[f.id];
+    if (!a) continue;
+    if (f.type === 'image' && f.adjust && (a.x || a.y || (a.s || 1) !== 1)) adjust[f.id] = { x: a.x || 0, y: a.y || 0, s: a.s || 1 };
+    if (f.sizeAdjust && a.scale && a.scale !== 1) adjust[f.id] = { scale: a.scale };
+  }
+  if (Object.keys(adjust).length) out.adjust = adjust;
+  const base = { ...DEFAULT_COLORS, ...(S.project.colors || {}) };
+  const colors = {};
+  for (const [k] of COLOR_KEYS) if (String(S.colors[k]).toLowerCase() !== String(base[k]).toLowerCase()) colors[k] = S.colors[k];
+  if (Object.keys(colors).length) out.colors = colors;
+  return { data: out, skipped: notes };
+}
+// 文言セットを入力欄に流し込む。省いた項目は空（見本の文言は入れない）
+async function applyPreset(p, id) {
+  if (!p || typeof p !== 'object') throw new Error('文言セットの中身が読めません');
+  if (!S.index.some((t) => t.id === p.template)) throw new Error(`文言セットの型「${p.template}」がありません`);
+  const tpl = await loadTemplate(p.template);
+  const notes = [];
+  const images = [];
+  const fill = (fields, src, prefix) => {
+    const o = {};
+    const given = src && typeof src === 'object' ? src : {};
+    for (const k of Object.keys(given)) if (!fields.some((f) => f.id === k)) notes.push(`この型に無い項目：${prefix}${k}`);
+    for (const f of fields) {
+      const v = given[f.id];
+      if (f.type === 'image') {
+        o[f.id] = null;
+        if (typeof v === 'string' && v.trim()) images.push([prefix + f.id, v.trim()]);
+        else if (f.required) images.push([prefix + f.id, null]);
+      } else if (f.type === 'repeat') {
+        let rows = Array.isArray(v) ? v : [];
+        if (rows.length > f.max) { notes.push(`${f.label}は${f.max}個まで（${rows.length - f.max}個を外しました）`); rows = rows.slice(0, f.max); }
+        o[f.id] = rows.map((it, i) => fill(f.fields, it, `${prefix}${f.id}.${i}.`));
+        while (o[f.id].length < f.min) o[f.id].push(fill(f.fields, {}, `${prefix}${f.id}.${o[f.id].length}.`));
+      } else o[f.id] = v == null ? '' : String(v);
+    }
+    return o;
+  };
+  const values = fill(tpl.def.fields, p.values, '');
+  const adjust = {};
+  for (const f of tpl.def.fields) {
+    const a = (p.adjust || {})[f.id];
+    if (!a || typeof a !== 'object') continue;
+    if (f.type === 'image' && f.adjust) adjust[f.id] = { x: Number(a.x) || 0, y: Number(a.y) || 0, s: Number(a.s) || 1 };
+    if (f.sizeAdjust) adjust[f.id] = { scale: Math.min(1.3, Math.max(0.6, Number(a.scale) || 1)) };
+  }
+  S.store[tpl.id] = { values, adjust, project: S.project.id };
+  S.colors = { ...DEFAULT_COLORS, ...(S.project.colors || {}) };
+  for (const [k] of COLOR_KEYS) if (p.colors && /^#[0-9a-f]{6}$/i.test(p.colors[k] || '')) S.colors[k] = p.colors[k];
+  buildColors();
+  if (p.size && !tpl.def.sizes.some((z) => z.id === p.size)) notes.push(`この型に無いサイズ：${p.size}`);
+  await selectTemplate(tpl.id, p.size);
+  for (const [path, file] of images) {
+    const f = fieldAt(path);
+    const all = assetsFor('any');
+    const a = file ? all.find((x) => x.name === file) : assetsFor(f.kind || 'any')[0];
+    if (!a) { if (file) notes.push(`素材が見つかりません：${file}`); continue; }
+    await chooseImage(path, a).catch(() => notes.push(`素材が読めません：${file}`));
+  }
+  S.preset = id || '';
+  S.presetNotes = notes;
+  buildPresets(); buildForm(); draw();
+  say(notes.length ? `文言セットを入れました（注意：${notes.join('／')}）` : (id ? `文言セット「${id}」を入れました` : ''), notes.length > 0);
+}
+async function loadPreset(id) {
+  const u = presetUrl(S.project.id, id);
+  const r = await fetch(u, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`文言セット ${u} が読めません`);
+  let p;
+  try { p = await r.json(); } catch (e) { throw new Error(`文言セット ${u} の書き方がまちがっています（${e.message}）`); }
+  await applyPreset(p, id);
+}
+function setQuery(preset) {
+  const q = new URLSearchParams();
+  q.set('project', S.project.id);
+  if (preset) q.set('preset', preset);
+  history.replaceState(null, '', `${location.pathname}?${q}`);
+}
+$('#preset').addEventListener('change', async (e) => {
+  const id = e.target.value;
+  if (!id) return;
+  try { await loadPreset(id); setQuery(id); } catch (err) { console.error(err); say(err.message, true); buildPresets(); }
+});
+$('#exportPreset').addEventListener('click', async () => {
+  const { data, skipped } = presetData();
+  const text = `${JSON.stringify(data, null, 2)}\n`;
+  const ta = $('#presetJson');
+  ta.value = text;
+  $('#presetOut').hidden = false;
+  try { await navigator.clipboard.writeText(text); } catch (e) { ta.select(); document.execCommand('copy'); }
+  const btn = $('#exportPreset');
+  btn.textContent = 'コピーしました';
+  setTimeout(() => { btn.textContent = 'この内容を文言セットとして書き出す'; }, 1800);
+  $('#presetPath').textContent = `assets/${S.project.id}/presets/名前.json`;
+  $('#presetSkip').textContent = skipped.length ? '「ドラッグで試す」で入れた画像は書き出せないので、「なし」になっています。' : '';
+});
 
 // ---------- 型・サイズ ----------
 function buildTemplateCards() {
@@ -306,12 +443,12 @@ function buildSizes() {
     type: 'button', class: s.id === S.size.id ? 'on' : '', onclick: () => { S.size = s; buildSizes(); layout(); draw(); },
   }, s.label || `${s.w}×${s.h}`)));
 }
-async function selectTemplate(id) {
+async function selectTemplate(id, sizeId) {
   const tpl = await loadTemplate(id);
   S.fontCss = await ensureFonts(tpl.def.fonts).catch((e) => { say('フォントが読めません（ネット接続を確認）', true); return ''; });
   S.tpl = tpl;
   if (!S.store[id]) S.store[id] = { values: sampleValues(tpl.def.fields), adjust: {}, project: null };
-  S.size = tpl.def.sizes[0];
+  S.size = tpl.def.sizes.find((z) => z.id === sizeId) || tpl.def.sizes[0];
   styleEl.textContent = `${BASE_CSS}\n${tpl.css}`;
   await applyDefaults();
   buildTemplateCards(); buildSizes(); buildForm(); layout(); draw();
@@ -354,7 +491,11 @@ $('#copyColors').addEventListener('click', async () => {
   setTimeout(() => { $('#copyColors').textContent = 'コピー'; }, 1500);
 });
 $('#resetColors').addEventListener('click', () => { S.colors = { ...DEFAULT_COLORS, ...(S.project.colors || {}) }; buildColors(); draw(); });
-$('#project').addEventListener('change', (e) => selectProject(e.target.value));
+$('#project').addEventListener('change', async (e) => {
+  await selectProject(e.target.value);
+  try { localStorage.setItem('rim.project', S.project.id); } catch (err) { /* 保存できなくても困らない */ }
+  if (new URLSearchParams(location.search).has('preset')) setQuery('');
+});
 // ページのどこに落としても、画像がブラウザで開いてしまわないようにする
 for (const ev of ['dragover', 'drop']) window.addEventListener(ev, (e) => e.preventDefault());
 
@@ -364,14 +505,23 @@ async function init() {
   [S.manifest, S.index] = await Promise.all([j('assets/manifest.json'), j('templates/index.json')]);
   if (!S.manifest.projects.length) throw new Error('案件がありません。assets/ に案件のフォルダを作ってください。');
   $('#project').replaceChildren(...S.manifest.projects.map((p) => h('option', { value: p.id }, p.name)));
+  // ?project=案件のid&preset=文言セットの名前 で、文言が入った状態で開く（?p= ?t= は短い書き方）
   const q = new URLSearchParams(location.search);
-  await selectProject(q.get('p') || S.manifest.projects[0].id);
-  await selectTemplate(S.index.some((t) => t.id === q.get('t')) ? q.get('t') : S.index[0].id);
+  let last = null; // 前に選んだ案件を覚えておく（この端末だけ）
+  try { last = localStorage.getItem('rim.project'); } catch (e) { /* 読めなくても困らない */ }
+  await selectProject(q.get('project') || q.get('p') || last || S.manifest.projects[0].id);
+  const tid = q.get('template') || q.get('t');
+  const preset = q.get('preset');
+  if (preset) {
+    try { await loadPreset(preset); return; } catch (e) { console.error(e); S.presetError = e.message; }
+  }
+  await selectTemplate(S.index.some((t) => t.id === tid) ? tid : S.index[0].id);
+  if (S.presetError) say(S.presetError, true);
 }
 
 // 確認用（scripts/check.mjs から使う）
 window.RIM = {
-  S, draw, buildForm, selectProject, selectTemplate, makePng, isEmpty,
+  S, draw, buildForm, selectProject, selectTemplate, makePng, isEmpty, loadPreset, applyPreset, presetData,
   values: () => cur().values, adjust: () => cur().adjust,
   setColors: (c) => { Object.assign(S.colors, c); buildColors(); draw(); },
   pick: async (path, file) => { const a = assetsFor('any').find((x) => x.name === file); await chooseImage(path, a); buildForm(); draw(); },

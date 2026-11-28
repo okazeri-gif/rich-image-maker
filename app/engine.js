@@ -206,11 +206,67 @@ function fieldDef(def, path) {
   return c ? (top.fields || []).find((f) => f.id === c) : top;
 }
 
+// 自動で折る位置：この文字のすぐ後ろ
+const BREAK_AFTER = '・、！？」!?';
+
+function textNodes(el) {
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const out = [];
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) out.push(n);
+  return out;
+}
+// 折れる位置の一覧（文の最後は除く）
+function breakSpots(el) {
+  const nodes = textNodes(el);
+  const total = nodes.reduce((a, n) => a + n.nodeValue.length, 0);
+  const spots = [];
+  let seen = 0;
+  nodes.forEach((n, ni) => {
+    const t = n.nodeValue;
+    for (let i = 0; i < t.length; i++) {
+      if (BREAK_AFTER.includes(t[i]) && seen + i + 1 < total) spots.push([ni, i + 1]);
+    }
+    seen += t.length;
+  });
+  return spots;
+}
+function putBreak(el, [ni, off]) {
+  const n = textNodes(el)[ni];
+  const br = document.createElement('br');
+  br.setAttribute('data-fit-br', '');
+  if (off >= n.nodeValue.length) n.parentNode.insertBefore(br, n.nextSibling);
+  else n.parentNode.insertBefore(br, n.splitText(off));
+  return br;
+}
+function dropBreak(br) {
+  const p = br.parentNode;
+  if (!p) return;
+  br.remove();
+  p.normalize();
+}
+// 2行に折る。折れる位置のうち、長い方の行がいちばん短くなる所を選ぶ。折れなければ null
+function autoBreak(el) {
+  if (el.querySelector('br')) return null; // 入力した改行があれば、それに任せる
+  const spots = breakSpots(el);
+  let best = null, bestW = Infinity;
+  for (const sp of spots) {
+    const br = putBreak(el, sp);
+    const w = el.scrollWidth;
+    dropBreak(br);
+    if (w < bestW) { bestW = w; best = sp; }
+  }
+  return best ? putBreak(el, best) : null;
+}
+
 // data-fit の付いた要素を、はみ出さなくなるまで小さくする。
+// data-fit-group="名前" が同じ要素は、いちばん小さいものに全部そろえる。
+// さらに data-fit-wrap="40" があれば、そろえた大きさが40pxを切るとき、長いものを2行に折って大きさを保つ。
 // 戻り値：下限でも入らなかった項目（"headline" や "items.2.title"）の集まり
 export function fit(root, tpl, st) {
   const warns = new Set();
-  for (const el of root.querySelectorAll('[data-fit]')) {
+  for (const br of [...root.querySelectorAll('br[data-fit-br]')]) dropBreak(br);
+  const setFit = (el, s) => el.style.setProperty('--fit', s.toFixed(4));
+  const one = (el) => {
     const paths = new Set();
     for (const n of [el, ...el.querySelectorAll('[data-f]')]) {
       (n.getAttribute('data-f') || '').split(' ').filter(Boolean).forEach((p) => paths.add(p));
@@ -225,17 +281,56 @@ export function fit(root, tpl, st) {
     }
     if (Number.isNaN(min)) min = 0.6;
     min = Math.min(min, base);
+    const inSel = el.getAttribute('data-fit-in');
+    const box = inSel ? el.closest(inSel) : null;
     const over = (s) => {
-      el.style.setProperty('--fit', s.toFixed(4));
+      setFit(el, s);
       const mw = parseFloat(el.getAttribute('data-fit-w')) || el.clientWidth;
       const mh = parseFloat(el.getAttribute('data-fit-h')) || Infinity;
-      return el.scrollWidth > mw + 1 || el.scrollHeight > mh + 1;
+      if (el.scrollWidth > mw + 1 || el.scrollHeight > mh + 1) return true;
+      // data-fit-in="セレクタ"：その先祖の高さから、中身がはみ出していないかも見る
+      return !!box && (box.scrollHeight > box.clientHeight + 1 || [...box.children].some((c) => c.offsetHeight > box.clientHeight + 1));
     };
-    if (!over(base)) continue;
-    if (over(min)) { paths.forEach((p) => warns.add(p)); continue; }
+    if (!over(base)) return { el, paths, s: base, bad: false };
+    if (over(min)) return { el, paths, s: min, bad: true };
     let lo = min, hi = base;
     for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (over(mid)) hi = mid; else lo = mid; }
     over(lo);
+    return { el, paths, s: lo, bad: false };
+  };
+
+  const groups = new Map();
+  for (const el of root.querySelectorAll('[data-fit]')) {
+    const r = one(el);
+    const g = el.getAttribute('data-fit-group');
+    if (g == null) { if (r.bad) r.paths.forEach((p) => warns.add(p)); continue; }
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(r);
+  }
+  const px = (r, s) => { setFit(r.el, s); return parseFloat(getComputedStyle(r.el).fontSize); };
+  for (let list of groups.values()) {
+    let s = Math.min(...list.map((r) => r.s));
+    const wrapMin = Math.max(0, ...list.map((r) => parseFloat(r.el.getAttribute('data-fit-wrap')) || 0));
+    if (wrapMin && (list.some((r) => r.bad) || px(list[0], s) < wrapMin - 0.01)) {
+      // 1行のままだと小さくなりすぎる行だけを2行に折って、もう一度そろえる
+      const added = [];
+      for (const r of list) {
+        if (!r.bad && px(r, r.s) >= wrapMin - 0.01) continue;
+        const br = autoBreak(r.el);
+        if (br) added.push(br);
+      }
+      if (added.length) {
+        const again = list.map((r) => one(r.el));
+        const s2 = Math.min(...again.map((r) => r.s));
+        const nBad = (l) => l.filter((r) => r.bad).length;
+        if (nBad(again) < nBad(list) || (nBad(again) === nBad(list) && s2 > s)) { list = again; s = s2; }
+        else added.forEach(dropBreak); // 折っても良くならないなら、折らない
+      }
+    }
+    for (const r of list) {
+      setFit(r.el, s);
+      if (r.bad) r.paths.forEach((p) => warns.add(p));
+    }
   }
   return warns;
 }

@@ -1,6 +1,24 @@
 {
   "projects": [
     {
+      "id": "ajisera",
+      "name": "アジセラ",
+      "colors": {
+        "main": "#1b2a5c",
+        "accent": "#c9a24a",
+        "text": "#1b2340",
+        "em": "#b07a1e"
+      },
+      "assets": [],
+      "presets": [
+        {
+          "id": "5dai-tokuten",
+          "template": "tokuten-list",
+          "title": "5大特典"
+        }
+      ]
+    },
+    {
       "id": "bibi",
       "name": "BIBI",
       "colors": {
@@ -20,7 +38,8 @@
           "kind": "person",
           "thumb": "_thumbs/person_green.bcb4ce52.png"
         }
-      ]
+      ],
+      "presets": []
     }
   ]
 }

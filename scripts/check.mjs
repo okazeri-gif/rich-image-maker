@@ -2,6 +2,8 @@
 // 使い方（リポジトリの直下で）：
 //   python3 -m http.server 8765 &        ← 先にローカルで配る
 //   PW_DIR=/path/to/node_modules/の親 node scripts/check.mjs [sample|thumb|long|colors|green|proto|all]
+//   直す前と後を並べる： BASE_OLD=http://localhost:8766/ PW_DIR=… node scripts/check.mjs finish
+//     （BASE_OLD は、直す前のコミットを別のフォルダに出して配ったもの。docs/check/ に3枚できる）
 // playwright-core が要る（npm i playwright-core を、どこか別のフォルダで）。
 
 import { createRequire } from 'node:module';
@@ -206,6 +208,96 @@ if (want('proto')) {
   await page.close();
   if (fs.existsSync(path.join(OUT, 'sample_kokuchi.png'))) {
     await sheet('compare_kokuchi.png', ['proto_kokuchi.png', 'sample_kokuchi.png'], { height: 1300 });
+  }
+}
+
+if (what === 'finish') {
+  const OLD = process.env.BASE_OLD;
+  if (!OLD) throw new Error('BASE_OLD（直す前を配っているURL）を指定してください');
+  const DOCS = path.join(ROOT, 'docs', 'check');
+  const openAt = async (base, query) => {
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
+    await page.goto(`${base}?${query}`);
+    await page.evaluate(() => window.RIM.ready);
+    return page;
+  };
+  const png = async (page) => (await page.evaluate(async () => {
+    const blob = await window.RIM.makePng();
+    return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  }));
+  // 見出しつきで横に並べる
+  const board = async (name, panels, { height = 900 } = {}) => {
+    const page = await ctx.newPage();
+    const cells = panels.map(([label, src, extra = '']) => `<figure style="margin:0"><figcaption style="font:700 22px/1.4 'Hiragino Sans',sans-serif;color:#fff;padding:0 0 8px">${label}</figcaption>${extra || `<img src="${src}" style="height:${height}px;display:block">`}</figure>`).join('');
+    await page.setContent(`<body style="margin:0;background:#444"><div id="s" style="display:inline-flex;gap:16px;padding:16px;background:#444;align-items:flex-start">${cells}</div></body>`);
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+    await (await page.$('#s')).screenshot({ path: path.join(DOCS, name) });
+    await page.close();
+    console.log('saved docs/check/' + name);
+  };
+  const preset = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/ajisera/presets/5dai-tokuten.json'), 'utf8'));
+  const project = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/ajisera/project.json'), 'utf8'));
+  const fontPx = (page) => page.evaluate(() => [...document.querySelector('#stage').shadowRoot.querySelectorAll('.ttl')].map((e) => Math.round(parseFloat(getComputedStyle(e).fontSize))).join('・'));
+
+  // 1. 型2：特典名の大きさ
+  {
+    const setOld = async (page, values) => {
+      await page.evaluate(([v, c]) => { Object.assign(window.RIM.values(), v); window.RIM.setColors(c); window.RIM.buildForm(); window.RIM.draw(); }, [values, project.colors]);
+      await page.evaluate(() => window.RIM.S.fontsReady);
+    };
+    const long = JSON.parse(JSON.stringify(preset.values));
+    long.items[0].title = '「ズルラク海外物販」完全攻略動画・全12本セット';
+    long.items[1].title = 'マレーシアで人気！日本の商品ランキング上位10選';
+    const before = await openAt(OLD, 'p=bibi&t=tokuten-list');
+    await setOld(before, preset.values);
+    const a = [await png(before), await fontPx(before)];
+    await setOld(before, long);
+    const c = [await png(before), await fontPx(before)];
+    await before.close();
+    const after = await openAt(BASE, 'project=ajisera&preset=5dai-tokuten');
+    const b = [await png(after), await fontPx(after)];
+    await after.evaluate(async (v) => { await window.RIM.applyPreset({ template: 'tokuten-list', values: v }, ''); await window.RIM.S.fontsReady; }, long);
+    const d = [await png(after), await fontPx(after)];
+    await after.close();
+    await board('6_tokuten_before-after.png', [
+      [`直す前（特典名 ${a[1]}px）`, a[0]], [`直した後（全行 ${b[1]}px）`, b[0]],
+      [`もっと長い特典名・直す前（${c[1]}px）`, c[0]], [`もっと長い特典名・直した後（2行に折る ${d[1]}px）`, d[0]],
+    ], { height: 820 });
+  }
+  // 2. 型1：イベント名と日付の間
+  {
+    const shots = [];
+    for (const [label, base, ev] of [['直す前（3行）', OLD, null], ['直した後（3行）', BASE, null], ['直した後（2行）', BASE, '完全攻略ウェビナー\n開催決定'], ['直した後（1行）', BASE, 'ウェビナー開催決定']]) {
+      const page = await openAt(base, 'p=bibi&t=kokuchi');
+      if (ev) await page.evaluate((e) => { window.RIM.values().event = e; window.RIM.draw(); }, ev);
+      await page.evaluate(() => window.RIM.S.fontsReady);
+      shots.push([label, await png(page)]);
+      await page.close();
+    }
+    await board('7_kokuchi_before-after.png', shots, { height: 820 });
+  }
+  // 3. 緑抜き：髪のふち（3倍）
+  {
+    const keyed = async (base) => {
+      const page = await openAt(base, 'p=bibi&t=kokuchi');
+      const data = await page.evaluate(async () => {
+        const b = await fetch(window.RIM.values().person.url).then((r) => r.blob());
+        return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+      });
+      await page.close();
+      return data;
+    };
+    const [o, n] = [await keyed(OLD), await keyed(BASE)];
+    const pink = 'linear-gradient(160deg,#ffd6e2,#f7a8c0)', navy = 'linear-gradient(160deg,#1b2a5c,#0d1533)';
+    const crop = (src, bg, [x, y, w, h], z = 3) => `<div style="width:${w * z}px;height:${h * z}px;overflow:hidden;background:${bg};position:relative"><img src="${src}" style="position:absolute;left:${-x * z}px;top:${-y * z}px;transform-origin:0 0;transform:scale(${z})"></div>`;
+    const hair = [690, 200, 160, 330], finger = [0, 480, 300, 200];
+    const panels = [];
+    for (const [nm, src] of [['直す前', o], ['直した後', n]]) for (const [bn, bg] of [['ピンクの上', pink], ['紺の上', navy]]) panels.push([`髪のふち・${nm}・${bn}（3倍）`, '', crop(src, bg, hair)]);
+    await board('8_green_hair_before-after.png', panels);
+    const p2 = [];
+    for (const [nm, src] of [['直す前', o], ['直した後', n]]) for (const [bn, bg] of [['ピンクの上', pink], ['紺の上', navy]]) p2.push([`指・${nm}・${bn}（2倍）`, '', crop(src, bg, finger, 2)]);
+    await board('8b_green_finger_before-after.png', p2);
   }
 }
 
