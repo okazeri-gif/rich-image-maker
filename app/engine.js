@@ -86,7 +86,9 @@ function luminance(hex) {
   const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
 }
-const isLight = (hex) => luminance(hex) > 0.45;
+// 「明るい色」＝白い文字を上に置くと読みにくい色（白とのコントラスト比が3未満）。
+// 水色・黄色・金などはここに入り、上の文字は濃い色になる。
+const isLight = (hex) => 1.05 / (luminance(hex) + 0.05) < 3;
 
 function substitute(node, scope, prefix) {
   const src = node.nodeValue;

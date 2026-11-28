@@ -113,3 +113,6 @@
 .tpl-tokuten-list .tag span{display:block;min-width:240px;max-width:520px;height:40px;padding:0 30px;border-radius:20px;background:#fff;white-space:nowrap;text-align:center;
   color:var(--main-d);font-weight:900;font-size:calc(23px*var(--fit,1));line-height:39px;letter-spacing:.08em;
   box-shadow:0 0 0 1.5px var(--c-accent),0 3px 8px color-mix(in srgb,var(--main-d) 28%,transparent)}
+/* メインの色が明るい案件：白い丸の中の矢印・小さな札の文字も濃い色にする */
+.tpl-tokuten-list.main-light .btn .arrow svg{stroke:var(--c-on-main)}
+.tpl-tokuten-list.main-light .tag span{color:var(--c-on-main)}

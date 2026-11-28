@@ -7,7 +7,12 @@
 
 種類はファイル名の頭で決める： bg_＝背景 / person_＝人物 / deco_＝飾り
 頭が無いファイルは、縦横比と、透明・緑の有無から推定する（Pillow が要る。無ければ背景あつかい）。
+
+選ぶ画面に出す小さな画像（サムネイル）も作る： assets/案件のid/_thumbs/
+  人物・飾りは、緑の背景を抜いたあとの見た目にする。Pillow が無ければ作らない
+  （そのときはブラウザがその場で作る。push のあと GitHub Actions が必ず作る）。
 """
+import hashlib
 import json
 import sys
 import unicodedata
@@ -52,6 +57,82 @@ def guess_kind(path):
     return "bg"
 
 
+THUMB = 220  # サムネイルの長い辺（画面では66×82で出す。高精細の画面ぶん大きめ）
+
+
+def key_green(im):
+    """緑の背景を透明にする（app/images.js の簡易版。サムネイル用）。緑でなければそのまま返す。"""
+    w, h = im.size
+    px = im.load()
+    ring = max(2, round(min(w, h) * 0.02))
+    n = g = sr = sg = sb = 0
+    for y in range(0, h, 2):
+        for x in range(0, w, 2):
+            if ring <= x < w - ring and ring <= y < h - ring:
+                continue
+            r, gg, b, a = px[x, y]
+            n += 1
+            if a >= 250 and gg > 90 and gg > r * 1.35 and gg > b * 1.35:
+                g += 1; sr += r; sg += gg; sb += b
+    if not n or g / n < 0.3:
+        return im
+    kr, kg, kb = sr / g, sg / g, sb / g
+    kd = max(40, kg - max(kr, kb))
+    lo, hi = 0.22, 0.68
+    for y in range(h):
+        for x in range(w):
+            r, gg, b, a = px[x, y]
+            m = max(r, b)
+            t = (gg - m) / kd
+            if t <= 0:
+                continue
+            al = 1 if t <= lo else 0 if t >= hi else 1 - (t - lo) / (hi - lo)
+            if al <= 0:
+                px[x, y] = (0, 0, 0, 0)
+                continue
+            if al < 1:
+                k = 1 - al
+                r = min(255, max(0, (r - k * kr) / al))
+                b = min(255, max(0, (b - k * kb) / al))
+            gg = min(gg, (r + b) / 2 if al < 1 else max(r, b))
+            px[x, y] = (int(r), int(gg), int(b), int(al * a))
+    return im
+
+
+def make_thumb(src, kind, tdir):
+    """サムネイルを作って、案件のフォルダから見た相対の場所を返す。作れなければ None。"""
+    ext = ".jpg" if kind == "bg" else ".png"
+    # 名前に元の画像の中身の印（ハッシュ）を入れる。同じ名前で画像を差し替えても、作り直しが要るかが分かる
+    mark = hashlib.sha1(src.read_bytes()).hexdigest()[:8]
+    out = tdir / f"{nfc(src.stem)}.{mark}{ext}"
+    rel = f"_thumbs/{out.name}"
+    if out.exists():
+        return rel
+    if Image is None:
+        return None
+    try:
+        with Image.open(src) as im:
+            if kind == "bg":
+                im = im.convert("RGB")
+                im.thumbnail((THUMB, THUMB))
+                tdir.mkdir(exist_ok=True)
+                im.save(out, "JPEG", quality=80, optimize=True)
+            else:
+                im = im.convert("RGBA")
+                im.thumbnail((THUMB * 2, THUMB * 2))  # 2倍で抜いてから縮める（ふちがなめらかになる）
+                im = key_green(im)
+                box = im.getchannel("A").point(lambda v: 255 if v > 10 else 0).getbbox()
+                if box:
+                    im = im.crop(box)
+                im.thumbnail((THUMB, THUMB))
+                tdir.mkdir(exist_ok=True)
+                im.save(out, "PNG", optimize=True)
+    except Exception as e:
+        print(f"注意: {src} のサムネイルが作れません: {e}", file=sys.stderr)
+        return None
+    return rel
+
+
 def kind_of(path):
     low = path.name.lower()
     for pre, kind in PREFIX.items():
@@ -77,7 +158,22 @@ def build():
             colors.update({k: v for k, v in (meta.get("colors") or {}).items() if k in DEFAULT_COLORS})
             files = sorted((f for f in d.iterdir() if f.is_file() and f.suffix.lower() in EXTS and not f.name.startswith(".")),
                            key=lambda p: nfc(p.name))
-            assets = [{"file": nfc(f.name), "kind": kind_of(f)} for f in files]
+            assets = []
+            tdir = d / "_thumbs"
+            keep = set()
+            for f in files:
+                a = {"file": nfc(f.name), "kind": kind_of(f)}
+                th = make_thumb(f, a["kind"], tdir)
+                if th:
+                    a["thumb"] = th
+                    keep.add(th.split("/", 1)[1])
+                assets.append(a)
+            if tdir.is_dir():  # 元の画像が消えたサムネイルは片づける
+                for t in tdir.iterdir():
+                    if t.is_file() and nfc(t.name) not in keep:
+                        t.unlink()
+                if not any(tdir.iterdir()):
+                    tdir.rmdir()
             order = {"bg": 0, "person": 1, "deco": 2}
             assets.sort(key=lambda a: (order[a["kind"]], a["file"]))
             projects.append({"id": nfc(d.name), "name": meta.get("name") or nfc(d.name), "colors": colors, "assets": assets})

@@ -1,7 +1,7 @@
 // 画面（左の入力・右のプレビュー）。型の中身は知らない。template.json から入力欄を作る。
 
 import { loadTemplate, ensureFonts, waitFonts, render, fit, BASE_CSS, DEFAULT_COLORS, isEmpty } from './engine.js';
-import { loadImage, remember } from './images.js';
+import { loadImage, loadThumb, remember } from './images.js';
 import { exportPng } from './export.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -67,7 +67,8 @@ const assetUrl = (pid, file) => `assets/${encodeURIComponent(pid)}/${encodeURICo
 function assetsFor(kind) {
   const repo = (S.project.assets || [])
     .filter((a) => kind === 'any' || a.kind === kind)
-    .map((a) => ({ id: `repo:${S.project.id}/${a.file}`, name: a.file, kind: a.kind, src: assetUrl(S.project.id, a.file), thumb: assetUrl(S.project.id, a.file) }));
+    .map((a) => ({ id: `repo:${S.project.id}/${a.file}`, name: a.file, kind: a.kind, src: assetUrl(S.project.id, a.file),
+      thumb: a.thumb ? `assets/${encodeURIComponent(S.project.id)}/${a.thumb.split('/').map(encodeURIComponent).join('/')}` : null }));
   const tmp = S.session.filter((a) => kind === 'any' || a.kind === kind);
   return [...repo, ...tmp];
 }
@@ -153,8 +154,14 @@ function picker(f, path) {
       box.append(h('button', { type: 'button', class: `thumb none ${val ? '' : 'on'}`, onclick: () => { setVal(path, null); fill(); draw(); } }, 'なし'));
     }
     for (const a of list) {
-      const t = h('button', { type: 'button', class: `thumb ${a.kind} ${val && val.id === a.id ? 'on' : ''}`, title: a.name, style: `background-image:url("${a.thumb}")` },
+      // サムネイルは、用意済みの小さな画像を使う。無ければその場で小さく作る（緑は抜いた見た目）
+      const t = h('button', { type: 'button', class: `thumb ${a.kind} ${val && val.id === a.id ? 'on' : ''}`, title: a.name },
         a.tmp && h('span', { class: 'tmp' }, 'この場かぎり'));
+      if (a.thumb) t.style.backgroundImage = `url("${a.thumb}")`;
+      else {
+        t.classList.add('wait');
+        loadThumb(a.id, a.src, a.kind).then((u) => { t.style.backgroundImage = `url("${u}")`; }).catch(() => {}).finally(() => t.classList.remove('wait'));
+      }
       t.addEventListener('click', async () => {
         t.classList.add('busy');
         try { await chooseImage(path, a); } catch (e) { say(e.message, true); }
@@ -171,7 +178,7 @@ function picker(f, path) {
   };
   const addTemp = async (fileObj) => {
     if (!fileObj.type.startsWith('image/')) return;
-    const a = { id: `tmp:${Date.now()}:${fileObj.name}`, name: fileObj.name, kind, src: fileObj, thumb: URL.createObjectURL(fileObj), tmp: true };
+    const a = { id: `tmp:${Date.now()}:${fileObj.name}`, name: fileObj.name, kind, src: fileObj, thumb: null, tmp: true };
     S.session.push(a);
     try { await chooseImage(path, a); } catch (e) { say('この画像は読めませんでした', true); S.session.pop(); }
     buildForm(); draw();

@@ -57,6 +57,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku
 .picker.drag{border-color:#5b8def;background:#eaf1ff}
 .thumb{position:relative;width:66px;height:82px;border-radius:8px;border:2px solid #dfe3ea;background:#fff center/cover no-repeat;cursor:pointer;padding:0;font:inherit;font-size:12px;color:#6b7385;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .thumb.person,.thumb.deco,.thumb.any{background-size:contain;background-color:#eef0f4}
+.thumb.wait{background-image:linear-gradient(100deg,#eef0f4 30%,#f8f9fb 50%,#eef0f4 70%)}
 .thumb.on{border-color:#1f2430;box-shadow:0 0 0 2px rgba(31,36,48,.15)}
 .thumb.busy::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='8' fill='none' stroke='%231f2430' stroke-width='3' stroke-dasharray='30 60'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 20 20' to='360 20 20' dur='.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/40px no-repeat}
 .thumb.add{border-style:dashed;flex-direction:column;line-height:1.25;text-align:center;font-size:11px}

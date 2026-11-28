@@ -84,3 +84,5 @@
 .tpl-kokuchi.main-light .cal,.tpl-kokuchi.main-light .calwrap svg{border-color:var(--c-on-main);stroke:var(--c-on-main)}
 .tpl-kokuchi.main-light .cal::before{background:var(--c-on-main)}
 .tpl-kokuchi.main-light .cal::after{background:var(--c-on-main);box-shadow:14px 0 var(--c-on-main),28px 0 var(--c-on-main),0 13px var(--c-on-main),14px 13px var(--c-on-main),28px 13px var(--c-on-main)}
+.tpl-kokuchi.main-light .tag span{color:var(--c-on-main)}
+.tpl-kokuchi.main-light .btn .arrow svg{stroke:var(--c-on-main)}

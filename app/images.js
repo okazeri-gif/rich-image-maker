@@ -184,6 +184,50 @@ export function loadImage(key, src, kind) {
   return cache.get(k);
 }
 
+// 選ぶ画面用の小さな画像（サムネイル）。緑を抜いたあとの見た目で返す。
+// 用意済みの小さな画像（assets/案件/_thumbs/）が無い素材と、その場かぎりの素材に使う。
+// 1枚ずつ順番に、小さく縮めてから処理するので、枚数が多くても画面は固まらない。
+const THUMB_SIDE = 220;
+const thumbs = new Map();
+let thumbQueue = Promise.resolve();
+export function loadThumb(key, src, kind) {
+  const k = `${kind}|${key}`;
+  if (!thumbs.has(k)) {
+    const job = thumbQueue.then(async () => {
+      const blob = typeof src === 'string' ? await fetch(src).then((r) => r.blob()) : src;
+      const bmp = await createImageBitmap(blob);
+      // 2倍の大きさで抜いてから縮める（ふちがなめらかになる）
+      const sc = Math.min(1, (THUMB_SIDE * (kind === 'bg' ? 1 : 2)) / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * sc)), h = Math.max(1, Math.round(bmp.height * sc));
+      let cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d', { willReadFrequently: true });
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(bmp, 0, 0, w, h);
+      bmp.close && bmp.close();
+      if (kind !== 'bg') {
+        const id = cx.getImageData(0, 0, w, h);
+        const key2 = detectGreen(id.data, w, h);
+        if (key2) { keyOut(id.data, w, h, key2); cx.putImageData(id, 0, 0); }
+        const b = alphaBox(id.data, w, h) || { x: 0, y: 0, w, h };
+        const s2 = Math.min(1, THUMB_SIDE / Math.max(b.w, b.h));
+        const c2 = document.createElement('canvas');
+        c2.width = Math.max(1, Math.round(b.w * s2)); c2.height = Math.max(1, Math.round(b.h * s2));
+        const x2 = c2.getContext('2d');
+        x2.imageSmoothingQuality = 'high';
+        x2.drawImage(cv, b.x, b.y, b.w, b.h, 0, 0, c2.width, c2.height);
+        cv = c2;
+      }
+      const out = await new Promise((r) => cv.toBlob(r, kind === 'bg' ? 'image/jpeg' : 'image/png', 0.82));
+      return URL.createObjectURL(out);
+    });
+    thumbQueue = job.catch(() => {});
+    job.catch(() => thumbs.delete(k));
+    thumbs.set(k, job);
+  }
+  return thumbs.get(k);
+}
+
 const byUrl = new Map();
 export function remember(url, entry) { byUrl.set(url, entry); }
 export function dataUrlFor(url) {

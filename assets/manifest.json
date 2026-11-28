@@ -12,11 +12,13 @@
       "assets": [
         {
           "file": "bg_pink.jpg",
-          "kind": "bg"
+          "kind": "bg",
+          "thumb": "_thumbs/bg_pink.91d98479.jpg"
         },
         {
           "file": "person_green.jpg",
-          "kind": "person"
+          "kind": "person",
+          "thumb": "_thumbs/person_green.bcb4ce52.png"
         }
       ]
     }

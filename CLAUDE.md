@@ -17,6 +17,7 @@ Actions がコミットを足すことがあるので、push の前に `git pull
 - 種類はファイル名の頭：`bg_`＝背景／`person_`＝人物／`deco_`＝飾り。頭が無ければ自動で推定。
 - 人物の背景が緑一色なら、ブラウザが表示のときに自動で透明にする（透明PNGを別に作って置く必要はない）。
 - 対応する形式：jpg・png・webp。
+- 選ぶ画面の小さな画像（サムネイル）は `assets/案件のid/_thumbs/` に自動で作られる（`build_manifest.py` と Actions。手で作らない・消さない）。人物は緑を抜いた見た目。
 
 ## 型
 
@@ -26,3 +27,5 @@ Actions がコミットを足すことがあるので、push の前に `git pull
 
 - `app/engine.js` 型の読み込み・差し込み・自動縮小 ／ `app/images.js` 素材の読み込み・緑抜き ／ `app/export.js` PNGの書き出し ／ `app/app.js` 画面
 - 見た目の確認：`scripts/check.mjs`（`_check/` に書き出す。`_check/` はコミットしない）
+- 画面の操作の確認：`scripts/uitest.mjs`（クリック・入力・ドラッグ・ダウンロードを実際にやる。`BASE=公開URL` で公開先にも使える）
+- 司令塔に見せる画像は `docs/check/` に置く（Pages で見える）
