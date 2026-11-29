@@ -32,6 +32,9 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('requestfailed', (r) => errors.push(`読めない: ${r.url()}`));
 page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()}: ${r.url()}`); });
 
+// 入力欄（ふつうの欄・文字を飾れる欄のどちらでも）
+const FLD = (path) => `#form .fld[data-path="${path}"] :is(input[type=text], textarea, .ed)`;
+const val = (path) => page.evaluate((p) => p.split('.').reduce((v, k) => v[k], window.RIM.values()), path);
 const settle = async () => { await page.evaluate(() => window.RIM.S.fontsReady); await page.waitForTimeout(150); };
 const go = async (query = '') => {
   await page.goto(BASE + query, { waitUntil: 'networkidle' });
@@ -88,7 +91,7 @@ const grab = async (sel) => {
     await pickTpl(name);
     const info = await stage((root) => ({ w: root.offsetWidth, h: root.offsetHeight, text: root.textContent.replace(/\s+/g, '').length, kids: root.children.length }));
     const warns = await page.evaluate(() => window.RIM.warns());
-    ok(`型「${name}」が描ける`, info.w === SIZES[id][0] && info.h === SIZES[id][1] && info.text > 20 && info.kids > 1 && warns.length === 0, `${info.w}×${info.h}・文字${info.text}字${warns.length ? `・長すぎ ${warns}` : ''}`);
+    ok(`型「${name}」が描ける`, info.w === SIZES[id][0] && info.h === SIZES[id][1] && info.text > 20 && info.kids >= 1 && warns.length === 0, `${info.w}×${info.h}・文字${info.text}字${warns.length ? `・長すぎ ${warns}` : ''}`);
   }
   await pickTpl('告知型');
   await page.screenshot({ path: path.join(OUT, '0_first-open.png') });
@@ -266,7 +269,7 @@ const grab = async (sel) => {
   const MARK = { 告知型: 'こくちの見出し', 特典の一覧型: 'とくてんの見出し', '3つの特徴カード型': 'カードの見出し' };
   for (const [name, text] of Object.entries(MARK)) {
     await pickTpl(name);
-    await page.fill('#form .fld[data-path="headline"] input, #form .fld[data-path="headline"] textarea', text);
+    await page.fill(FLD('headline'), text);
   }
   const order = ['告知型', '特典の一覧型', '3つの特徴カード型', '特典の一覧型', '告知型', '3つの特徴カード型', '告知型', '特典の一覧型', '3つの特徴カード型', '告知型'];
   let bad = [];
@@ -279,7 +282,7 @@ const grab = async (sel) => {
     await settle();
     const s = await stage((root) => ({ cls: root.className, text: root.textContent, w: root.offsetWidth, h: root.offsetHeight }));
     const id = Object.keys(NAMES).find((k) => NAMES[k] === name);
-    const form = await page.inputValue('#form .fld[data-path="headline"] input, #form .fld[data-path="headline"] textarea');
+    const form = await val('headline');
     const scale = await page.$eval('#stageBox', (b) => b.getBoundingClientRect().width);
     const others = Object.entries(MARK).filter(([n]) => n !== name).map(([, t]) => t);
     if (!s.cls.includes(`tpl-${id}`)) bad.push(`${i + 1}回目：型の見た目がちがう`);
@@ -308,8 +311,8 @@ const grab = async (sel) => {
     const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
     return {
       tpl: window.RIM.S.tpl.id, project: window.RIM.S.project.id, preset: window.RIM.S.preset, sel: document.querySelector('#preset').value,
-      headline: (document.querySelector('#form .fld[data-path="headline"] input, #form .fld[data-path="headline"] textarea') || {}).value,
-      text: root.textContent, rows: root.querySelectorAll('.row').length, main: root.style.getPropertyValue('--c-main'),
+      headline: window.RIM.values().headline, shown: (document.querySelector('#form .fld[data-path="headline"] .ed') || {}).textContent,
+      text: root.textContent, em: (root.querySelector('.h1 .em-t') || {}).textContent, rows: root.querySelectorAll('.row').length, main: root.style.getPropertyValue('--c-main'),
       ttl: [...new Set([...root.querySelectorAll('.ttl')].map((e) => Math.round(parseFloat(getComputedStyle(e).fontSize) * 10) / 10))],
       warns: window.RIM.warns(), notes: window.RIM.S.presetNotes, status: document.querySelector('#status').textContent,
     };
@@ -320,7 +323,8 @@ const grab = async (sel) => {
   ok('文言セット：?project=ajisera&preset=5dai-tokuten で、文言が入った状態で出る',
     a.tpl === 'tokuten-list' && a.project === 'ajisera' && a.headline === '**5大特典**プレゼント' && a.rows === 5 && a.text.includes('ズルラク海外物販') && a.text.includes('利益が跳ねる高額商品10選') && a.sel === '5dai-tokuten' && a.notes.length === 0,
     `${a.tpl}・${a.rows}行・見出し「${a.headline}」`);
-  ok('文言セット：案件の色（紺×金）で出る・長すぎの注意なし', a.main === '#1b2a5c' && a.warns.length === 0, a.main);
+  ok('文言セット：案件のトンマナ（オレンジ）で出る・長すぎの注意なし', a.main === '#f37226' && a.warns.length === 0, a.main);
+  ok('今までの **語** がそのまま強調になり、入力欄には記号が見えない', a.shown === '5大特典プレゼント' && a.em === '5大特典', `入力欄「${a.shown}」・強調「${a.em}」`);
   ok('特典名：全部の行が同じ大きさ（40px以上）', a.ttl.length === 1 && a.ttl[0] >= 40, `${a.ttl.join('・')}px`);
   await page.screenshot({ path: path.join(OUT, '7_preset-url.png') });
 
@@ -336,8 +340,10 @@ const grab = async (sel) => {
   ok('文言セット：プルダウンで選ぶと入力欄に流し込まれる', b0.preset === '' && !b0.text.includes('ズルラク') && b.tpl === 'tokuten-list' && b.headline === '**5大特典**プレゼント' && b.text.includes('ズルラク海外物販') && page.url().includes('preset=5dai-tokuten'), page.url().replace(BASE, ''));
 
   // 文言を変えて書き出す
-  await page.fill('#form .fld[data-path="headline"] input', '**7大特典**を全員に');
-  await page.fill('#form .fld[data-path="items.0.title"] input', '書き出しの確認');
+  await page.fill(FLD('headline'), '7大特典を全員に');
+  await page.evaluate(() => window.RIM.select('headline', 0, 4));
+  await page.click('#decoBar [data-k="em"]');
+  await page.fill(FLD('items.0.title'), '書き出しの確認');
   await settle();
   await page.click('#exportPreset');
   await page.waitForFunction(() => !document.querySelector('#presetOut').hidden);
@@ -409,7 +415,7 @@ const grab = async (sel) => {
   const w3 = await page.evaluate(() => window.RIM.warns());
   ok('型4：上の3分の1が写真の帯・日程カード2個→3個・日付の数字が大きくなる', e2.n === 2 && e3.n === 3 && Math.abs(e2.hero - 347) <= 1 && e2.num >= 4 && w3.length === 0, `帯${e2.hero}px・${e2.n}→${e3.n}個`);
   ok('型4：下まで枠の中に収まる（ボタン・署名）', e2.btn > 0 && e2.sign > e2.btn && e2.sign <= 1040, `署名の下 ${e2.sign}px`);
-  for (const k of ['noticeLabel', 'noticeTitle', 'noticeDesc', 'deadline', 'sign']) await page.fill(`#form .fld[data-path="${k}"] input, #form .fld[data-path="${k}"] textarea`, '');
+  for (const k of ['noticeLabel', 'noticeTitle', 'noticeDesc', 'deadline', 'sign']) await page.fill(FLD(k), '');
   await settle();
   const e0 = await ev();
   ok('型4：お知らせ・締切・署名を空にすると消えて、日程カードがひろがる', e0.notice === 0 && e0.dead === 0 && e0.sign === 0 && e0.card > e3.card + 60 && e0.btn <= 1040, `カードの高さ ${e3.card}→${e0.card}px`);
@@ -428,7 +434,7 @@ const grab = async (sel) => {
   const m2 = await mid();
   ok('型5：画像なしは見出しが中央・右に人物なら左寄せ・左に画像なら右寄せ', Math.abs(m0.c - 520) <= 2 && m1.c < 420 && m2.c > 620, `見出しの中心 ${m0.c}→${m1.c}→${m2.c}px`);
   ok('型5：見出しの数字がひと回り大きい・帯が出ている', m0.num >= 1 && m0.band && m0.foot, `数字${m0.num}か所・見出し${m0.fs}px`);
-  await page.fill('#form .fld[data-path="band"] input', ''); await page.fill('#form .fld[data-path="bottom"] input', ''); await settle();
+  await page.fill(FLD('band'), ''); await page.fill(FLD('bottom'), ''); await settle();
   const m3 = await mid();
   ok('型5：上下の帯を空にすると消える', !m3.band && !m3.foot);
   const jb = await grab('#downloadJpg');
@@ -444,11 +450,13 @@ const grab = async (sel) => {
   const want4 = [[0, 562, 1250, 562], [1250, 562, 1250, 562], [0, 1124, 1250, 562], [1250, 1124, 1250, 562]];
   ok('型6：ボタン4つがぴったり等分（境目が中央 x=1250 と、ヘッダーの下からちょうど半分 y=1124）', JSON.stringify(t4) === JSON.stringify(want4), JSON.stringify(t4));
   ok('型6：タップの範囲の表が、画像の上のボタンの位置と合っている', JSON.stringify(t4) === JSON.stringify(await dom()) && await page.isVisible('#areas'));
-  const head = await stage((root) => { const R = root.getBoundingClientRect(); const k = R.width / root.offsetWidth; const hb = root.querySelector('.head').getBoundingClientRect(); return { h: Math.round(hb.height / k), fs: [...root.querySelectorAll('.h1,.sub span,.lb span,.tt,.rb span')].map((e) => parseFloat(getComputedStyle(e).fontSize)) }; });
+  const head = await stage((root) => { const R = root.getBoundingClientRect(); const k = R.width / root.offsetWidth; const hb = root.querySelector('.head').getBoundingClientRect(); return { h: Math.round(hb.height / k), fs: [...root.querySelectorAll('.h1,.sub>span,.lb>span,.tt,.rb>span')].map((e) => parseFloat(getComputedStyle(e).fontSize)) }; });
   const minPx = Math.min(...head.fs) * 390 / 2500;
   ok('型6：ヘッダーが上の3分の1（562px）・スマホ幅（390px）に縮めても文字が10px以上', head.h === 562 && minPx >= 10, `いちばん小さい文字 ${minPx.toFixed(1)}px`);
   const rb1 = await stage((root) => { const c = root.querySelectorAll('.card'); return { on: getComputedStyle(root.querySelector('.bt[data-i="0"] .rb')).display, bg0: getComputedStyle(c[0]).backgroundImage, bg1: getComputedStyle(c[1]).backgroundImage }; });
-  await page.fill('#form .fld[data-path="ribbon"] input', ''); await settle();
+  const cnt = await page.$$eval('#form .counts button', (b) => b.map((x) => x.textContent).join(''));
+  ok('型6：ボタンの数は 2・3・4・6個だけ選べる（5個は無い）', cnt === '2個3個4個6個', cnt);
+  await page.fill(FLD('ribbon'), ''); await settle();
   const rb0 = await stage((root) => { const c = root.querySelectorAll('.card'); return { rb: root.querySelectorAll('.rb').length, same: getComputedStyle(c[0]).backgroundImage === getComputedStyle(c[1]).backgroundImage }; });
   ok('型6：リボンありは1つ目だけ色が濃い・空にすると、ほかと同じ見た目', rb1.on !== 'none' && rb1.bg0 !== rb1.bg1 && rb0.rb === 0 && rb0.same);
   await page.screenshot({ path: path.join(OUT, '8_menu-2x2.png') });
@@ -480,6 +488,117 @@ const grab = async (sel) => {
       ok(`できあがりの画像：out/${pj}/${id}.${ext} が受け取れる`, res.ok && res.n > 20000, `${Math.round(res.n / 1000)}KB`);
     }
   }
+}
+
+// ---------- 9. 文字の飾り ----------
+{
+  await go('?project=bibi');
+  await pickTpl('3つの特徴カード型');
+  const P = 'cards.0.desc';
+  const edText = (path) => page.$eval(`#form .fld[data-path="${path}"] .ed`, (e) => e.textContent);
+  const press = async (path, a, b, sel) => { await page.evaluate(([p, x, y]) => window.RIM.select(p, x, y), [path, a, b]); await page.click(sel); await settle(); };
+  await page.fill(FLD(P), 'あいうえおかきくけこ');
+  await press(P, 0, 2, '#decoBar [data-k="em"]');
+  await press(P, 2, 4, '#decoBar [data-k="b"]');
+  await press(P, 4, 6, '#decoBar [data-k="ul"]');
+  await press(P, 6, 8, '#decoColors .sw');
+  await press(P, 8, 10, '#decoBar [data-k="size"][data-v="xl"]');
+  const v1 = await val(P);
+  const d1 = await stage((root) => { const e = root.querySelector('.cd .ds'); const q = (s) => (e.querySelector(s) || {}).textContent; const fs = (s) => parseFloat(getComputedStyle(e.querySelector(s)).fontSize);
+    return { em: q('.em-t'), b: q('.b'), ul: q('.ul'), c: q('.c'), sz: q('.sz'), k: fs('.sz') / parseFloat(getComputedStyle(e).fontSize), col: getComputedStyle(e.querySelector('.c')).color, bw: getComputedStyle(e.querySelector('.b')).fontWeight, text: e.textContent }; });
+  ok('飾り：強調・太字・下線・色・大きさのボタンが、選んだ文字だけに付く', v1 === '**あい**{太:うえ}__おか__{main:きく}{特大:けこ}', v1);
+  ok('飾り：その場で右の画像に出る（強調・太字900・下線・主役の色・特大1.6倍）', d1.em === 'あい' && d1.b === 'うえ' && d1.bw === '900' && d1.ul === 'おか' && d1.c === 'きく' && d1.col === 'rgb(224, 54, 107)' && d1.sz === 'けこ' && Math.abs(d1.k - 1.6) < 0.01, `色 ${d1.col}・大きさ ${d1.k.toFixed(2)}倍`);
+  ok('飾り：入力欄にも画像にも記号が見えない', (await edText(P)) === 'あいうえおかきくけこ' && d1.text === 'あいうえおかきくけこ', await edText(P));
+  await page.screenshot({ path: path.join(OUT, '9_deco-panel.png') });
+  // ほかの色・大きさ（小・大）・もう一度押すと外れる
+  await page.evaluate(() => window.RIM.select('cards.0.desc', 6, 8));
+  await page.$eval('#decoOther', (i) => { i.value = '#00aa55'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await press(P, 8, 10, '#decoBar [data-k="size"][data-v="s"]');
+  await press(P, 0, 2, '#decoBar [data-k="em"]');
+  await press(P, 2, 4, '#decoBar [data-k="size"][data-v="l"]');
+  const v2 = await val(P);
+  ok('飾り：「ほかの色」で自由な色・小／大・もう一度押すと外れる', v2 === 'あい{大:{太:うえ}}__おか__{#00aa55:きく}{小:けこ}', v2);
+  await press(P, 2, 4, '#decoBar [data-k="size"][data-v=""]');
+  await press(P, 6, 8, '#decoBar [data-k="color"][data-v=""]');
+  ok('飾り：「標準」「色を戻す」で、大きさ・色だけ外れる', (await val(P)) === 'あい{太:うえ}__おか__きく{小:けこ}', await val(P));
+  // 飾った所の中に打ち足しても記号は出ない・改行できる
+  await page.evaluate(() => window.RIM.select('cards.0.desc', 3, 3));
+  await page.keyboard.type('ん');
+  await page.evaluate(() => window.RIM.select('cards.0.desc', 11, 11)); await page.keyboard.press('Enter'); await page.keyboard.type('さし');
+  await settle();
+  const v3 = await val(P);
+  ok('飾り：飾った文字の中に打ち足せる・Enterで改行できる', v3 === 'あい{太:うんえ}__おか__きく{小:けこ}\n{小:さし}' || v3 === 'あい{太:うんえ}__おか__きく{小:けこ}\nさし', JSON.stringify(v3));
+  await press(P, 0, 14, '#decoBar [data-k="clear"]');
+  ok('飾り：「飾りを消す」で全部外れる', (await val(P)) === 'あいうんえおかきくけこ\nさし', JSON.stringify(await val(P)));
+  // 見出し：型が決めたボタンだけ押せる（3つの特徴カード型の大見出し＝強調・色・大きさ）
+  await page.fill(FLD('headline'), '選ばれる3つの理由');
+  await page.click(FLD('headline'));
+  const dis = await page.$$eval('#decoBar [data-k]', (b) => [...new Set(b.filter((x) => x.disabled).map((x) => x.dataset.k))].join(','));
+  await press('headline', 4, 6, '#decoBar [data-k="em"]');
+  await press('headline', 7, 9, '#decoBar [data-k="size"][data-v="xl"]');
+  await press('headline', 0, 4, '#decoColors .sw');
+  const hv = await val('headline');
+  const hd = await stage((root) => { const e = root.querySelector('.h1'); return { em: getComputedStyle(e.querySelector('.em-t')).backgroundImage.includes('gradient'), c: getComputedStyle(e.querySelector('.c')).color, sz: !!e.querySelector('.sz'), over: e.scrollWidth > e.clientWidth + 1, right: e.getBoundingClientRect().right <= root.getBoundingClientRect().right + 1 }; });
+  ok('飾り（見出し）：型が決めたボタンだけ押せる（太字・下線は押せない）', dis === 'b,ul', `押せない：${dis}`);
+  ok('飾り（見出し）：強調・色・特大が付き、はみ出さない', hv === '{main:選ばれる}**3つ**の{特大:理由}' && hd.em && hd.c === 'rgb(224, 54, 107)' && hd.sz && !hd.over && hd.right && (await page.evaluate(() => window.RIM.warns())).length === 0, hv);
+  // 飾りつきの文言を2倍の長さにしても、枠に収まる（自動で小さくなる）
+  for (const [pj, tpl] of [['bibi', 'tokucho-3'], ['ajisera', 'tokucho-3'], ['ajisera', 'banner-wide'], ['bibi', 'kokuchi']]) {
+    await go(`?project=${pj}&t=${tpl}`);
+    const r = await page.evaluate(async () => {
+      const D = { headline: '{main:選ばれる}**3つ**の{特大:理由}', kicker: '{太:はじめて}でも__安心__して{大:続けられる}', catch: 'まずは**無料**の{特大:説明会}へ', band: '{特大:本日}{#ffe36e:締切！}', bottom: '**1月10日**（土）{大:20:00}スタート／{太:参加無料}', note: '__ZOOM__にて{大:開催}／**参加費無料**', event: '{大:完全}攻略\n**開催**決定' };
+      const v = window.RIM.values();
+      const twice = (s) => s.split('\n').map((l) => l + l).join('\n');
+      for (const k of Object.keys(D)) if (k in v) v[k] = twice(D[k]);
+      if (v.cards) v.cards.forEach((c) => { c.desc = twice('スマホ{大:ひとつ}で\n**いつでも**{太:どこでも}\n__学べる__'); });
+      window.RIM.buildForm(); window.RIM.draw(); await window.RIM.S.fontsReady;
+      const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
+      const R = root.getBoundingClientRect();
+      const out = [...root.querySelectorAll('[data-fit]')].filter((e) => { const b = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || b.left < R.left - 1 || b.right > R.right + 1 || b.bottom > R.bottom + 1; }).length;
+      return { out, warns: window.RIM.warns() };
+    });
+    await page.screenshot({ path: path.join(OUT, `9_deco-long_${pj}_${tpl}.png`) });
+    ok(`飾りつきの文言を2倍の長さにしても、はみ出さない（${pj}・${tpl}）`, r.out === 0, `はみ出し${r.out}か所${r.warns.length ? `・長すぎの注意：${r.warns}` : ''}`);
+  }
+}
+
+// ---------- 10. トンマナの切り替え・リッチメニューの注意 ----------
+{
+  await go('?project=bibi&t=tokuten-list');
+  await page.fill(FLD('headline'), 'トンマナの確認');
+  const look = () => stage((root) => { const cs = (s) => getComputedStyle(root.querySelector(s)); return { h1: root.getAttribute('data-h1'), cap: root.getAttribute('data-cap'), main: root.style.getPropertyValue('--c-main'), font: cs('.h1').fontFamily, ink: cs('.h1 .t-ink').backgroundImage.includes('gradient'), kickerTop: root.querySelector('.kicker').offsetTop, card: cs('.card').borderTopWidth, btn: cs('.btn').backgroundImage, fx: root.querySelectorAll('.t-fx rect, .t-fx .glint').length, arcs: root.querySelectorAll('.t-fx .arc').length, text: root.textContent }; });
+  const b = await look();
+  await page.selectOption('#project', { label: 'アジセラ' });
+  await page.waitForFunction(() => window.RIM.S.project.id === 'ajisera'); await settle();
+  const a = await look();
+  ok('トンマナ：BIBIは「文字色＋白フチの見出し・明朝・二重線のカード・線と星」', b.h1 === 'glow' && /Serif/.test(b.font) && !b.ink && b.cap === 'pill' && b.card !== '0px' && b.arcs > 0 && b.fx === 0, `${b.h1}・${b.font.split(',')[0]}`);
+  ok('トンマナ：案件をアジセラに切り替えると、同じ型・同じ文言のまま「金の立体の見出し・上の帯・白いカード・紙ふぶき」になる', a.h1 === 'gold3d' && a.ink && /Sans/.test(a.font) && a.cap === 'band' && a.kickerTop === 0 && a.card === '0px' && a.fx > 5 && a.arcs === 0 && a.main === '#f37226' && a.btn !== b.btn && a.text.includes('トンマナの確認'), `${a.h1}・${a.font.split(',')[0]}・紙ふぶき${a.fx}個`);
+  // どの型でも、同じ案件なら同じ部品の見た目（ボタン・見出しの飾り）になる
+  const same = [];
+  for (const id of ['kokuchi', 'tokuten-list', 'tokucho-3', 'event-multi']) {
+    await pickTpl(NAMES[id]);
+    same.push(await stage((root) => `${getComputedStyle(root.querySelector('.t-btn')).backgroundImage}|${getComputedStyle(root.querySelector('.t-h1 .t-ink')).backgroundImage}`));
+  }
+  ok('トンマナ：型を変えても、ボタンと見出しの飾りは同じ（案件で固定）', new Set(same).size === 1);
+  await page.screenshot({ path: path.join(OUT, '10_tone.png') });
+  const errs = errors.length;
+  await page.selectOption('#project', { label: 'BIBI' }); await settle();
+  const back = await stage((root) => root.getAttribute('data-h1'));
+  ok('トンマナ：BIBIに戻すと元の見た目に戻る', back === 'glow' && errors.length === errs);
+
+  // リッチメニュー：スマホの幅で9pxを切るほど長いと、その欄に注意が出る（書き出しは止めない）
+  await go('?project=ajisera&preset=richmenu');
+  const s0 = await page.evaluate(() => window.RIM.small());
+  await page.fill(FLD('buttons.1.title'), 'Shopee物販のはじめ方をくわしく見る');
+  await settle();
+  const s1 = await page.evaluate(() => ({ small: window.RIM.small(), shown: getComputedStyle(document.querySelector('#form .fld[data-path="buttons.1.title"] .warn.small')).display }));
+  const px = await stage((root) => parseFloat(getComputedStyle(root.querySelectorAll('.tt')[1]).fontSize) * 390 / 2500);
+  const jm = await grab('#downloadJpg');
+  ok('型6：ふつうの長さなら注意は出ない', s0.length === 0, s0.join(','));
+  ok('型6：スマホの幅（390px）で9pxを切る長さになると、その入力欄に赤い注意が出る・書き出しは止まらない', s1.small.includes('buttons.1.title') && s1.shown === 'block' && px < 9 && jm.buf.length > 50000, `スマホで${px.toFixed(1)}px相当`);
+  await page.evaluate(() => window.RIM.applyPreset({ template: 'menu-2x2', values: { headline: '5個の確認', buttons: [1, 2, 3, 4, 5].map((n) => ({ title: `ボタン${n}` })) } }, ''));
+  await settle();
+  const n5 = await page.evaluate(() => ({ n: window.RIM.values().buttons.length, notes: window.RIM.S.presetNotes }));
+  ok('型6：文言セットでボタン5個を渡しても、6個にして注意を出す', n5.n === 6 && n5.notes.some((x) => x.includes('5個→6個')), n5.notes.join('／'));
 }
 
 ok('最後まで、読み込みの失敗・エラーが出ていない', errors.length === 0, errors.slice(0, 5).join(' / '));

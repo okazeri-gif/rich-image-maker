@@ -1,9 +1,5 @@
-/* 特典の一覧型（tokuten-list）1040×1300 */
+/* 特典の一覧型（tokuten-list）1040×1300。ここは骨組みだけ。色と飾りは案件のトンマナから取る */
 .tpl-tokuten-list{
-  font-family:"Noto Sans JP",sans-serif;
-  --main-d:color-mix(in srgb,var(--c-main),#000 14%);
-  --acc-d:color-mix(in srgb,var(--c-accent),#000 16%);
-  --acc-l:color-mix(in srgb,var(--c-accent),#fff 45%);
   --card-top:338px;
   --card-bottom:196px;
   --card-h:calc(1300px - var(--card-top) - var(--card-bottom));
@@ -11,78 +7,55 @@
 }
 .tpl-tokuten-list.no-button{--card-bottom:60px}
 
-/* 背景の画像が無いとき：案件のメインの色のグラデーション */
-.tpl-tokuten-list .bgfx{position:absolute;inset:0;
-  background:
-    radial-gradient(circle at 14% 6%,rgba(255,255,255,.95) 0,rgba(255,255,255,0) 30%),
-    radial-gradient(circle at 92% 16%,color-mix(in srgb,var(--c-accent),#fff 62%) 0,rgba(255,255,255,0) 28%),
-    radial-gradient(circle at 6% 96%,color-mix(in srgb,var(--c-accent),#fff 70%) 0,rgba(255,255,255,0) 26%),
-    linear-gradient(168deg,color-mix(in srgb,var(--c-main),#fff 60%) 0%,color-mix(in srgb,var(--c-main),#fff 88%) 38%,color-mix(in srgb,var(--c-main),#fff 66%) 100%)}
-.tpl-tokuten-list .bgfx svg{position:absolute;inset:0;width:100%;height:100%}
-.tpl-tokuten-list .bgfx .arc{fill:none;stroke:var(--c-accent);stroke-width:2.5;opacity:.75}
-.tpl-tokuten-list .bgfx .arc.thin{stroke-width:1.2;opacity:.6}
-.tpl-tokuten-list .bgfx .spark{fill:#fff;filter:drop-shadow(0 0 6px #fff)}
+.tpl-tokuten-list .t-ground{position:absolute;inset:0}
 .tpl-tokuten-list .bg{position:absolute;inset:0;background:center top/cover no-repeat}
 
-.tpl-tokuten-list .glow{text-shadow:-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,3px 3px 0 #fff,0 -4px 0 #fff,0 4px 0 #fff,-4px 0 0 #fff,4px 0 0 #fff,0 0 16px #fff,0 0 26px rgba(255,255,255,.9)}
-
+/* 小見出し：トンマナが「札」なら中央に浮かぶ札、「帯」ならいちばん上の端から端までの帯 */
 .tpl-tokuten-list .kicker{position:absolute;top:62px;left:0;width:1040px;display:flex;justify-content:center;align-items:center;gap:18px}
-.tpl-tokuten-list .kicker span{display:block;max-width:760px;height:66px;padding:0 44px;border-radius:33px;white-space:nowrap;
-  font-weight:700;font-size:calc(34px*var(--fit,1));line-height:64px;letter-spacing:.08em;color:var(--c-on-main);
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 18%),var(--main-d));
-  box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c-accent),0 8px 16px color-mix(in srgb,var(--main-d) 30%,transparent)}
-.tpl-tokuten-list .kicker .sl{width:4px;height:44px;border-radius:2px;background:var(--main-d);box-shadow:0 0 0 2px #fff}
+.tpl-tokuten-list .kicker>span{display:block;max-width:760px;height:66px;padding:0 44px;white-space:nowrap;
+  font-weight:700;font-size:calc(34px*var(--fit,1));line-height:64px;letter-spacing:.08em}
+.tpl-tokuten-list .kicker .sl{width:4px;height:44px;border-radius:2px;background:var(--c-main-d);box-shadow:0 0 0 2px #fff}
 .tpl-tokuten-list .kicker .sl.l{transform:rotate(-24deg)}
 .tpl-tokuten-list .kicker .sl.r{transform:rotate(24deg)}
+.tpl-tokuten-list[data-cap="band"] .kicker{top:0;height:108px}
+.tpl-tokuten-list[data-cap="band"] .kicker>span{max-width:960px;height:auto;padding:0;font-weight:900;font-size:calc(50px*var(--fit,1));line-height:1.3;letter-spacing:.08em}
+.tpl-tokuten-list[data-cap="band"] .kicker .sl{display:none}
 
-.tpl-tokuten-list .h1{position:absolute;top:144px;left:40px;width:960px;text-align:center;white-space:nowrap;
-  font-family:"Noto Serif JP",serif;font-weight:900;font-size:calc(82px*var(--fit,1));line-height:150px;letter-spacing:.01em;color:var(--c-text)}
+.tpl-tokuten-list .h1{position:absolute;top:144px;left:40px;width:960px;text-align:center;white-space:nowrap;--u:1.35px;
+  font-size:calc(82px*var(--fit,1));line-height:150px;letter-spacing:.01em}
 .tpl-tokuten-list.no-kicker .h1{top:92px}
 .tpl-tokuten-list .h1 .em{display:inline-block}
-.tpl-tokuten-list .h1 .em-t{font-size:1.3em;padding:0 .03em;vertical-align:-.05em;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c-em),#fff 30%) 0%,var(--c-em) 55%,color-mix(in srgb,var(--c-em),#000 14%) 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
-  filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 10px rgba(255,255,255,.9))}
-.tpl-tokuten-list .rule{position:absolute;left:260px;top:294px;width:520px;height:24px;fill:none;stroke:var(--acc-d);stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 3px #fff)}
+.tpl-tokuten-list .h1 .em-t{font-size:1.3em;padding:0 .03em;vertical-align:-.05em}
+.tpl-tokuten-list .rule{position:absolute;left:260px;top:294px;width:520px;height:24px;fill:none;stroke:var(--c-accent-d);stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 3px #fff)}
 .tpl-tokuten-list .rule .dia{fill:var(--c-accent);stroke:none}
 .tpl-tokuten-list .rule .dia.s{opacity:.75}
 .tpl-tokuten-list.no-kicker .rule{top:250px}
 .tpl-tokuten-list.no-kicker{--card-top:300px}
+.tpl-tokuten-list[data-bg="split"] .rule{display:none}
+.tpl-tokuten-list[data-cap="band"] .h1{top:150px}
+.tpl-tokuten-list[data-cap="band"].no-kicker .h1{top:92px}
 
-/* 白い紙のカード（細い二重線の枠） */
-.tpl-tokuten-list .card{position:absolute;left:44px;right:44px;top:var(--card-top);height:var(--card-h);border-radius:22px;
-  background:linear-gradient(180deg,#fff 0%,#fff 70%,color-mix(in srgb,var(--c-accent),#fff 92%) 100%);
-  border:2.5px solid var(--c-accent);
-  box-shadow:0 18px 40px color-mix(in srgb,var(--main-d) 24%,transparent),0 2px 0 rgba(255,255,255,.9) inset}
-.tpl-tokuten-list .card::before{content:"";position:absolute;inset:9px;border-radius:14px;border:1.2px solid color-mix(in srgb,var(--c-accent),#fff 20%);pointer-events:none}
+/* カード */
+.tpl-tokuten-list .card{position:absolute;left:44px;right:44px;top:var(--card-top);height:var(--card-h)}
 .tpl-tokuten-list .rows{position:absolute;inset:28px 40px;display:flex;flex-direction:column}
 .tpl-tokuten-list .row{flex:1 1 0;min-height:0;display:flex;align-items:center;gap:calc(var(--rh)*.17);
-  border-bottom:2px dashed color-mix(in srgb,var(--c-accent),#fff 38%)}
+  border-bottom:2px dashed var(--t-card-line)}
 .tpl-tokuten-list .row:last-child{border-bottom:0}
 /* 特典名が2行の行（自動で折れた行・改行を入れた行）は、ほかの行より高くする */
 .tpl-tokuten-list .row:has(.ttl br){flex-grow:1.45}
 
-.tpl-tokuten-list .chk{flex:none;width:clamp(50px,calc(var(--rh)*.43),86px);height:clamp(50px,calc(var(--rh)*.43),86px);border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c-main),#fff 26%),var(--main-d));
-  box-shadow:0 0 0 3px #fff,0 0 0 4.5px var(--c-accent),0 6px 12px color-mix(in srgb,var(--main-d) 30%,transparent)}
-.tpl-tokuten-list .chk svg{width:62%;height:62%;stroke:var(--c-on-main)}
+.tpl-tokuten-list .chk{flex:none;width:clamp(50px,calc(var(--rh)*.43),86px);height:clamp(50px,calc(var(--rh)*.43),86px);--u:.75px;
+  display:flex;align-items:center;justify-content:center}
+.tpl-tokuten-list .chk svg{width:62%;height:62%;stroke:currentColor}
 
 .tpl-tokuten-list .txt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--rh)*.035);padding:calc(var(--rh)*.06) 0}
 .tpl-tokuten-list .sub{display:flex;align-items:center;gap:14px;font-size:clamp(21px,calc(var(--rh)*.17),30px);min-width:0}
-.tpl-tokuten-list .chip{flex:none;padding:0 .7em;height:1.56em;line-height:1.5em;border-radius:.3em;font-weight:900;font-size:.94em;letter-spacing:.06em;white-space:nowrap;
-  background:var(--c-main);color:var(--c-on-main)}
-/* ラベルの色は行ごとに自動で回す */
-.tpl-tokuten-list .row:nth-child(3n+2) .chip{background:var(--acc-d);color:var(--c-on-accent)}
-.tpl-tokuten-list .row:nth-child(3n) .chip{background:color-mix(in srgb,var(--c-text),#fff 12%);color:#fff}
-.tpl-tokuten-list.text-light .row:nth-child(3n) .chip{background:var(--c-em);color:var(--c-on-em)}
+.tpl-tokuten-list .chip{flex:none;padding:0 .7em;height:1.56em;line-height:1.5em;border-radius:.3em;font-weight:900;font-size:.94em;letter-spacing:.06em;white-space:nowrap}
 .tpl-tokuten-list .desc{flex:1 1 0;min-width:0;font-weight:700;font-size:calc(1em*var(--fit,1));line-height:1.5;white-space:nowrap;letter-spacing:.03em;
-  color:color-mix(in srgb,var(--c-text),#fff 22%)}
-.tpl-tokuten-list .ttl{font-family:"Noto Serif JP",serif;font-weight:900;white-space:nowrap;color:var(--c-text);
+  color:var(--c-text-2)}
+.tpl-tokuten-list .ttl{font-family:var(--t-font-d);font-weight:900;white-space:nowrap;color:var(--t-card-ink);
   font-size:calc(clamp(40px,calc(var(--rh)*.37),64px)*var(--fit,1));line-height:1.22;letter-spacing:.01em}
-.tpl-tokuten-list .mkr{display:inline;padding:0 .12em .02em;margin-left:-.06em;
-  background:linear-gradient(180deg,transparent 0,transparent 66%,var(--acc-l) 66%,var(--acc-l) 94%,transparent 94%)}
-.tpl-tokuten-list .ttl .em-t{color:var(--c-em)}
+.tpl-tokuten-list .mkr{display:inline;padding:0 .12em .02em;margin-left:-.06em}
 
 /* 人物：右下に小さく。ボタンは短くなり、重なる行は文字の幅をせまくする */
 .tpl-tokuten-list .pimg{position:absolute;right:-6px;bottom:0;height:356px;z-index:3;
@@ -96,25 +69,13 @@
 .tpl-tokuten-list.has-person.no-button[data-n-items="7"] .row:nth-last-child(3) .txt{padding-right:190px}
 
 .tpl-tokuten-list .btn{position:absolute;left:64px;top:1140px;width:912px;height:120px;border-radius:60px;z-index:5;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 40%) 0%,color-mix(in srgb,var(--c-main),#fff 10%) 40%,color-mix(in srgb,var(--c-main),#000 10%) 100%);
-  box-shadow:0 12px 24px color-mix(in srgb,var(--main-d) 42%,transparent),0 0 0 3px rgba(255,255,255,.85);
   display:flex;align-items:center;justify-content:center;gap:22px;padding-top:4px}
-.tpl-tokuten-list .btn::before{content:"";position:absolute;inset:8px;border-radius:54px;border:2px solid rgba(255,255,255,.7)}
-.tpl-tokuten-list .btn::after{content:"";position:absolute;left:34px;right:34px;top:11px;height:42px;border-radius:40px 40px 60px 60px/30px 30px 14px 14px;
-  background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0))}
-.tpl-tokuten-list .btn .label{position:relative;z-index:1;max-width:680px;font-family:"Noto Serif JP",serif;font-weight:900;font-size:calc(50px*var(--fit,1));line-height:1.45;letter-spacing:.06em;white-space:nowrap;
-  color:var(--c-on-main);text-shadow:0 2px 3px color-mix(in srgb,var(--main-d) 60%,transparent)}
-.tpl-tokuten-list.main-light .btn .label{text-shadow:none}
-.tpl-tokuten-list .btn .arrow{position:relative;z-index:1;flex:none;width:60px;height:60px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 2px 6px color-mix(in srgb,var(--main-d) 40%,transparent)}
-.tpl-tokuten-list .btn .arrow svg{width:28px;height:28px;stroke:var(--main-d)}
+.tpl-tokuten-list .btn .label{position:relative;z-index:1;max-width:680px;font-size:calc(50px*var(--fit,1));line-height:1.45;letter-spacing:.06em;white-space:nowrap}
+.tpl-tokuten-list .btn .arrow{position:relative;z-index:1;flex:none;width:60px;height:60px;display:flex;align-items:center;justify-content:center}
+.tpl-tokuten-list .btn .arrow svg{width:28px;height:28px;stroke:currentColor}
 .tpl-tokuten-list.has-person .btn{width:700px}
 .tpl-tokuten-list.has-person .btn .label{max-width:500px}
 .tpl-tokuten-list .tag{position:absolute;left:0;top:1120px;width:1040px;display:flex;justify-content:center;z-index:6}
 .tpl-tokuten-list.has-person .tag{width:828px}
-.tpl-tokuten-list .tag span{display:block;min-width:240px;max-width:520px;height:40px;padding:0 30px;border-radius:20px;background:#fff;white-space:nowrap;text-align:center;
-  color:var(--main-d);font-weight:900;font-size:calc(23px*var(--fit,1));line-height:39px;letter-spacing:.08em;
-  box-shadow:0 0 0 1.5px var(--c-accent),0 3px 8px color-mix(in srgb,var(--main-d) 28%,transparent)}
-/* メインの色が明るい案件：白い丸の中の矢印・小さな札の文字も濃い色にする */
-.tpl-tokuten-list.main-light .btn .arrow svg{stroke:var(--c-on-main)}
-.tpl-tokuten-list.main-light .tag span{color:var(--c-on-main)}
+.tpl-tokuten-list .tag>span{display:block;min-width:240px;max-width:520px;height:40px;padding:0 30px;border-radius:20px;white-space:nowrap;text-align:center;
+  font-weight:900;font-size:calc(23px*var(--fit,1));line-height:39px;letter-spacing:.08em}

@@ -17,6 +17,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku
 .dots{display:inline-flex;gap:4px}
 .dots i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
 .color-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:10px}
+.color-grid label span{line-height:1.3}
 .color-grid label{display:flex;align-items:center;gap:8px;font-size:13px}
 .color-grid input[type=color]{width:38px;height:30px;padding:0;border:1px solid #cfd5df;border-radius:6px;background:#fff;cursor:pointer}
 .color-grid code{color:#6b7385;font-size:12px}
@@ -54,8 +55,42 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku
 .fld input[type=text]:focus,.fld textarea:focus,.select:focus{outline:2px solid #5b8def;outline-offset:0;border-color:#5b8def}
 .fld .tip{font-size:11.5px;color:#8a91a1;margin-top:3px}
 .fld .warn{display:none;font-size:12px;color:#c62828;font-weight:700;margin-top:3px}
-.fld.over .warn{display:block}
-.fld.over input,.fld.over textarea{border-color:#e57373;background:#fff8f8}
+.fld.over .warn:not(.small),.fld.small .warn.small{display:block}
+.fld.over input,.fld.over textarea,.fld.over .ed,.fld.small .ed,.fld.small input,.fld.small textarea{border-color:#e57373;background:#fff8f8}
+
+/* 文字を飾れる入力欄（記号は見えない。飾った見た目で出る） */
+.fld .ed{width:100%;font:inherit;font-size:14.5px;line-height:1.5;padding:8px 10px;border:1px solid #c3cbe0;border-radius:8px;background:#fbfcff;min-height:calc(1.5em + 18px);white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere;cursor:text}
+.fld .ed:focus{outline:2px solid #5b8def;outline-offset:0;border-color:#5b8def;background:#fff}
+.ed .r[data-em]{color:var(--ed-em,#c62828);font-weight:800}
+.ed .r[data-b]{font-weight:800}
+.ed .r[data-ul]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:#e0a800}
+.ed .r.lt{background:#5b6272;border-radius:3px}
+/* 文字の飾りのボタンの列（ステップ3の上に張りつく） */
+.deco-bar{position:sticky;top:-16px;z-index:6;margin:0 -8px 12px;padding:8px 8px 6px;background:#f1f4fa;border:1px solid #d9dfec;border-radius:10px;box-shadow:0 4px 10px rgba(31,36,48,.06)}
+.deco-row{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.deco-row+.deco-row{margin-top:6px}
+.deco-row .dk.other{margin-left:4px}
+.deco-ttl{font-size:12px;color:#3a4252;margin-right:4px}
+.deco-lb{font-size:11.5px;color:#6b7385;margin:0 1px 0 2px}
+.deco-sep{width:1px;height:20px;background:#cfd5df;margin:0 3px}
+.dk{font:inherit;font-size:12px;line-height:1;height:27px;padding:0 7px;border:1px solid #c3cbe0;border-radius:7px;background:#fff;color:#1f2430;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.dk:hover:not(:disabled){border-color:#1f2430}
+.dk:disabled,.sw:disabled{opacity:.35;cursor:default}
+.dk.em{font-weight:800;color:#c62828}
+.dk.bold{font-weight:800}
+.dk.ul{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:#e0a800}
+.dk.clear{margin-left:auto}
+.dk.other{position:relative;overflow:hidden}
+.dk.other input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.deco-colors{display:inline-flex;gap:4px}
+.sw{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #b9c0cc;cursor:pointer;padding:0}
+.sw:hover:not(:disabled){box-shadow:0 0 0 2px #1f2430}
+.deco-note{margin-bottom:6px;font-size:11.5px;color:#7a8192;display:flex;align-items:baseline;gap:8px;min-height:17px}
+.deco-bar.on .deco-note{color:#2b4c9b}
+.deco-msg{color:#c62828;font-weight:700}
+.counts{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12.5px;color:#3a4252}
+.counts button{font:inherit;font-size:12.5px;padding:4px 12px;border-radius:999px;border:1.5px solid #cfd5df;background:#fff;cursor:pointer}
+.counts button.on{border-color:#1f2430;background:#1f2430;color:#fff}
 .inline{display:flex;gap:10px}
 .inline .fld{flex:1}
 .inline .fld.s{flex:0 0 76px}

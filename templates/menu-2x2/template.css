@@ -1,84 +1,58 @@
 /* リッチメニュー 2×2型（menu-2x2）2500×1686。
-   上の3分の1（562px）がヘッダー、下の3分の2（1124px）がボタン。
+   上の3分の1（562px）がヘッダー（見せ場）、下の3分の2（1124px）がボタン。
    ボタンの枠（.bt）は、すき間なくぴったり等分に並べる（＝タップの範囲）。見た目のすき間は、枠の内側の余白で作る。
    スマホでは幅390pxほどに縮む（約6.4分の1）。もとの大きさは70px（＝スマホで11px）以上にしてある。
-   文言が長いと自動で小さくなるので、入力欄の見出しに字数の目安を書いてある。 */
+   文言が長いと自動で小さくなる。スマホで9pxを切る大きさになると、その入力欄に注意が出る（template.json の minPx）。
+   ここは骨組みだけ。色と飾りは案件のトンマナから取る（大きい画像なので、フチや影の太さは --u:2px で2倍にする） */
 .tpl-menu-2x2{
-  font-family:"Noto Sans JP",sans-serif;
-  --main-d:color-mix(in srgb,var(--c-main),#000 14%);
-  --deep1:color-mix(in srgb,var(--c-main),#000 30%);
-  --deep2:color-mix(in srgb,var(--c-main),#000 64%);
-  --deep3:color-mix(in srgb,var(--c-main),#000 80%);
-  --ink:var(--c-text);
-  --acc-l:color-mix(in srgb,var(--c-accent),#fff 50%);
-  --acc-ll:color-mix(in srgb,var(--c-accent),#fff 84%);
-  --tint:color-mix(in srgb,var(--c-main),#fff 86%);
+  --u:2px;
   /* ボタンの中の大きさ（4個＝2×2のとき） */
   --tt:148px; --lb:76px; --ar:124px; --icw:300px; --pad:44px;
-  background:var(--tint);
 }
-.tpl-menu-2x2.text-light{--ink:#1d2333}
 
 /* ---- ヘッダー（上の3分の1） ---- */
-.tpl-menu-2x2 .head{position:absolute;left:0;top:0;width:2500px;height:562px;overflow:hidden;
-  background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--c-main),#fff 14%) 0%,var(--c-main) 30%,var(--deep1) 70%,var(--deep2) 100%);
-  border-bottom:12px solid var(--c-accent)}
-.tpl-menu-2x2.main-light .head{background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--c-main),#000 14%) 0%,var(--deep1) 50%,var(--deep2) 100%)}
-.tpl-menu-2x2 .hfx{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 130%,rgba(255,255,255,.07) 0deg 4deg,rgba(255,255,255,0) 4deg 10deg)}
-.tpl-menu-2x2 .hfx svg{position:absolute;inset:0;width:100%;height:100%}
-.tpl-menu-2x2 .hfx .arc{fill:none;stroke:var(--acc-l);stroke-width:5;opacity:.6}
-.tpl-menu-2x2 .hfx .arc.thin{stroke-width:2.4;opacity:.45}
-.tpl-menu-2x2 .hfx .spark{fill:#fff}
+.tpl-menu-2x2 .head{position:absolute;left:0;top:0;width:2500px;height:562px;overflow:hidden;--hero-y:40%;--fx-y:130%;
+  border-bottom:12px solid var(--t-hero-edge)}
 .tpl-menu-2x2 .himg{position:absolute;left:70px;bottom:0;height:540px;max-width:620px;object-fit:contain;object-position:50% 100%;
   transform:translate(var(--image-x,0px),var(--image-y,0px)) scale(var(--image-s,1));transform-origin:50% 100%;
-  filter:drop-shadow(0 14px 26px color-mix(in srgb,var(--deep3) 60%,transparent))}
+  filter:drop-shadow(0 14px 26px color-mix(in srgb,var(--t-shade) 60%,transparent))}
 .tpl-menu-2x2 .htx{position:absolute;left:110px;right:110px;top:0;bottom:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
 .tpl-menu-2x2.has-image .htx{left:740px;right:90px}
 .tpl-menu-2x2 .h1{flex:none;width:100%;text-align:center;white-space:nowrap;
-  font-weight:900;font-size:calc(196px*var(--fit,1));line-height:1.28em;letter-spacing:.02em;color:#fff;
-  text-shadow:-6px -6px 0 var(--deep3),6px -6px 0 var(--deep3),-6px 6px 0 var(--deep3),6px 6px 0 var(--deep3),0 -8px 0 var(--deep3),0 8px 0 var(--deep3),-8px 0 0 var(--deep3),8px 0 0 var(--deep3),0 18px 0 color-mix(in srgb,var(--deep3) 60%,transparent)}
+  font-size:calc(196px*var(--fit,1));line-height:1.28em;letter-spacing:.02em}
 .tpl-menu-2x2.no-sub .h1{font-size:calc(230px*var(--fit,1))}
 .tpl-menu-2x2 .h1 .em{display:inline-block}
-.tpl-menu-2x2 .h1 .em-t{font-size:1.14em;padding:0 .02em;
-  background:linear-gradient(180deg,#fff 0%,var(--acc-ll) 24%,var(--acc-l) 56%,color-mix(in srgb,var(--c-accent),#fff 14%) 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
-  filter:drop-shadow(0 0 3px var(--deep3)) drop-shadow(0 0 3px var(--deep3)) drop-shadow(0 0 4px var(--deep3)) drop-shadow(0 0 4px var(--deep3)) drop-shadow(0 12px 0 color-mix(in srgb,var(--deep3) 60%,transparent))}
+.tpl-menu-2x2 .h1 .em-t{font-size:1.14em;padding:0 .02em}
 .tpl-menu-2x2 .h1 .num{font-size:1.12em}
 .tpl-menu-2x2 .sub{flex:none;max-width:100%;display:flex;justify-content:center}
-.tpl-menu-2x2 .sub span{display:block;max-width:100%;white-space:nowrap;height:124px;padding:0 70px;border-radius:62px;
-  background:color-mix(in srgb,var(--deep3) 62%,transparent);box-shadow:inset 0 0 0 4px var(--acc-l);
-  font-weight:700;font-size:calc(80px*var(--fit,1));line-height:118px;letter-spacing:.05em;color:#fff}
+.tpl-menu-2x2 .sub>span{display:block;max-width:100%;white-space:nowrap;height:124px;padding:0 70px;border-radius:62px;
+  box-shadow:inset 0 0 0 4px var(--t-deep-edge);
+  font-weight:700;font-size:calc(80px*var(--fit,1));line-height:118px;letter-spacing:.05em}
 
 /* ---- ボタン（下の3分の2。ぴったり等分） ---- */
 .tpl-menu-2x2 .grid{position:absolute;left:0;top:562px;width:2500px;height:1124px;display:grid;
-  grid-template-columns:1250px 1250px;grid-auto-rows:562px;
-  background:linear-gradient(180deg,var(--tint),color-mix(in srgb,var(--c-main),#fff 76%))}
+  grid-template-columns:1250px 1250px;grid-auto-rows:562px}
 .tpl-menu-2x2[data-n-buttons="2"] .grid{grid-auto-rows:1124px}
 .tpl-menu-2x2[data-n-buttons="3"] .grid{grid-template-columns:833px 834px 833px;grid-auto-rows:1124px}
 .tpl-menu-2x2[data-n-buttons="5"] .grid,.tpl-menu-2x2[data-n-buttons="6"] .grid{grid-template-columns:833px 834px 833px}
-/* 縦に積むならび（2・3・5・6個） */
+/* 縦に積むならび（2・3・6個） */
 .tpl-menu-2x2[data-n-buttons="2"]{--tt:168px;--lb:88px;--ar:150px;--icw:520px;--pad:60px}
 .tpl-menu-2x2[data-n-buttons="3"]{--tt:124px;--lb:76px;--ar:124px;--icw:420px;--pad:44px}
 .tpl-menu-2x2[data-n-buttons="5"],.tpl-menu-2x2[data-n-buttons="6"]{--tt:106px;--lb:72px;--ar:84px;--icw:150px;--pad:34px}
 
 .tpl-menu-2x2 .bt{position:relative;min-width:0;min-height:0;padding:20px}
-.tpl-menu-2x2 .card{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;align-items:center;gap:34px;padding:var(--pad);
-  background:linear-gradient(180deg,#fff 0%,#fff 64%,color-mix(in srgb,var(--c-accent),#fff 88%) 100%);
-  box-shadow:inset 0 0 0 6px var(--c-accent),0 14px 30px color-mix(in srgb,var(--deep1) 24%,transparent)}
+.tpl-menu-2x2 .card{position:relative;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;gap:34px;padding:var(--pad)}
 .tpl-menu-2x2 .ic{flex:none;width:var(--icw);height:100%;object-fit:contain}
 .tpl-menu-2x2 .tx{flex:1 1 0;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .tpl-menu-2x2 .lbrow{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;max-width:100%}
 .tpl-menu-2x2 .lbrow:empty{display:none}
 .tpl-menu-2x2 .lb{flex:0 1 auto;min-width:0;display:flex}
-.tpl-menu-2x2 .lb span{display:block;max-width:100%;white-space:nowrap;font-weight:700;font-size:calc(var(--lb)*var(--fit,1));line-height:1.3;letter-spacing:.03em;color:var(--main-d);
-  background:linear-gradient(180deg,transparent 66%,var(--acc-l) 66%,var(--acc-l) 94%,transparent 94%)}
-.tpl-menu-2x2.main-light .lb span{color:var(--ink)}
-.tpl-menu-2x2 .tt{flex:none;white-space:nowrap;font-weight:900;font-size:calc(var(--tt)*var(--fit,1));line-height:1.22;letter-spacing:.01em;color:var(--ink)}
-.tpl-menu-2x2 .ar{flex:none;width:var(--ar);height:var(--ar);border-radius:50%;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c-main),#fff 22%),var(--main-d));box-shadow:0 8px 16px color-mix(in srgb,var(--deep1) 32%,transparent)}
-.tpl-menu-2x2 .ar svg{width:48%;height:48%;stroke:var(--c-on-main)}
+.tpl-menu-2x2 .lb>span{display:block;max-width:100%;white-space:nowrap;font-weight:700;font-size:calc(var(--lb)*var(--fit,1));line-height:1.3;letter-spacing:.03em;color:var(--t-card-title)}
+.tpl-menu-2x2 .tt{flex:none;white-space:nowrap;font-weight:900;font-size:calc(var(--tt)*var(--fit,1));line-height:1.22;letter-spacing:.01em;color:var(--t-card-ink)}
+.tpl-menu-2x2 .ar{flex:none;width:var(--ar);height:var(--ar);display:flex;align-items:center;justify-content:center}
+.tpl-menu-2x2 .ar svg{width:48%;height:48%;stroke:currentColor}
 
-/* 2・3・5・6個：中身を縦に積んで、中央にそろえる。矢印は右下 */
+/* 2・3・6個：中身を縦に積んで、中央にそろえる。矢印は右下 */
 .tpl-menu-2x2:not([data-n-buttons="4"]) .card{flex-direction:column;justify-content:center;gap:24px}
 .tpl-menu-2x2:not([data-n-buttons="4"]) .ic{width:100%;height:auto;flex:0 1 var(--icw);min-height:0}
 .tpl-menu-2x2:not([data-n-buttons="4"]) .tx{flex:0 0 auto;align-self:stretch;align-items:center}
@@ -87,17 +61,8 @@
 .tpl-menu-2x2[data-n-buttons="5"] .ar,.tpl-menu-2x2[data-n-buttons="6"] .ar{position:absolute;right:26px;bottom:26px}
 .tpl-menu-2x2[data-n-buttons="5"] .card,.tpl-menu-2x2[data-n-buttons="6"] .card{padding-bottom:calc(var(--pad) + 50px)}
 
-/* 1つ目のボタン：リボンの文言があるときだけ、色を濃くして、ラベルの前にリボンを付ける（幅が足りなければラベルは次の行へ） */
+/* 1つ目のボタン：リボンの文言があるときだけ「目立たせるカード」（hot）になり、ラベルの前に旗の形の札を付ける（幅が足りなければラベルは次の行へ） */
 .tpl-menu-2x2 .rb{display:none}
-.tpl-menu-2x2.has-ribbon .bt[data-i="0"] .card{
-  background:linear-gradient(170deg,color-mix(in srgb,var(--c-main),#fff 16%) 0%,var(--c-main) 46%,var(--main-d) 100%);
-  box-shadow:inset 0 0 0 6px var(--acc-l),0 14px 30px color-mix(in srgb,var(--deep1) 34%,transparent)}
-.tpl-menu-2x2.has-ribbon .bt[data-i="0"] .rb{display:flex;flex:none;max-width:100%;align-items:center;height:calc(var(--lb)*1.36);padding:0 calc(var(--lb)*.56) 0 calc(var(--lb)*.3);
-  clip-path:polygon(0 0,100% 0,calc(100% - var(--lb)*.34) 50%,100% 100%,0 100%);
-  background:linear-gradient(180deg,var(--acc-ll),var(--acc-l) 50%,var(--c-accent))}
-.tpl-menu-2x2 .rb span{display:block;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(var(--lb)*.86*var(--fit,1));line-height:1.3;letter-spacing:.04em;color:var(--c-on-accent)}
-.tpl-menu-2x2.has-ribbon .bt[data-i="0"] .tt{color:var(--c-on-main)}
-.tpl-menu-2x2.has-ribbon .bt[data-i="0"] .lb span{color:var(--c-on-main);background:none;box-shadow:inset 0 -6px 0 var(--acc-l)}
-.tpl-menu-2x2.has-ribbon .bt[data-i="0"] .ar{background:#fff}
-.tpl-menu-2x2.has-ribbon .bt[data-i="0"] .ar svg{stroke:var(--main-d)}
-.tpl-menu-2x2.has-ribbon.main-light .bt[data-i="0"] .ar svg{stroke:var(--c-on-main)}
+.tpl-menu-2x2 .card.hot .rb{display:flex;flex:none;max-width:100%;align-items:center;height:calc(var(--lb)*1.36);padding:0 calc(var(--lb)*.56) 0 calc(var(--lb)*.3);
+  clip-path:polygon(0 0,100% 0,calc(100% - var(--lb)*.34) 50%,100% 100%,0 100%)}
+.tpl-menu-2x2 .rb>span{display:block;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(var(--lb)*.86*var(--fit,1));line-height:1.3;letter-spacing:.04em}

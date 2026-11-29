@@ -1,6 +1,8 @@
 // 画面（左の入力・右のプレビュー）。型の中身は知らない。template.json から入力欄を作る。
 
-import { loadTemplate, ensureFonts, waitFonts, render, fit, BASE_CSS, DEFAULT_COLORS, isEmpty } from './engine.js';
+import { loadTemplate, ensureFonts, waitFonts, render, fit, tooSmall, BASE_CSS, isEmpty } from './engine.js';
+import { resolveTone, toneCss, toneFonts, mergeFonts, isLight, COLOR_KEYS } from './tone.js';
+import { toRuns, fromRuns, plain, TONE_COLORS } from './rich.js';
 import { loadImage, loadThumb, remember } from './images.js';
 import { exportPng, exportJpeg } from './export.js';
 
@@ -17,11 +19,11 @@ const h = (tag, props = {}, ...kids) => {
   return el;
 };
 const clone = (v) => JSON.parse(JSON.stringify(v));
-const COLOR_KEYS = [['main', 'メインの色'], ['accent', 'アクセントの色'], ['text', '文字の色'], ['em', '強調の色']];
 
 const S = {
-  manifest: null, index: null, project: null, colors: null,
-  tpl: null, size: null, fontCss: '', store: {}, session: [], root: null, token: 0,
+  manifest: null, index: null, project: null,
+  tone: null, colors: null, colorOver: {}, // tone＝案件のトンマナ（色の上書きこみ）。colors＝その色。colorOver＝この場かぎりの色の上書き
+  tpl: null, size: null, fonts: {}, fontCss: '', css: '', store: {}, session: [], root: null, token: 0,
   preset: '', presetNotes: [],
 };
 
@@ -100,10 +102,32 @@ async function applyDefaults() {
 
 // ---------- 描く ----------
 function state() {
-  return { size: S.size, colors: S.colors, values: cur().values, adjust: cur().adjust };
+  return { size: S.size, tone: S.tone, values: cur().values, adjust: cur().adjust };
+}
+// 案件のトンマナ（＋色の上書き）を決めて、部品の見た目のCSSを作り直す
+function setTone() {
+  S.tone = resolveTone(S.project, S.colorOver);
+  S.colors = S.tone.colors;
+  applyCss();
+  buildSwatches();
+}
+function applyCss() {
+  if (!S.tone || !S.tpl) return;
+  S.css = `${toneCss(S.tone)}\n${S.tpl.css}`;
+  styleEl.textContent = `${BASE_CSS}\n${S.css}`;
+}
+// 型のフォント＋トンマナのフォントを読み込む
+async function loadFonts(tpl = S.tpl) {
+  const fonts = mergeFonts(tpl.def.fonts, toneFonts(S.tone));
+  const css = await ensureFonts(fonts).catch(() => { say('フォントが読めません（ネット接続を確認）', true); return ''; });
+  S.fonts = fonts; S.fontCss = css;
 }
 function showWarns(warns) {
-  for (const el of document.querySelectorAll('#form .fld[data-path]')) el.classList.toggle('over', warns.has(el.dataset.path));
+  const small = S.root ? tooSmall(S.root, S.tpl, S.size) : new Set();
+  for (const el of document.querySelectorAll('#form .fld[data-path]')) {
+    el.classList.toggle('over', warns.has(el.dataset.path));
+    el.classList.toggle('small', small.has(el.dataset.path) && !warns.has(el.dataset.path));
+  }
 }
 function draw() {
   if (!S.tpl) return;
@@ -113,7 +137,7 @@ function draw() {
   S.root = root;
   showWarns(fit(root, S.tpl, state()));
   showAreas();
-  S.fontsReady = waitFonts(root, S.tpl.def.fonts).then(() => {
+  S.fontsReady = waitFonts(root, S.fonts).then(() => {
     if (token === S.token) { showWarns(fit(root, S.tpl, state())); showAreas(); }
   });
 }
@@ -155,16 +179,200 @@ new ResizeObserver(layout).observe($('#stageArea'));
 // ---------- 入力欄 ----------
 function textField(f, path) {
   const multi = f.type === 'multiline';
-  const input = multi
-    ? h('textarea', { rows: f.rows || 2, spellcheck: 'false' })
-    : h('input', { type: 'text', spellcheck: 'false' });
-  input.value = getVal(path) || '';
-  input.addEventListener('input', () => { setVal(path, input.value); draw(); });
-  return h('div', { class: `fld ${f.width || ''}`, dataset: { path } },
+  const deco = Array.isArray(f.deco) && f.deco.length ? f.deco : null;
+  let input;
+  if (deco) {
+    // 文字を飾れる欄：記号（** など）は見せず、飾った見た目で出す。飾りは上の「文字の飾り」のボタンで付ける
+    input = h('div', { class: `ed ${multi ? 'multi' : ''}`, contenteditable: 'plaintext-only', spellcheck: 'false', role: 'textbox', 'aria-label': f.label, style: multi ? `min-height:${(f.rows || 2) * 1.5 + 1.1}em` : null });
+    if (input.contentEditable !== 'plaintext-only') input.contentEditable = 'true';
+    input._path = path; input._field = f;
+    renderEditor(input, toRuns(getVal(path) || ''));
+    const commit = () => { setVal(path, editorValue(input)); draw(); };
+    input.addEventListener('input', commit);
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      if (multi) { insertText(input, '\n'); commit(); }
+    });
+    input.addEventListener('paste', (e) => {
+      e.preventDefault();
+      let t = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+      t = t.replace(/\r\n?/g, '\n');
+      if (!multi) t = t.replace(/\n+/g, ' ');
+      if (t) { insertText(input, t); commit(); }
+    });
+    input.addEventListener('drop', (e) => e.preventDefault());
+    input.addEventListener('focus', () => decoFocus(input));
+  } else {
+    input = multi
+      ? h('textarea', { rows: f.rows || 2, spellcheck: 'false' })
+      : h('input', { type: 'text', spellcheck: 'false' });
+    input.value = getVal(path) || '';
+    input.addEventListener('input', () => { setVal(path, input.value); draw(); });
+    input.addEventListener('focus', () => decoFocus(null));
+  }
+  return h('div', { class: `fld ${f.width || ''} ${deco ? 'deco' : ''}`, dataset: { path } },
     h('label', {}, f.label),
     input,
-    f.rich && h('div', { class: 'tip' }, '強調したい語は **語** のように囲みます'),
-    h('div', { class: 'warn' }, '長すぎます（これ以上は小さくできません。文字を減らすか、改行してください）'));
+    h('div', { class: 'warn' }, '長すぎます（これ以上は小さくできません。文字を減らすか、改行してください）'),
+    h('div', { class: 'warn small' }, 'スマホでは読めない小ささになります（文字を減らすか、改行してください）'));
+}
+
+// ---------- 文字の飾り（入力欄の中の見た目と、上のボタンの列） ----------
+// 入力欄の中身は「同じ飾りが続くかたまり」ごとの span。値は記号つきの文字（app/rich.js）で持つ。
+const D = { ed: null, sel: null };
+const ED_SIZE = { s: '.8em', l: '1.22em', xl: '1.5em' };
+const colorHex = (v) => (TONE_COLORS.includes(v) ? S.tone.colors[v] : v);
+function renderEditor(ed, runs) {
+  ed.textContent = '';
+  let last = '';
+  for (const r of runs) {
+    last = r.text;
+    if (!r.em && !r.b && !r.ul && !r.color && !r.size) { ed.append(r.text); continue; }
+    const sp = document.createElement('span');
+    sp.className = 'r';
+    if (r.em) sp.dataset.em = '1';
+    if (r.b) sp.dataset.b = '1';
+    if (r.ul) sp.dataset.ul = '1';
+    if (r.color) {
+      sp.dataset.c = r.color;
+      const hex = colorHex(r.color) || '#000000';
+      sp.style.color = hex;
+      if (isLight(hex)) sp.classList.add('lt'); // 白っぽい色は、入力欄の中では濃い下地に乗せて見えるようにする
+    }
+    if (r.size) { sp.dataset.s = r.size; sp.style.fontSize = ED_SIZE[r.size]; }
+    sp.textContent = r.text;
+    ed.append(sp);
+  }
+  // 最後が改行のとき、次の行が見えるように1つ足す（値には入らない）
+  if (last.endsWith('\n')) ed.append(h('br', { 'data-pad': '' }));
+}
+function editorRuns(ed) {
+  const runs = [];
+  const walk = (node, at) => {
+    const kids = [...node.childNodes];
+    kids.forEach((n, i) => {
+      if (n.nodeType === 3) { if (n.nodeValue) runs.push({ ...at, text: n.nodeValue }); return; }
+      if (n.nodeType !== 1) return;
+      if (n.tagName === 'BR') { if (!(node === ed && i === kids.length - 1) && !n.hasAttribute('data-pad')) runs.push({ text: '\n' }); return; }
+      if (/^(DIV|P)$/.test(n.tagName) && runs.length) runs.push({ text: '\n' });
+      let next = at;
+      if (n.classList.contains('r')) {
+        const d = n.dataset;
+        next = {};
+        if (d.em) next.em = true;
+        if (d.b) next.b = true;
+        if (d.ul) next.ul = true;
+        if (d.c) next.color = d.c;
+        if (d.s) next.size = d.s;
+      }
+      walk(n, next);
+    });
+  };
+  walk(ed, {});
+  return runs;
+}
+const editorValue = (ed) => fromRuns(editorRuns(ed));
+// 選んでいる範囲（入力欄の先頭から何文字目〜何文字目）
+function selOffsets(ed) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return null;
+  const r = sel.getRangeAt(0);
+  if (!ed.contains(r.startContainer) || !ed.contains(r.endContainer)) return null;
+  const at = (node, off) => { const pre = document.createRange(); pre.selectNodeContents(ed); pre.setEnd(node, off); return pre.toString().length; };
+  return [at(r.startContainer, r.startOffset), at(r.endContainer, r.endOffset)];
+}
+function setSel(ed, s, e) {
+  const tw = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let seen = 0, okS = false, okE = false;
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    const len = n.nodeValue.length;
+    if (!okS && s <= seen + len) { range.setStart(n, s - seen); okS = true; }
+    if (!okE && e <= seen + len) { range.setEnd(n, e - seen); okE = true; break; }
+    seen += len;
+  }
+  if (!okS) { range.selectNodeContents(ed); range.collapse(false); } else if (!okE) range.setEnd(ed, ed.childNodes.length);
+  const sel = window.getSelection();
+  sel.removeAllRanges(); sel.addRange(range);
+}
+const toCells = (runs) => { const c = []; for (const r of runs) for (let i = 0; i < r.text.length; i++) c.push({ ...r, text: r.text[i] }); return c; };
+function toRunsFromCells(cells) {
+  const out = [];
+  const same = (a, b) => ['em', 'b', 'ul', 'color', 'size'].every((k) => a[k] === b[k]);
+  for (const c of cells) {
+    const p = out[out.length - 1];
+    if (p && same(p, c)) p.text += c.text; else out.push({ ...c });
+  }
+  return out;
+}
+// 選んでいる所に文字を入れる（改行・貼りつけ）。入れた文字は、すぐ前の文字と同じ飾りになる
+function insertText(ed, text) {
+  const cells = toCells(editorRuns(ed));
+  const [a, b] = selOffsets(ed) || [cells.length, cells.length];
+  const at = cells[a - 1] && cells[a - 1].text !== '\n' ? cells[a - 1] : {};
+  const add = [...text].flatMap((ch) => toCells([{ ...at, text: ch }]));
+  cells.splice(Math.min(a, b), Math.abs(b - a), ...add);
+  renderEditor(ed, toRunsFromCells(cells));
+  const pos = Math.min(a, b) + add.length;
+  setSel(ed, pos, pos);
+}
+// 上のボタン：kind＝'em'・'b'・'ul'（付ける／外す）、'color'・'size'（val に変える。val が空なら外す）、'clear'（全部外す）
+function decoApply(kind, val) {
+  const ed = D.ed;
+  if (!ed || !ed.isConnected) return decoSay('先に、飾りたい入力欄の文字を選んでください');
+  const sel = selOffsets(ed) || D.sel;
+  if (!sel || sel[0] === sel[1]) return decoSay('先に、飾りたい文字をなぞって選んでください');
+  const [a, b] = [Math.min(...sel), Math.max(...sel)];
+  const cells = toCells(editorRuns(ed));
+  const hit = cells.slice(a, b).filter((c) => c.text !== '\n');
+  const allOn = hit.length > 0 && hit.every((c) => c[kind]);
+  for (const c of hit) {
+    if (kind === 'clear') { for (const k of ['em', 'b', 'ul', 'color', 'size']) delete c[k]; }
+    else if (kind === 'color' || kind === 'size') { if (val) c[kind] = val; else delete c[kind]; }
+    else if (allOn) delete c[kind]; else c[kind] = true;
+  }
+  renderEditor(ed, toRunsFromCells(cells));
+  ed.focus();
+  setSel(ed, a, b);
+  D.sel = [a, b];
+  setVal(ed._path, editorValue(ed));
+  decoSay('');
+  draw();
+}
+function decoSay(msg) { $('#decoMsg').textContent = msg || ''; }
+// どの欄にいるかで、押せるボタンを変える（型の template.json の "deco"）
+function decoFocus(ed) {
+  D.ed = ed; D.sel = null;
+  const allow = ed ? ed._field.deco : [];
+  for (const b of document.querySelectorAll('#decoBar [data-k]')) b.disabled = !ed || (b.dataset.k !== 'clear' && !allow.includes(b.dataset.k));
+  $('#decoBar').classList.toggle('on', !!ed);
+  $('#decoNow').textContent = ed ? `「${ed._field.label.replace(/（.*/, '')}」の文字を選んで押す` : '飾れる欄（うすい色の枠）の文字を選ぶと、押せるようになります';
+  decoSay('');
+}
+document.addEventListener('selectionchange', () => { if (D.ed && D.ed.isConnected) { const s = selOffsets(D.ed); if (s) D.sel = s; } });
+// 文字の色のボタン：案件のトンマナの色が並ぶ
+function buildSwatches() {
+  const box = $('#decoColors');
+  if (!box) return;
+  const seen = new Set();
+  const list = [];
+  for (const [k, lab] of COLOR_KEYS) { const hex = S.tone.colors[k]; if (!seen.has(hex)) { seen.add(hex); list.push([k, lab, hex]); } }
+  if (!seen.has('#ffffff')) list.push(['#ffffff', '白', '#ffffff']);
+  box.replaceChildren(...list.map(([k, lab, hex]) => h('button', { type: 'button', class: 'sw', title: lab, dataset: { k: 'color', v: k }, style: `background:${hex}` })));
+  $('#form').style.setProperty('--ed-em', isLight(S.tone.colors.em) ? S.tone.colors.band : S.tone.colors.em);
+  decoFocus(D.ed && D.ed.isConnected ? D.ed : null);
+}
+{
+  const bar = $('#decoBar');
+  // ボタンを押しても、入力欄で選んでいる範囲が外れないようにする
+  bar.addEventListener('mousedown', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-k]');
+    if (!b || b.disabled) return;
+    decoApply(b.dataset.k, b.dataset.v || '');
+  });
+  $('#decoOther').addEventListener('input', (e) => decoApply('color', e.target.value));
 }
 
 function picker(f, path) {
@@ -219,16 +427,25 @@ function picker(f, path) {
 }
 
 function repeatField(f) {
-  const wrap = h('div', { class: 'fld' }, h('div', { class: 'lb' }, `${f.label}（${f.min}〜${f.max}個）`));
+  // counts＝並べられる個数が決まっている（例：リッチメニューは 2・3・4・6個）
+  const okN = (n) => n >= f.min && n <= f.max && (!f.counts || f.counts.includes(n));
+  const nextN = (n) => { for (let k = n + 1; k <= f.max; k++) if (okN(k)) return k; return 0; };
+  const wrap = h('div', { class: 'fld' }, h('div', { class: 'lb' }, f.counts ? `${f.label}（${f.counts.join('・')}個）` : `${f.label}（${f.min}〜${f.max}個）`));
   const items = getVal(f.id);
+  const setN = (n) => { while (items.length > n) items.pop(); while (items.length < n) items.push(newItem(f)); buildForm(); draw(); };
+  if (f.counts) {
+    wrap.append(h('div', { class: 'counts' }, h('span', {}, '個数'), ...f.counts.map((n) => h('button', { type: 'button', class: n === items.length ? 'on' : '', dataset: { n }, onclick: () => setN(n) }, `${n}個`))));
+  }
   items.forEach((_, i) => {
-    const del = h('button', { type: 'button', disabled: items.length <= f.min, onclick: () => { items.splice(i, 1); buildForm(); draw(); } }, '削除');
+    const del = h('button', { type: 'button', disabled: !okN(items.length - 1), onclick: () => { items.splice(i, 1); buildForm(); draw(); } }, '削除');
     const up = h('button', { type: 'button', disabled: i === 0, title: '上へ', onclick: () => { [items[i - 1], items[i]] = [items[i], items[i - 1]]; buildForm(); draw(); } }, '↑');
     const body = h('div', { class: 'rep-item' }, h('div', { class: 'rep-head' }, `${f.itemLabel || f.label} ${i + 1}`, h('span', {}, up, del)));
     body.append(...fieldRows(f.fields, `${f.id}.${i}.`));
     wrap.append(body);
   });
-  wrap.append(h('button', { type: 'button', class: 'rep-add', disabled: items.length >= f.max, onclick: () => { items.push(newItem(f)); buildForm(); draw(); } }, `＋ ${f.itemLabel || f.label}を足す`));
+  const nx = nextN(items.length);
+  wrap.append(h('button', { type: 'button', class: 'rep-add', disabled: !nx, onclick: () => setN(nx) },
+    nx - items.length > 1 ? `＋ ${f.itemLabel || f.label}を${nx - items.length}個足す（${nx}個に）` : `＋ ${f.itemLabel || f.label}を足す`));
   return wrap;
 }
 
@@ -284,6 +501,7 @@ function buildForm() {
   const form = $('#form');
   const keep = $('#panel').scrollTop;
   form.textContent = '';
+  decoFocus(null);
   const imgs = S.tpl.def.fields.filter((f) => f.type === 'image');
   const texts = S.tpl.def.fields.filter((f) => f.type !== 'image');
   if (imgs.length) form.append(h('div', { class: 'group' }, h('h3', {}, '素材'), fieldRows(imgs, '')));
@@ -301,24 +519,31 @@ function buildColors() {
     const code = h('code', {}, S.colors[k]);
     const inp = h('input', { type: 'color' });
     inp.value = S.colors[k];
-    inp.addEventListener('input', () => { S.colors[k] = inp.value; code.textContent = inp.value; showColors(); draw(); });
+    inp.addEventListener('input', () => { S.colorOver[k] = inp.value; setTone(); code.textContent = inp.value; showColors(); draw(); });
     box.append(h('label', {}, inp, h('span', {}, lab, h('br'), code)));
   }
   showColors();
 }
+// 案件の設定ファイル（project.json）に貼る形。色を変えていれば、変えた色が入る
+function projectJson() {
+  const base = S.project.tone && typeof S.project.tone === 'object' ? S.project.tone : null;
+  const colors = { ...(base ? base.colors : S.project.colors), ...S.colorOver };
+  return base ? { name: S.project.name, tone: { ...base, colors } } : { name: S.project.name, colors };
+}
 function showColors() {
-  $('#colorDots').replaceChildren(...COLOR_KEYS.map(([k]) => h('i', { style: `background:${S.colors[k]}` })));
-  $('#colorJson').value = JSON.stringify({ name: S.project.name, colors: S.colors }, null, 2);
+  $('#colorDots').replaceChildren(...COLOR_KEYS.slice(0, 4).map(([k]) => h('i', { style: `background:${S.colors[k]}` })));
+  $('#colorJson').value = JSON.stringify(projectJson(), null, 2);
   $('#pjPath').textContent = `assets/${S.project.id}/project.json`;
 }
 async function selectProject(id) {
   S.project = S.manifest.projects.find((p) => p.id === id) || S.manifest.projects[0];
   $('#project').value = S.project.id;
-  S.colors = { ...DEFAULT_COLORS, ...(S.project.colors || {}) };
+  S.colorOver = {};
+  setTone();
   buildColors();
   S.preset = '';
   buildPresets();
-  if (S.tpl) { await applyDefaults(); buildForm(); draw(); }
+  if (S.tpl) { await loadFonts(); await applyDefaults(); buildForm(); draw(); }
 }
 
 // ---------- 文言セット（assets/案件のid/presets/名前.json） ----------
@@ -364,10 +589,7 @@ function presetData() {
     if (f.sizeAdjust && a.scale && a.scale !== 1) adjust[f.id] = { scale: a.scale };
   }
   if (Object.keys(adjust).length) out.adjust = adjust;
-  const base = { ...DEFAULT_COLORS, ...(S.project.colors || {}) };
-  const colors = {};
-  for (const [k] of COLOR_KEYS) if (String(S.colors[k]).toLowerCase() !== String(base[k]).toLowerCase()) colors[k] = S.colors[k];
-  if (Object.keys(colors).length) out.colors = colors;
+  if (Object.keys(S.colorOver).length) out.colors = { ...S.colorOver };
   return { data: out, skipped: notes };
 }
 // 文言セットを入力欄に流し込む。省いた項目は空（見本の文言は入れない）
@@ -392,6 +614,13 @@ async function applyPreset(p, id) {
         if (rows.length > f.max) { notes.push(`${f.label}は${f.max}個まで（${rows.length - f.max}個を外しました）`); rows = rows.slice(0, f.max); }
         o[f.id] = rows.map((it, i) => fill(f.fields, it, `${prefix}${f.id}.${i}.`));
         while (o[f.id].length < f.min) o[f.id].push(fill(f.fields, {}, `${prefix}${f.id}.${o[f.id].length}.`));
+        if (f.counts && !f.counts.includes(o[f.id].length)) {
+          // 並べられない個数（例：リッチメニューの5個）は、次に並べられる個数まで空の行で埋める
+          const n = f.counts.find((c) => c > o[f.id].length) || f.counts[f.counts.length - 1];
+          notes.push(`${f.label}は${f.counts.join('・')}個のどれか（${o[f.id].length}個→${n}個にしました）`);
+          o[f.id].length = Math.min(o[f.id].length, n);
+          while (o[f.id].length < n) o[f.id].push(fill(f.fields, {}, `${prefix}${f.id}.${o[f.id].length}.`));
+        }
       } else o[f.id] = v == null ? '' : String(v);
     }
     return o;
@@ -405,8 +634,9 @@ async function applyPreset(p, id) {
     if (f.sizeAdjust) adjust[f.id] = { scale: Math.min(1.3, Math.max(0.6, Number(a.scale) || 1)) };
   }
   S.store[tpl.id] = { values, adjust, project: S.project.id };
-  S.colors = { ...DEFAULT_COLORS, ...(S.project.colors || {}) };
-  for (const [k] of COLOR_KEYS) if (p.colors && /^#[0-9a-f]{6}$/i.test(p.colors[k] || '')) S.colors[k] = p.colors[k];
+  S.colorOver = {};
+  for (const [k] of COLOR_KEYS) if (p.colors && /^#[0-9a-f]{6}$/i.test(p.colors[k] || '')) S.colorOver[k] = p.colors[k];
+  setTone();
   buildColors();
   if (p.size && !tpl.def.sizes.some((z) => z.id === p.size)) notes.push(`この型に無いサイズ：${p.size}`);
   await selectTemplate(tpl.id, p.size);
@@ -468,11 +698,11 @@ function buildSizes() {
 }
 async function selectTemplate(id, sizeId) {
   const tpl = await loadTemplate(id);
-  S.fontCss = await ensureFonts(tpl.def.fonts).catch((e) => { say('フォントが読めません（ネット接続を確認）', true); return ''; });
+  await loadFonts(tpl);
   S.tpl = tpl;
   if (!S.store[id]) S.store[id] = { values: sampleValues(tpl.def.fields), adjust: {}, project: null };
   S.size = tpl.def.sizes.find((z) => z.id === sizeId) || tpl.def.sizes[0];
-  styleEl.textContent = `${BASE_CSS}\n${tpl.css}`;
+  applyCss();
   await applyDefaults();
   buildTemplateCards(); buildSizes(); buildForm(); layout(); draw();
 }
@@ -492,13 +722,13 @@ function fileName(ext = 'png') {
 async function makePng() {
   await S.fontsReady;
   fit(S.root, S.tpl, state());
-  return exportPng(S.root, S.tpl, S.size, S.fontCss);
+  return exportPng(S.root, S.css, S.size, S.fontCss);
 }
 // JPEG。型に重さの上限（template.json の "maxBytes"）があれば、収まるまで画質を自動で下げる
 async function makeJpeg() {
   await S.fontsReady;
   fit(S.root, S.tpl, state());
-  return exportJpeg(S.root, S.tpl, S.size, S.fontCss, { maxBytes: S.tpl.def.maxBytes || 0 });
+  return exportJpeg(S.root, S.css, S.size, S.fontCss, { maxBytes: S.tpl.def.maxBytes || 0 });
 }
 const kb = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}MB` : `${Math.round(n / 1000)}KB`);
 async function download(format) {
@@ -542,7 +772,7 @@ $('#copyColors').addEventListener('click', async () => {
   $('#copyColors').textContent = 'コピーしました';
   setTimeout(() => { $('#copyColors').textContent = 'コピー'; }, 1500);
 });
-$('#resetColors').addEventListener('click', () => { S.colors = { ...DEFAULT_COLORS, ...(S.project.colors || {}) }; buildColors(); draw(); });
+$('#resetColors').addEventListener('click', () => { S.colorOver = {}; setTone(); buildColors(); draw(); });
 $('#project').addEventListener('change', async (e) => {
   await selectProject(e.target.value);
   try { localStorage.setItem('rim.project', S.project.id); } catch (err) { /* 保存できなくても困らない */ }
@@ -575,7 +805,11 @@ async function init() {
 window.RIM = {
   S, draw, buildForm, selectProject, selectTemplate, makePng, makeJpeg, tapAreas, isEmpty, loadPreset, applyPreset, presetData,
   values: () => cur().values, adjust: () => cur().adjust,
-  setColors: (c) => { Object.assign(S.colors, c); buildColors(); draw(); },
+  setColors: (c) => { Object.assign(S.colorOver, c); setTone(); buildColors(); draw(); },
+  // 文字の飾りの確認用：入力欄の a〜b 文字目を選ぶ／今の欄の値（記号つき）／飾りを抜いた文字
+  select: (path, a, b) => { const ed = document.querySelector(`#form .fld[data-path="${path}"] .ed`); ed.focus(); setSel(ed, a, b); D.sel = [a, b]; return ed.textContent.length; },
+  deco: decoApply, plain,
+  small: () => [...document.querySelectorAll('#form .fld.small')].map((e) => e.dataset.path),
   pick: async (path, file) => { const a = assetsFor('any').find((x) => x.name === file); await chooseImage(path, a); buildForm(); draw(); },
   warns: () => [...document.querySelectorAll('#form .fld.over')].map((e) => e.dataset.path),
 };

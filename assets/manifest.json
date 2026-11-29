@@ -4,10 +4,67 @@
       "id": "ajisera",
       "name": "アジセラ",
       "colors": {
-        "main": "#1b2a5c",
-        "accent": "#c9a24a",
-        "text": "#1b2340",
-        "em": "#b07a1e"
+        "main": "#f37226",
+        "accent": "#cd9a40",
+        "text": "#333333",
+        "em": "#e04a0b"
+      },
+      "tone": {
+        "colors": {
+          "main": "#f37226",
+          "band": "#b83700",
+          "deep": "#1c3355",
+          "text": "#333333",
+          "em": "#e04a0b",
+          "accent": "#cd9a40",
+          "badge": "#ce0505",
+          "gold": [
+            "#fff3b8",
+            "#f8d874",
+            "#fffbe0",
+            "#e5b048",
+            "#c18a28",
+            "#f3cf70"
+          ],
+          "edge": "#5a2200"
+        },
+        "font": {
+          "base": "Noto Sans JP",
+          "display": "Noto Sans JP",
+          "hero": "Noto Sans JP"
+        },
+        "headline": {
+          "ground": "gold3d",
+          "hero": "gold3d"
+        },
+        "text": "outline",
+        "em": "gold",
+        "underline": "marker",
+        "band": {
+          "top": "solid",
+          "cap": "band",
+          "foot": "solid"
+        },
+        "card": {
+          "style": "soft",
+          "number": "plain",
+          "chip": "solid",
+          "radius": 22
+        },
+        "button": "rim",
+        "badge": "seal",
+        "bg": {
+          "style": "split",
+          "ground": [
+            "confetti",
+            "glints"
+          ],
+          "hero": [
+            "confetti",
+            "glints"
+          ],
+          "density": 0.8
+        }
       },
       "assets": [],
       "presets": [
@@ -41,6 +98,52 @@
         "accent": "#d6a858",
         "text": "#3a1420",
         "em": "#d51f58"
+      },
+      "tone": {
+        "colors": {
+          "main": "#e0366b",
+          "accent": "#d6a858",
+          "text": "#3a1420",
+          "em": "#d51f58"
+        },
+        "font": {
+          "base": "Noto Sans JP",
+          "display": "Noto Serif JP",
+          "hero": "Noto Sans JP"
+        },
+        "headline": {
+          "ground": "glow",
+          "hero": "outline"
+        },
+        "text": "glow",
+        "em": "grad",
+        "underline": "brush",
+        "band": {
+          "top": "line",
+          "cap": "pill",
+          "foot": "edge"
+        },
+        "card": {
+          "style": "frame",
+          "number": "ring",
+          "chip": "rotate",
+          "radius": 20
+        },
+        "button": "gloss",
+        "badge": "accent",
+        "bg": {
+          "style": "tint",
+          "ground": [
+            "arcs",
+            "sparks"
+          ],
+          "hero": [
+            "rays",
+            "arcs",
+            "sparks"
+          ],
+          "density": 1
+        }
       },
       "assets": [
         {

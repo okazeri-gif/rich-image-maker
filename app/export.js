@@ -116,12 +116,13 @@ async function inlineImages(clone) {
   }));
 }
 
-export async function buildSvg(root, tpl, size, fontCss) {
+// css＝トンマナのCSS＋型のCSS（画面のプレビューと同じもの）
+export async function buildSvg(root, css, size, fontCss) {
   const clone = root.cloneNode(true);
   const [embedded] = await Promise.all([buildFontCss(root, fontCss), inlineImages(clone)]);
   const wrap = document.createElement('div');
   const style = document.createElement('style');
-  style.textContent = `${embedded}\n${BASE_CSS}\n${tpl.css}`;
+  style.textContent = `${embedded}\n${BASE_CSS}\n${css}`;
   wrap.append(style, clone);
   const xhtml = new XMLSerializer().serializeToString(wrap);
   const { w, h } = size;
@@ -131,8 +132,8 @@ export async function buildSvg(root, tpl, size, fontCss) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 実寸のキャンバスに描く（PNG・JPEGのもと）
-export async function exportCanvas(root, tpl, size, fontCss) {
-  const svg = await buildSvg(root, tpl, size, fontCss);
+export async function exportCanvas(root, css, size, fontCss) {
+  const svg = await buildSvg(root, css, size, fontCss);
   // blob: のURLだとChromeでキャンバスが「汚染」あつかいになり書き出せないので、data: のURLで渡す
   const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   {
@@ -166,16 +167,16 @@ export async function exportCanvas(root, tpl, size, fontCss) {
 
 const toBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('画像にできませんでした'))), type, q));
 
-export async function exportPng(root, tpl, size, fontCss) {
-  return toBlob(await exportCanvas(root, tpl, size, fontCss), 'image/png');
+export async function exportPng(root, css, size, fontCss) {
+  return toBlob(await exportCanvas(root, css, size, fontCss), 'image/png');
 }
 
 // JPEGにする。ふだんは画質90（見た目はPNGと見分けがつかず、重さは数分の1）。
 // maxBytes（型の template.json の "maxBytes"）があれば、その重さに収まるまで画質を下げる。
 // 戻り値：{ blob, quality（1〜100）, fits（上限に収まったか。上限が無ければ true） }
 export const JPEG_QUALITY = 0.9;
-export async function exportJpeg(root, tpl, size, fontCss, { maxBytes = 0 } = {}) {
-  const src = await exportCanvas(root, tpl, size, fontCss);
+export async function exportJpeg(root, css, size, fontCss, { maxBytes = 0 } = {}) {
+  const src = await exportCanvas(root, css, size, fontCss);
   // JPEGは透明を持てないので、白の上に描き直す
   const cv = document.createElement('canvas');
   cv.width = size.w; cv.height = size.h;

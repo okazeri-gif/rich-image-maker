@@ -1,5 +1,11 @@
 // 型（テンプレート）を読み込み、入力された値を差し込んで描く本体。
 // 型を足しても、このファイルは書き換えない（docs/型の作り方.md を参照）。
+// 見た目（色・飾り）は案件のトンマナが決める（app/tone.js）。文字の飾りの記法は app/rich.js。
+
+import { toHtml } from './rich.js';
+import { DEFAULT_COLORS, resolveTone, toneRoot, fxHtml } from './tone.js';
+
+export { DEFAULT_COLORS };
 
 export const BASE_CSS = `
 .ri-root{all:initial;display:block;position:relative;overflow:hidden;box-sizing:border-box;
@@ -9,8 +15,6 @@ export const BASE_CSS = `
 .ri-root *,.ri-root *::before,.ri-root *::after{box-sizing:border-box;margin:0;padding:0}
 .ri-root img{display:block}
 `;
-
-export const DEFAULT_COLORS = { main: '#2b4c9b', accent: '#d1a54f', text: '#1d2333', em: '#2b4c9b' };
 
 const tplCache = new Map();
 const fontCache = new Map();
@@ -66,31 +70,15 @@ export async function waitFonts(root, fonts) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// 「**語**」＝強調、「__語__」＝下線のまとまり、改行＝改行
-export function richHtml(text) {
-  let h = esc(String(text).replace(/＊＊/g, '**').replace(/＿＿/g, '__'));
-  h = h.replace(/__(.+?)__/g, '<span class="mk">$1</span>');
-  h = h.replace(/\*\*(.+?)\*\*/g, '<span class="em"><span class="em-t">$1</span></span>');
-  return h.replace(/\r?\n/g, '<br>');
-}
+// 文字の飾り（**強調**・__下線__・{太:}・{大:}・{main:} など）をHTMLにする。記法は app/rich.js
+export const richHtml = toHtml;
 
 export const isEmpty = (v) => v == null
   || (typeof v === 'string' && v.trim() === '')
   || (Array.isArray(v) && v.length === 0)
   || (typeof v === 'object' && !Array.isArray(v) && !v.url);
 
-function luminance(hex) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-  if (!m) return 0;
-  const n = parseInt(m[1], 16);
-  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-  return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
-}
-// 「明るい色」＝白い文字を上に置くと読みにくい色（白とのコントラスト比が3未満）。
-// 水色・黄色・金などはここに入り、上の文字は濃い色になる。
-const isLight = (hex) => 1.05 / (luminance(hex) + 0.05) < 3;
-
-function substitute(node, scope, prefix) {
+function substitute(node, scope, prefix, def) {
   const src = node.nodeValue;
   if (!src.includes('{{')) return;
   const parts = src.split(/\{\{\s*([^{}\s]+)\s*\}\}/);
@@ -100,12 +88,16 @@ function substitute(node, scope, prefix) {
   parts.forEach((p, i) => {
     if (i % 2 === 0) { html += esc(p); return; }
     const v = scope[p];
-    if (typeof v === 'string' || typeof v === 'number') { html += richHtml(v); used.push(p); }
+    if (typeof v === 'string' || typeof v === 'number') {
+      const fd = p in scope.__own ? fieldDef(def, prefix + p) : fieldDef(def, p);
+      html += toHtml(v, { emUl: !!(fd && fd.emUnderline) });
+      used.push(p);
+    }
   });
   tpl.innerHTML = html;
   const parent = node.parentNode;
   parent.replaceChild(tpl.content, node);
-  const real = used.filter((u) => u !== '#' && u !== '##').map((u) => (u in scope.__own ? prefix : '') + u);
+  const real = used.filter((u) => u[0] !== '#').map((u) => (u in scope.__own ? prefix : '') + u);
   if (real.length && parent.nodeType === 1) {
     parent.setAttribute('data-f', [parent.getAttribute('data-f'), ...real].filter(Boolean).join(' '));
   }
@@ -116,6 +108,13 @@ function processEl(el, scope) {
   if (cond != null) {
     const ok = cond.split(/\s+/).filter(Boolean).every((c) => (c[0] === '!' ? isEmpty(scope[c.slice(1)]) : !isEmpty(scope[c])));
     if (!ok) { el.remove(); return false; }
+  }
+  // data-class="クラス名: 条件 条件"：条件が全部そろったときだけ、そのクラスを付ける（条件の書き方は data-if と同じ）
+  const cls = el.getAttribute('data-class');
+  if (cls != null) {
+    const [name, cond = ''] = cls.split(':');
+    if (cond.split(/\s+/).filter(Boolean).every((c) => (c[0] === '!' ? isEmpty(scope[c.slice(1)]) : !isEmpty(scope[c])))) el.classList.add(name.trim());
+    el.removeAttribute('data-class');
   }
   const img = el.getAttribute('data-img');
   if (img != null) {
@@ -134,7 +133,7 @@ function flagClasses(el, fields, scope) {
 
 function walk(node, scope, prefix, def) {
   for (const child of [...node.childNodes]) {
-    if (child.nodeType === 3) { substitute(child, scope, prefix); continue; }
+    if (child.nodeType === 3) { substitute(child, scope, prefix, def); continue; }
     if (child.nodeType !== 1) continue;
     const rep = child.getAttribute('data-repeat');
     if (rep != null) {
@@ -146,7 +145,7 @@ function walk(node, scope, prefix, def) {
         c.setAttribute('data-i', i);
         c.style.setProperty('--i', i);
         node.insertBefore(c, child);
-        const own = { ...item, '#': String(i + 1), '##': String(i + 1).padStart(2, '0') };
+        const own = { ...item, '#': String(i + 1), '##': String(i + 1).padStart(2, '0'), '#first': i === 0 ? '1' : '' };
         const sub = Object.assign(Object.create(scope), own, { __own: own });
         if (fdef) flagClasses(c, fdef.fields || [], sub);
         if (processEl(c, sub)) walk(c, sub, `${rep}.${i}.`, def);
@@ -159,23 +158,18 @@ function walk(node, scope, prefix, def) {
   }
 }
 
-// st = { size:{w,h,id}, colors:{main,accent,text,em}, values:{}, adjust:{} }
+// st = { size:{w,h,id}, tone（resolveTone の戻り値。無ければ colors:{main,accent,text,em} から作る）, values:{}, adjust:{} }
 export function render(tpl, st) {
   const { def } = tpl;
   const root = document.createElement('div');
   root.className = `ri-root tpl-${tpl.id}`;
   root.setAttribute('data-size', st.size.id);
-  const c = { ...DEFAULT_COLORS, ...(st.colors || {}) };
-  const dark = isLight(c.text) ? '#1d2333' : c.text;
-  const vars = {
-    '--W': `${st.size.w}px`, '--H': `${st.size.h}px`,
-    '--c-main': c.main, '--c-accent': c.accent, '--c-text': c.text, '--c-em': c.em,
-    '--c-on-main': isLight(c.main) ? dark : '#fff',
-    '--c-on-accent': isLight(c.accent) ? dark : '#fff',
-    '--c-on-em': isLight(c.em) ? dark : '#fff',
-  };
+  const tone = st.tone || resolveTone({ colors: st.colors });
+  const tr = toneRoot(tone);
+  const vars = { '--W': `${st.size.w}px`, '--H': `${st.size.h}px`, ...tr.vars };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
-  for (const k of ['main', 'accent', 'em', 'text']) root.classList.add(`${k}-${isLight(c[k]) ? 'light' : 'dark'}`);
+  root.classList.add(...tr.classes);
+  for (const [k, v] of Object.entries(tr.attrs)) root.setAttribute(k, v);
 
   const values = st.values || {};
   for (const f of def.fields || []) {
@@ -197,6 +191,13 @@ export function render(tpl, st) {
   const scope = Object.assign(Object.create(null), values, { __own: values });
   walk(root, scope, '', def);
   for (const el of root.querySelectorAll('[data-num]')) wrapNumbers(el);
+  // 背景の飾り：<div class="t-fx" data-fx="ground か hero" data-box="幅 高さ"> の中を、案件のトンマナで描く
+  for (const el of root.querySelectorAll('[data-fx]')) {
+    const [w, h] = (el.getAttribute('data-box') || `${st.size.w} ${st.size.h}`).split(/[\sx×]+/).map(Number);
+    const fx = fxHtml(tone, el.getAttribute('data-fx') === 'hero' ? 'hero' : 'ground', w, h, tpl.id);
+    el.innerHTML = fx.html;
+    el.classList.toggle('rays', fx.rays);
+  }
   return root;
 }
 
@@ -358,4 +359,19 @@ export function fit(root, tpl, st) {
     }
   }
   return warns;
+}
+
+// 小さすぎる文字の項目。型の template.json に "minPx": { "at": 390, "px": 9 } があるとき、
+// 画像を幅 at px に縮めた大きさで px を切る文字の項目（"sub" や "buttons.1.title"）の集まりを返す
+export function tooSmall(root, tpl, size) {
+  const out = new Set();
+  const rule = tpl.def.minPx;
+  if (!rule) return out;
+  const k = (rule.at || 390) / size.w;
+  for (const el of root.querySelectorAll('[data-f]')) {
+    let min = parseFloat(getComputedStyle(el).fontSize);
+    for (const n of el.querySelectorAll('span')) if (n.textContent.trim()) min = Math.min(min, parseFloat(getComputedStyle(n).fontSize));
+    if (min * k < rule.px - 0.01) el.getAttribute('data-f').split(' ').filter(Boolean).forEach((p) => out.add(p));
+  }
+  return out;
 }

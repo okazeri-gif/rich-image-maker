@@ -125,7 +125,7 @@ for (const j of todo) {
       await window.RIM.S.fontsReady;
       const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
       const miss = [];
-      for (const [fam, ws] of Object.entries(window.RIM.S.tpl.def.fonts || {})) {
+      for (const [fam, ws] of Object.entries(window.RIM.S.fonts || window.RIM.S.tpl.def.fonts || {})) {
         for (const w of ws) if (!document.fonts.check(`${w} 40px "${fam}"`, root.textContent)) miss.push(`${fam} ${w}`);
       }
       return { miss, css: window.RIM.S.fontCss.length };

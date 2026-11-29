@@ -1,34 +1,24 @@
-<div class="head">
-  <div class="hfx">
-    <svg viewBox="0 0 2500 562">
-      <path class="arc" d="M-40 470 C600 360,1700 560,2540 400"/>
-      <path class="arc thin" d="M-40 510 C640 410,1740 596,2540 452"/>
-      <g class="spark">
-        <path d="M2420 70 l10 30 30 10 -30 10 -10 30 -10 -30 -30 -10 30 -10z"/>
-        <path d="M2446 330 l7 21 21 7 -21 7 -7 21 -7 -21 -21 -7 21 -7z"/>
-        <path d="M56 60 l7 21 21 7 -21 7 -7 21 -7 -21 -21 -7 21 -7z"/>
-      </g>
-    </svg>
-  </div>
+<div class="head t-hero">
+  <div class="t-fx" data-fx="hero" data-box="2500 562"></div>
   <img class="himg" data-img="image">
   <div class="htx">
-    <div class="h1" data-fit data-num>{{headline}}</div>
-    <div class="sub" data-if="sub"><span data-fit>{{sub}}</span></div>
+    <div class="h1 t-h1" data-fit data-num><span class="t-ink">{{headline}}</span></div>
+    <div class="sub" data-if="sub"><span class="t-deep" data-fit>{{sub}}</span></div>
   </div>
 </div>
 
-<div class="grid">
+<div class="grid t-paper">
   <div class="bt" data-repeat="buttons">
-    <div class="card">
+    <div class="card t-card" data-class="hot: ribbon #first">
       <img class="ic" data-img="icon">
       <div class="tx">
         <div class="lbrow">
-          <div class="rb" data-if="ribbon"><span data-fit>{{ribbon}}</span></div>
-          <div class="lb" data-if="label"><span data-fit data-fit-group="lb">{{label}}</span></div>
+          <div class="rb t-badge" data-if="ribbon"><span data-fit>{{ribbon}}</span></div>
+          <div class="lb" data-if="label"><span class="t-mark" data-fit data-fit-group="lb">{{label}}</span></div>
         </div>
         <div class="tt" data-fit data-fit-group="tt" data-fit-in=".card">{{title}}</div>
       </div>
-      <div class="ar"><svg viewBox="0 0 30 30"><path d="M11 6 L20 15 L11 24" fill="none" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="ar t-arrow"><svg viewBox="0 0 30 30"><path d="M11 6 L20 15 L11 24" fill="none" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     </div>
   </div>
 </div>

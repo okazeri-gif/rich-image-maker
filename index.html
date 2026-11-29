@@ -21,10 +21,10 @@
       <h2><b>1</b>案件</h2>
       <select id="project" class="select"></select>
       <details class="colors">
-        <summary>色を変える<span id="colorDots" class="dots"></span></summary>
+        <summary>トンマナの色を試しに変える<span id="colorDots" class="dots"></span></summary>
         <div id="colorInputs" class="color-grid"></div>
         <p class="hint">ここでの変更はこの場かぎり。ずっと使うなら、下を <code id="pjPath"></code> に貼ります。</p>
-        <div class="copyrow"><textarea id="colorJson" readonly rows="6" spellcheck="false"></textarea>
+        <div class="copyrow"><textarea id="colorJson" readonly rows="8" spellcheck="false"></textarea>
           <div class="copybtns"><button type="button" id="copyColors" class="mini">コピー</button><button type="button" id="resetColors" class="mini ghost">元に戻す</button></div></div>
       </details>
     </div>
@@ -38,6 +38,26 @@
       <div class="preset-row">
         <label for="preset">保存した文言</label>
         <select id="preset" class="select"></select>
+      </div>
+      <div id="decoBar" class="deco-bar">
+        <div class="deco-note"><b class="deco-ttl">文字の飾り</b><span id="decoNow"></span><span id="decoMsg" class="deco-msg"></span></div>
+        <div class="deco-row">
+          <button type="button" data-k="em" class="dk em" title="強調（案件のトンマナの強調の見た目）">強調</button>
+          <button type="button" data-k="b" class="dk bold" title="太字">太字</button>
+          <button type="button" data-k="ul" class="dk ul" title="下線">下線</button>
+          <span class="deco-sep"></span>
+          <button type="button" data-k="size" data-v="s" class="dk sz" title="文字を小さく">小</button>
+          <button type="button" data-k="size" data-v="" class="dk sz" title="標準の大きさに戻す">標準</button>
+          <button type="button" data-k="size" data-v="l" class="dk sz" title="文字を大きく">大</button>
+          <button type="button" data-k="size" data-v="xl" class="dk sz" title="文字を特大に">特大</button>
+          <button type="button" data-k="clear" class="dk clear" title="選んだ文字の飾りを全部消す">飾りを消す</button>
+        </div>
+        <div class="deco-row">
+          <span class="deco-lb">色</span>
+          <span id="decoColors" class="deco-colors"></span>
+          <label class="dk other" title="ほかの色を自由に選ぶ">ほかの色<input type="color" id="decoOther" data-k="color" value="#ff0000"></label>
+          <button type="button" data-k="color" data-v="" class="dk" title="色を元に戻す">色を戻す</button>
+        </div>
       </div>
       <div id="form"></div>
       <div class="preset-out">

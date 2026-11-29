@@ -11,16 +11,16 @@
   "fields": [
     { "id": "bg", "label": "背景", "type": "image", "kind": "bg", "required": true, "default": "first" },
     { "id": "person", "label": "人物", "type": "image", "kind": "person", "default": "first", "adjust": true },
-    { "id": "kicker", "label": "小見出し", "type": "text", "fitMin": 0.5, "sample": "理想の収入と自由な時間の両どりを可能に！" },
-    { "id": "headline", "label": "大見出し（2行）", "type": "multiline", "rows": 2, "rich": true, "sizeAdjust": true, "fitMin": 0.45,
+    { "id": "kicker", "label": "小見出し", "type": "text", "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.5, "sample": "理想の収入と自由な時間の両どりを可能に！" },
+    { "id": "headline", "label": "大見出し（2行）", "type": "multiline", "rows": 2, "deco": ["em", "ul", "color", "size"], "emUnderline": true, "sizeAdjust": true, "fitMin": 0.45,
       "sample": "働く時間は**半分**で、\n__**収入**と**時間**を**2倍**__にする" },
-    { "id": "event", "label": "イベント名（3行まで）", "type": "multiline", "rows": 3, "fitMin": 0.45,
+    { "id": "event", "label": "イベント名（3行まで）", "type": "multiline", "rows": 3, "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.45,
       "sample": "看護師免許の使い方\n完全攻略ウェビナー\n開催決定" },
     { "id": "month", "label": "月", "type": "text", "width": "s", "sample": "11" },
     { "id": "day", "label": "日", "type": "text", "width": "s", "sample": "26" },
     { "id": "weekday", "label": "曜日", "type": "text", "width": "s", "sample": "木" },
     { "id": "time", "label": "時刻", "type": "text", "width": "m", "sample": "18時〜" },
-    { "id": "note", "label": "補足", "type": "text", "fitMin": 0.45, "sample": "ZOOMにて開催／参加費無料" },
+    { "id": "note", "label": "補足", "type": "text", "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.45, "sample": "ZOOMにて開催／参加費無料" },
     { "id": "tag", "label": "ボタンの上のタグ", "type": "text", "fitMin": 0.5, "sample": "今すぐタップして" },
     { "id": "button", "label": "ボタンの文字", "type": "text", "fitMin": 0.45, "sample": "今すぐ参加枠を確保する" }
   ]

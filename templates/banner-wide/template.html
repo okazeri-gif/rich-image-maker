@@ -1,23 +1,9 @@
-<div class="bgfx">
-  <svg viewBox="0 0 1040 520">
-    <path class="arc" d="M-20 452 C240 380,700 500,1060 404"/>
-    <path class="arc thin" d="M-20 474 C260 408,720 520,1060 432"/>
-    <path class="arc thin" d="M-20 96 C200 150,420 60,560 -20"/>
-    <g class="spark">
-      <path d="M92 150 l5 15 15 5 -15 5 -5 15 -5 -15 -15 -5 15 -5z"/>
-      <path d="M950 132 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4z"/>
-      <path d="M884 388 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z"/>
-      <path d="M176 372 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z"/>
-      <path d="M520 112 l2.5 7 7 2.5 -7 2.5 -2.5 7 -2.5 -7 -7 -2.5 7 -2.5z"/>
-    </g>
-    <g class="dots">
-      <circle cx="56" cy="300" r="4"/><circle cx="996" cy="268" r="5"/><circle cx="300" cy="118" r="3"/><circle cx="760" cy="420" r="3"/><circle cx="700" cy="108" r="4"/>
-    </g>
-  </svg>
+<div class="stage t-hero">
+  <div class="t-fx" data-fx="hero" data-box="1040 520"></div>
+  <div class="bg" data-img="bg"></div>
+  <div class="band t-band" data-if="band"><i></i><span data-fit>{{band}}</span><i></i></div>
+  <img class="limg" data-img="left">
+  <img class="pimg" data-img="person">
+  <div class="mid"><div class="h1 t-h1" data-fit data-fit-in=".mid" data-num><span class="t-ink">{{headline}}</span></div></div>
+  <div class="foot t-foot" data-if="bottom"><span data-fit data-num>{{bottom}}</span></div>
 </div>
-<div class="bg" data-img="bg"></div>
-<div class="band" data-if="band"><i></i><span data-fit>{{band}}</span><i></i></div>
-<img class="limg" data-img="left">
-<img class="pimg" data-img="person">
-<div class="mid"><div class="h1" data-fit data-fit-in=".mid" data-num>{{headline}}</div></div>
-<div class="foot" data-if="bottom"><span data-fit data-num>{{bottom}}</span></div>

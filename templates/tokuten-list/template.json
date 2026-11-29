@@ -11,13 +11,13 @@
   "fields": [
     { "id": "bg", "label": "背景（無しなら案件の色）", "type": "image", "kind": "bg" },
     { "id": "person", "label": "人物（右下に小さく）", "type": "image", "kind": "person", "adjust": true },
-    { "id": "kicker", "label": "小見出し", "type": "text", "fitMin": 0.5, "sample": "無料ウェビナー参加者だけに" },
-    { "id": "headline", "label": "大見出し（1行）", "type": "text", "rich": true, "sizeAdjust": true, "fitMin": 0.45, "sample": "豪華**5大特典**プレゼント" },
+    { "id": "kicker", "label": "小見出し", "type": "text", "deco": ["color", "size"], "fitMin": 0.5, "sample": "無料ウェビナー参加者だけに" },
+    { "id": "headline", "label": "大見出し（1行）", "type": "text", "deco": ["em", "color", "size"], "sizeAdjust": true, "fitMin": 0.45, "sample": "豪華**5大特典**プレゼント" },
     { "id": "items", "label": "特典", "type": "repeat", "min": 3, "max": 7, "itemLabel": "特典",
       "fields": [
         { "id": "label", "label": "ラベル", "type": "text", "width": "m", "sample": "特典" },
-        { "id": "desc", "label": "小さい説明", "type": "text", "fitMin": 0.5, "sample": "説明を1行で" },
-        { "id": "title", "label": "特典名", "type": "text", "rich": true, "fitMin": 0.45, "sample": "特典の名前" }
+        { "id": "desc", "label": "小さい説明", "type": "text", "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.5, "sample": "説明を1行で" },
+        { "id": "title", "label": "特典名", "type": "text", "deco": ["em", "color", "size"], "fitMin": 0.45, "sample": "特典の名前" }
       ],
       "sample": [
         { "label": "保存版", "desc": "あなたに合う働き方がわかる", "title": "働き方タイプ診断シート" },

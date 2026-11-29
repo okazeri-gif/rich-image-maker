@@ -179,8 +179,13 @@ def build():
                     meta = json.loads(pj.read_text(encoding="utf-8"))
                 except Exception as e:
                     print(f"注意: {pj} が読めません（既定の色で続けます）: {e}", file=sys.stderr)
+            # トンマナ（色・文字の飾り・帯・カード・ボタン・札・背景の飾り）。書き方は docs/トンマナの作り方.md
+            # tone が無い案件は、colors の4色だけで既定の見た目になる
+            tone = meta.get("tone") if isinstance(meta.get("tone"), dict) else None
             colors = dict(DEFAULT_COLORS)
             colors.update({k: v for k, v in (meta.get("colors") or {}).items() if k in DEFAULT_COLORS})
+            if tone:
+                colors.update({k: v for k, v in (tone.get("colors") or {}).items() if k in DEFAULT_COLORS})
             files = sorted((f for f in d.iterdir() if f.is_file() and f.suffix.lower() in EXTS and not f.name.startswith(".")),
                            key=lambda p: nfc(p.name))
             assets = []
@@ -201,8 +206,11 @@ def build():
                     tdir.rmdir()
             order = {"bg": 0, "person": 1, "deco": 2}
             assets.sort(key=lambda a: (order[a["kind"]], a["file"]))
-            projects.append({"id": nfc(d.name), "name": meta.get("name") or nfc(d.name), "colors": colors, "assets": assets,
-                             "presets": list_presets(d)})
+            pj_out = {"id": nfc(d.name), "name": meta.get("name") or nfc(d.name), "colors": colors}
+            if tone:
+                pj_out["tone"] = tone
+            pj_out.update({"assets": assets, "presets": list_presets(d)})
+            projects.append(pj_out)
     return {"projects": projects}
 
 

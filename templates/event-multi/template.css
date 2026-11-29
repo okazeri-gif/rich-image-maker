@@ -1,28 +1,10 @@
-/* イベント告知・2会場型（event-multi）1040×1040。上の3分の1が写真の帯、下は上から積む（空の帯は消えて、日程カードがひろがる） */
-.tpl-event-multi{
-  font-family:"Noto Sans JP",sans-serif;
-  --main-d:color-mix(in srgb,var(--c-main),#000 14%);
-  --deep1:color-mix(in srgb,var(--c-main),#000 34%);
-  --deep2:color-mix(in srgb,var(--c-main),#000 66%);
-  --ink:color-mix(in srgb,var(--c-text),#000 10%);
-  --acc-l:color-mix(in srgb,var(--c-accent),#fff 55%);
-  --acc-ll:color-mix(in srgb,var(--c-accent),#fff 80%);
-  --tint:color-mix(in srgb,var(--c-main),#fff 90%);
-  background:linear-gradient(180deg,#fff 0%,var(--tint) 100%);
-  display:flex;flex-direction:column;
-}
-.tpl-event-multi.text-light{--ink:#1d2333}
+/* イベント告知・2会場型（event-multi）1040×1040。上の3分の1が見せ場（写真の帯）、下は上から積む（空の帯は消えて、日程カードがひろがる）。
+   ここは骨組みだけ。色と飾りは案件のトンマナから取る */
+.tpl-event-multi{display:flex;flex-direction:column}
 
-/* ---- 上の3分の1：写真の帯 ---- */
-.tpl-event-multi .hero{position:relative;flex:none;height:347px;overflow:hidden;
-  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c-main),#fff 14%) 0,rgba(255,255,255,0) 62%),linear-gradient(160deg,var(--c-main) 0%,var(--deep1) 100%);
-  border-bottom:6px solid var(--c-accent)}
-.tpl-event-multi .fx{position:absolute;inset:0;
-  background:repeating-conic-gradient(from 0deg at 50% 120%,rgba(255,255,255,.07) 0deg 5deg,rgba(255,255,255,0) 5deg 12deg)}
-.tpl-event-multi .fx svg{position:absolute;inset:0;width:100%;height:100%}
-.tpl-event-multi .fx .arc{fill:none;stroke:var(--acc-l);stroke-width:2.5;opacity:.7}
-.tpl-event-multi .fx .arc.thin{stroke-width:1.2;opacity:.55}
-.tpl-event-multi .fx .spark{fill:#fff;opacity:.95}
+/* ---- 上の3分の1：見せ場 ---- */
+.tpl-event-multi .hero{position:relative;flex:none;height:347px;overflow:hidden;--hero-y:30%;--fx-y:120%;
+  border-bottom:6px solid var(--t-hero-edge)}
 .tpl-event-multi .ph{position:absolute;inset:0;background:center/cover no-repeat}
 .tpl-event-multi.has-bg.has-bg2 .p1{right:auto;width:56%;clip-path:polygon(0 0,100% 0,78.6% 100%,0 100%)}
 .tpl-event-multi.has-bg.has-bg2 .p2{left:44%;width:56%;clip-path:polygon(21.4% 0,100% 0,100% 100%,0 100%)}
@@ -30,19 +12,20 @@
 .tpl-event-multi .cut path{fill:none;stroke:#fff;stroke-width:8}
 /* 写真の上の文字が読めるよう、写真があるときだけ暗い膜をかける */
 .tpl-event-multi .shade{position:absolute;inset:0;display:none;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--deep2) 30%,transparent) 0%,color-mix(in srgb,var(--deep2) 52%,transparent) 55%,color-mix(in srgb,var(--deep2) 72%,transparent) 100%)}
+  background:linear-gradient(180deg,color-mix(in srgb,var(--t-shade) 30%,transparent) 0%,color-mix(in srgb,var(--t-shade) 52%,transparent) 55%,color-mix(in srgb,var(--t-shade) 72%,transparent) 100%)}
 .tpl-event-multi.has-bg .shade,.tpl-event-multi.has-bg2 .shade{display:block}
 
 .tpl-event-multi .htx{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 0 18px}
+/* 小見出し：トンマナが「札」なら見出しの上の札、「帯」なら見せ場のいちばん上の帯 */
 .tpl-event-multi .kicker{flex:none;display:flex;justify-content:center}
-.tpl-event-multi .kicker span{display:block;max-width:900px;white-space:nowrap;height:54px;padding:0 34px;border-radius:27px;
-  background:linear-gradient(180deg,var(--acc-ll),var(--acc-l));color:var(--ink);
-  font-weight:900;font-size:calc(30px*var(--fit,1));line-height:54px;letter-spacing:.08em;
-  box-shadow:0 4px 10px color-mix(in srgb,var(--deep2) 45%,transparent)}
+.tpl-event-multi .kicker>span{display:block;max-width:900px;white-space:nowrap;height:54px;padding:0 34px;
+  font-weight:900;font-size:calc(30px*var(--fit,1));line-height:54px;letter-spacing:.08em}
+.tpl-event-multi[data-cap="band"] .kicker{position:absolute;left:0;top:0;width:1040px;height:70px;align-items:center}
+.tpl-event-multi[data-cap="band"] .kicker>span{height:auto;padding:0;max-width:960px;font-size:calc(36px*var(--fit,1));line-height:1.3}
+.tpl-event-multi[data-cap="band"].has-kicker .htx{padding-top:78px}
 .tpl-event-multi .h1{flex:none;width:960px;text-align:center;white-space:nowrap;
-  font-weight:900;font-size:calc(92px*var(--fit,1));line-height:1.2em;letter-spacing:.02em;color:#fff;
-  text-shadow:-3px -3px 0 var(--deep2),3px -3px 0 var(--deep2),-3px 3px 0 var(--deep2),3px 3px 0 var(--deep2),0 -4px 0 var(--deep2),0 4px 0 var(--deep2),-4px 0 0 var(--deep2),4px 0 0 var(--deep2),0 8px 18px color-mix(in srgb,var(--deep2) 70%,transparent)}
-.tpl-event-multi .h1 .em-t{color:var(--acc-l);font-size:1.1em}
+  font-size:calc(92px*var(--fit,1));line-height:1.2em;letter-spacing:.02em}
+.tpl-event-multi .h1 .em-t{font-size:1.1em}
 .tpl-event-multi .h1 .num{font-size:1.12em}
 
 /* ---- 下：上から積む ---- */
@@ -50,58 +33,46 @@
 
 /* 日程カード（1〜3個。個数で幅が決まり、空いた高さにひろがる。中の文字はカードの高さに合わせる） */
 .tpl-event-multi .dates{flex:1 1 0;min-height:0;display:flex;gap:16px;justify-content:center;align-items:center;container-type:size}
-.tpl-event-multi .dc{flex:1 1 0;min-width:0;height:100%;max-height:330px;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#fff;
-  border:2.5px solid var(--c-accent);box-shadow:0 10px 22px color-mix(in srgb,var(--deep1) 20%,transparent)}
+.tpl-event-multi .dc{flex:1 1 0;min-width:0;height:100%;max-height:330px;display:flex;flex-direction:column;overflow:hidden}
 .tpl-event-multi[data-n-dates="1"] .dc{max-width:640px}
-.tpl-event-multi .nm{flex:none;height:clamp(46px,24cqh,66px);display:flex;align-items:center;justify-content:center;padding:0 14px;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 14%),var(--main-d))}
-.tpl-event-multi .nm span{display:block;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(clamp(27px,14cqh,38px)*var(--fit,1));line-height:1.3;letter-spacing:.1em;color:var(--c-on-main)}
+.tpl-event-multi .nm{flex:none;height:clamp(46px,24cqh,66px);display:flex;align-items:center;justify-content:center;padding:0 14px}
+.tpl-event-multi .nm>span{display:block;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(clamp(27px,14cqh,38px)*var(--fit,1));line-height:1.3;letter-spacing:.1em}
 .tpl-event-multi .in{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 12px 8px;gap:clamp(0px,2cqh,8px)}
 .tpl-event-multi .in>div{align-self:stretch;text-align:center;white-space:nowrap}
-.tpl-event-multi .dt{font-weight:900;font-size:calc(clamp(31px,17cqh,50px)*var(--fit,1));line-height:1.18;color:var(--ink)}
+.tpl-event-multi .dt{font-weight:900;font-size:calc(clamp(31px,17cqh,50px)*var(--fit,1));line-height:1.18;color:var(--t-card-ink)}
 .tpl-event-multi .dt .num{font-size:1.5em;letter-spacing:-.01em;margin:0 .02em}
-.tpl-event-multi .tm{font-weight:900;font-size:calc(clamp(28px,15cqh,44px)*var(--fit,1));line-height:1.2;color:var(--main-d)}
-.tpl-event-multi.main-light .tm{color:var(--ink)}
+.tpl-event-multi .tm{font-weight:900;font-size:calc(clamp(28px,15cqh,44px)*var(--fit,1));line-height:1.2;color:var(--t-card-title)}
+.tpl-event-multi[data-card="soft"] .tm{color:var(--c-main)}
 .tpl-event-multi .tm .num{font-size:1.18em}
-.tpl-event-multi .nt{font-weight:500;font-size:calc(clamp(19px,9.5cqh,26px)*var(--fit,1));line-height:1.4;color:color-mix(in srgb,var(--ink),#fff 22%)}
+.tpl-event-multi .nt{font-weight:500;font-size:calc(clamp(19px,9.5cqh,26px)*var(--fit,1));line-height:1.4;color:var(--c-text-2)}
 
-/* お知らせの帯 */
+/* お知らせの箱（左に札） */
 .tpl-event-multi .notice{flex:none;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;background:#fff;
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--c-main),#fff 62%),0 6px 14px color-mix(in srgb,var(--deep1) 12%,transparent)}
+  box-shadow:0 0 0 2px var(--t-card-line),0 6px 14px rgba(0,0,0,.07)}
 .tpl-event-multi.no-noticeTitle.no-noticeDesc .notice{display:none}
-.tpl-event-multi .nl{flex:none;width:196px;display:flex;align-items:center;justify-content:center;padding:0 14px;
-  background:linear-gradient(160deg,var(--acc-l),var(--c-accent))}
-.tpl-event-multi .nl span{display:block;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(31px*var(--fit,1));line-height:1.3;letter-spacing:.06em;color:var(--c-on-accent)}
+.tpl-event-multi .nl{flex:none;width:196px;display:flex;align-items:center;justify-content:center;padding:0 14px}
+.tpl-event-multi .nl>span{display:block;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(31px*var(--fit,1));line-height:1.3;letter-spacing:.06em}
 .tpl-event-multi .nb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:11px 22px 12px;gap:2px}
-.tpl-event-multi .ntl{white-space:nowrap;font-weight:900;font-size:calc(31px*var(--fit,1));line-height:1.35;color:var(--ink)}
-.tpl-event-multi .ntl .em-t{color:var(--c-em)}
-.tpl-event-multi.em-light .ntl .em-t{color:var(--ink);background:linear-gradient(180deg,transparent 62%,var(--acc-l) 62%)}
-.tpl-event-multi .nds{white-space:nowrap;font-weight:500;font-size:calc(22px*var(--fit,1));line-height:1.42;color:color-mix(in srgb,var(--ink),#fff 14%)}
+.tpl-event-multi .ntl{white-space:nowrap;font-weight:900;font-size:calc(31px*var(--fit,1));line-height:1.35;color:var(--t-card-ink)}
+.tpl-event-multi .nds{white-space:nowrap;font-weight:500;font-size:calc(22px*var(--fit,1));line-height:1.42;color:color-mix(in srgb,var(--c-ink),#fff 14%)}
 
-/* 締切の帯 */
-.tpl-event-multi .dead{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 24px 10px;border-radius:14px;
-  background:linear-gradient(180deg,var(--deep1),var(--deep2));box-shadow:0 6px 14px color-mix(in srgb,var(--deep2) 28%,transparent)}
+/* 締切の箱 */
+.tpl-event-multi .dead{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 24px 10px;border-radius:14px}
 .tpl-event-multi .dl{flex:none;margin-top:-22px;display:flex;justify-content:center}
-.tpl-event-multi .dl span{display:block;max-width:520px;white-space:nowrap;height:38px;padding:0 26px;border-radius:19px;background:linear-gradient(180deg,var(--acc-ll),var(--acc-l));
-  font-weight:900;font-size:calc(23px*var(--fit,1));line-height:38px;letter-spacing:.14em;color:var(--ink);box-shadow:0 0 0 3px var(--deep1)}
+.tpl-event-multi .dl>span{display:block;max-width:520px;white-space:nowrap;height:38px;padding:0 26px;border-radius:19px;
+  font-weight:900;font-size:calc(23px*var(--fit,1));line-height:38px;letter-spacing:.14em;outline:3px solid var(--c-deep-1)}
 .tpl-event-multi.has-deadlineLabel .dead{margin-top:10px}
 .tpl-event-multi .dr{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:16px}
-.tpl-event-multi .dv{flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(42px*var(--fit,1));line-height:1.3;letter-spacing:.02em;color:#fff}
-.tpl-event-multi .dv .num{font-size:1.42em;color:var(--acc-l);margin:0 .03em}
+.tpl-event-multi .dv{flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;font-weight:900;font-size:calc(42px*var(--fit,1));line-height:1.3;letter-spacing:.02em}
+.tpl-event-multi .dv .num{font-size:1.42em;margin:0 .03em}
 .tpl-event-multi .dtag{flex:none;align-self:center}
-.tpl-event-multi .dtag span{display:block;max-width:200px;white-space:nowrap;padding:0 14px;height:36px;border-radius:8px;border:2px solid rgba(255,255,255,.8);
-  font-weight:700;font-size:calc(20px*var(--fit,1));line-height:32px;letter-spacing:.06em;color:#fff}
+.tpl-event-multi .dtag>span{display:block;max-width:200px;white-space:nowrap;padding:0 14px;height:36px;border-radius:8px;border:2px solid color-mix(in srgb,currentColor 80%,transparent);
+  font-weight:700;font-size:calc(20px*var(--fit,1));line-height:32px;letter-spacing:.06em}
 
 /* ボタン・署名 */
-.tpl-event-multi .btn{flex:none;position:relative;align-self:center;width:900px;height:98px;border-radius:49px;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c-main),#fff 40%) 0%,color-mix(in srgb,var(--c-main),#fff 10%) 40%,color-mix(in srgb,var(--c-main),#000 10%) 100%);
-  box-shadow:0 10px 20px color-mix(in srgb,var(--main-d) 40%,transparent),0 0 0 3px rgba(255,255,255,.9);
+.tpl-event-multi .btn{flex:none;position:relative;align-self:center;width:900px;height:98px;border-radius:49px;--u:.85px;
   display:flex;align-items:center;justify-content:center;gap:20px}
-.tpl-event-multi .btn::before{content:"";position:absolute;inset:7px;border-radius:44px;border:2px solid rgba(255,255,255,.7)}
-.tpl-event-multi .btn .label{position:relative;max-width:700px;white-space:nowrap;font-weight:900;font-size:calc(44px*var(--fit,1));line-height:1.4;letter-spacing:.06em;color:var(--c-on-main);
-  text-shadow:0 2px 3px color-mix(in srgb,var(--main-d) 60%,transparent)}
-.tpl-event-multi.main-light .btn .label{text-shadow:none}
-.tpl-event-multi .btn .arrow{position:relative;flex:none;width:52px;height:52px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
-.tpl-event-multi .btn .arrow svg{width:25px;height:25px;stroke:var(--main-d)}
-.tpl-event-multi.main-light .btn .arrow svg{stroke:var(--c-on-main)}
-.tpl-event-multi .sign{flex:none;align-self:center;width:920px;text-align:center;white-space:nowrap;font-weight:500;font-size:calc(21px*var(--fit,1));line-height:1.3;letter-spacing:.06em;color:color-mix(in srgb,var(--ink),#fff 26%)}
+.tpl-event-multi .btn .label{position:relative;max-width:700px;white-space:nowrap;font-size:calc(44px*var(--fit,1));line-height:1.4;letter-spacing:.06em}
+.tpl-event-multi .btn .arrow{position:relative;flex:none;width:52px;height:52px;display:flex;align-items:center;justify-content:center}
+.tpl-event-multi .btn .arrow svg{width:25px;height:25px;stroke:currentColor}
+.tpl-event-multi .sign{flex:none;align-self:center;width:920px;text-align:center;white-space:nowrap;font-weight:500;font-size:calc(21px*var(--fit,1));line-height:1.3;letter-spacing:.06em;color:var(--c-text-2)}

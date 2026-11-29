@@ -2,6 +2,7 @@
 // 使い方（リポジトリの直下で）：
 //   python3 -m http.server 8765 &        ← 先にローカルで配る
 //   PW_DIR=/path/to/node_modules/の親 node scripts/check.mjs [sample|thumb|long|colors|empty|new|green|proto|all]
+//   tone ＝ トンマナの見本を docs/check/ に置く（アジセラで型1〜6・横に並べた1枚・BIBIで型1・5・6・文字の飾りの見本・飾りパネルの画面）
 //   new ＝ 型4〜6の見本を docs/check/ に置く（アジセラ・BIBIの色で各1枚＋リッチメニューをスマホ幅に縮めたもの）
 //   直す前と後を並べる： BASE_OLD=http://localhost:8766/ PW_DIR=… node scripts/check.mjs finish
 //     （BASE_OLD は、直す前のコミットを別のフォルダに出して配ったもの。docs/check/ に3枚できる）
@@ -36,7 +37,7 @@ const PALETTES = {
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1700, height: 1500 }, deviceScaleFactor: 1 });
 
-async function open(t, p = 'bibi') {
+async function open(t, p = process.env.PROJECT || 'bibi') { // PROJECT=ajisera で、ほかの案件のトンマナでも確かめられる
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') console.log('  [console]', m.text()); });
   page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
@@ -65,10 +66,10 @@ async function save(page, name, { width } = {}) {
 // いくつかの画像を横に並べた1枚を作る
 async function sheet(name, files, { height = 900, bg = '#888' } = {}) {
   const page = await ctx.newPage();
-  const imgs = files.map((f) => `<img src="data:image/png;base64,${fs.readFileSync(path.join(OUT, f)).toString('base64')}" style="height:${height}px;display:block">`).join('');
+  const imgs = files.map((f) => `<img src="data:image/${/\.jpe?g$/.test(f) ? 'jpeg' : 'png'};base64,${fs.readFileSync(path.isAbsolute(f) ? f : path.join(OUT, f)).toString('base64')}" style="height:${height}px;display:block">`).join('');
   await page.setContent(`<body style="margin:0;background:${bg}"><div id="s" style="display:inline-flex;gap:12px;padding:12px;background:${bg}">${imgs}</div></body>`);
   await page.waitForFunction(() => [...document.images].every((i) => i.complete));
-  await (await page.$('#s')).screenshot({ path: path.join(OUT, name) });
+  await (await page.$('#s')).screenshot({ path: path.isAbsolute(name) ? name : path.join(OUT, name) });
   await page.close();
   console.log('sheet', name);
 }
@@ -132,7 +133,6 @@ if (want('thumb')) {
     await page.evaluate(() => {
       const v = window.RIM.values();
       for (const k of Object.keys(v)) if (v[k] && v[k].url) v[k] = null;
-      window.RIM.S.colors = { main: '#e0366b', accent: '#d6a858', text: '#3a1420', em: '#d51f58' };
       window.RIM.draw();
     });
     await save(page, path.join(ROOT, 'templates', t, 'thumb.png'), { width: 360 });
@@ -257,6 +257,68 @@ if (want('new')) {
       }
     }
     await page.close();
+  }
+}
+
+// トンマナの見本（docs/check/ に置く）
+if (what === 'tone') {
+  const DOCS = path.join(ROOT, 'docs', 'check');
+  const openQ = async (q) => {
+    const page = await ctx.newPage();
+    page.on('console', (m) => { if (m.type() === 'error') console.log('  [console]', m.text()); });
+    page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
+    await page.goto(`${BASE}?${q}`);
+    await page.evaluate(() => window.RIM.ready);
+    return page;
+  };
+  const put = async (page, p) => { await page.evaluate(async (p) => { await window.RIM.applyPreset(p, ''); await window.RIM.S.fontsReady; }, p); };
+  // アジセラ：型2・4・5・6は文言セットそのまま。型1・3は文言セットが無いので、ここだけの見本の文言
+  const AJI = [
+    ['kokuchi', { template: 'kokuchi', values: { kicker: '作業の9割はAIにお任せ！', headline: 'スマホ1台ではじめる\n__**Shopee物販**の**はじめ方**__', event: '無料オンライン\n説明会\n開催決定', month: '1', day: '10', weekday: '土', time: '20時〜', note: 'ZOOMにて開催／参加費無料', tag: '今すぐタップして', button: '無料で参加枠を確保する' } }],
+    ['tokuten-list', '5dai-tokuten'],
+    ['tokucho-3', { template: 'tokucho-3', values: { band: 'LINE登録で無料プレゼント', kicker: 'はじめてでも安心してはじめられる', headline: '選ばれる**3つの理由**', cards: [{ title: 'AIにお任せ', desc: '出品の作業は\n**9割をAI**が\nやってくれる' }, { title: '海外に売れる', desc: '日本の商品が\n**マレーシア**で\n人気' }, { title: '個別サポート', desc: 'はじめの出品まで\n**マンツーマン**で\n伴走' }], catch: 'まずは**無料**の説明会へ', button: '無料で参加枠を確保する' } }],
+    ['event-multi', 'setsumeikai-2kaijo'], ['banner-wide', 'kinkyu-banner'], ['menu-2x2', 'richmenu'],
+  ];
+  const files = [];
+  for (const [i, [t, src]] of AJI.entries()) {
+    const page = await openQ(typeof src === 'string' ? `project=ajisera&preset=${src}` : 'project=ajisera');
+    if (typeof src !== 'string') await put(page, src);
+    const f = path.join(DOCS, `13_tone_ajisera_${i + 1}_${t}.png`);
+    await save(page, f);
+    files.push(f);
+    await page.close();
+  }
+  await sheet(path.join(DOCS, '14_tone_ajisera_narabi.png'), [path.join(ROOT, 'docs', 'ref', 'ajisera_kotei-banner.jpg'), ...files], { height: 640, bg: '#555' });
+  // BIBI：型1・5・6
+  for (const [n, t, pick] of [[1, 'kokuchi', null], [5, 'banner-wide', ['person', 'person_green.jpg']], [6, 'menu-2x2', ['image', 'person_green.jpg']]]) {
+    const page = await open(t, 'bibi');
+    if (pick) await page.evaluate(([f, file]) => window.RIM.pick(f, file), pick);
+    await save(page, path.join(DOCS, `15_tone_bibi_${n}_${t}.png`));
+    await page.close();
+  }
+  // 文字の飾りを全部使った見本（強調・太字・下線・色・大きさ4段階）
+  {
+    const DECO = { template: 'tokucho-3', values: { band: '{大:本日}{#ffe36e:締切！}', kicker: '{太:はじめて}でも__安心して__{大:続けられる}', headline: '{小:選ばれる}**3つ**の{特大:理由}', cards: [
+      { title: '{main:強調}と太字', desc: 'ここが**強調**\nここが{太:太字}\nここは標準' },
+      { title: '下線と{em:色}', desc: 'ここが__下線__\n{main:主役の色}と{badge:札の色}\n{#1a8f5a:ほかの色（緑）}' },
+      { title: '大きさ{大:4段階}', desc: '{小:小さく}・標準\n{大:大きく}\n{特大:特大}' }], catch: 'まずは**無料**の{大:説明会}へ', button: '無料で参加枠を確保する' } };
+    for (const pj of ['ajisera', 'bibi']) {
+      const page = await openQ(`project=${pj}`);
+      await put(page, DECO);
+      await save(page, pj === 'ajisera' ? path.join(DOCS, '16_deco_all.png') : 'deco_all_bibi.png');
+      await page.close();
+    }
+  }
+  // 飾りパネルが見える状態の画面
+  {
+    const page = await openQ('project=ajisera&preset=5dai-tokuten');
+    await page.setViewportSize({ width: 1500, height: 980 });
+    await page.evaluate(() => window.RIM.S.fontsReady);
+    await page.evaluate(() => { document.querySelector('#decoBar').scrollIntoView({ block: 'start' }); window.RIM.select('headline', 0, 4); });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(DOCS, '17_deco_panel.png') });
+    await page.close();
+    console.log('saved docs/check/17_deco_panel.png');
   }
 }
 
