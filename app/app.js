@@ -1,28 +1,21 @@
 // 画面（左の入力・右のプレビュー）。型の中身は知らない。template.json から入力欄を作る。
 
 import { loadTemplate, ensureFonts, waitFonts, render, fit, tooSmall, BASE_CSS, isEmpty } from './engine.js';
-import { resolveTone, toneCss, toneFonts, mergeFonts, isLight, COLOR_KEYS } from './tone.js';
+import { resolveTone, toneCss, toneFonts, mergeFonts, isLight, COLOR_KEYS, DEFAULT_TONE } from './tone.js';
 import { toRuns, fromRuns, plain, TONE_COLORS } from './rich.js';
 import { loadImage, loadThumb, remember } from './images.js';
 import { exportPng, exportJpeg } from './export.js';
-
-const $ = (s, el = document) => el.querySelector(s);
-const h = (tag, props = {}, ...kids) => {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === 'class') el.className = v;
-    else if (k === 'dataset') Object.assign(el.dataset, v);
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
-  return el;
-};
-const clone = (v) => JSON.parse(JSON.stringify(v));
+import { $, h, clone, modal, ask, askText } from './ui.js';
+import { R, loadRepo, project as repoProject, save as repoSave, assetView, presetData as repoPreset, presetsUsing, KIND_NAMES } from './repo.js';
+import { hasToken, setToken, checkToken, target } from './github.js';
+import { customCss, fontFormat, fontInfo } from './fonts.js';
+import { openIntake, isImage } from './intake.js';
+import { initKit } from './kit.js';
 
 const S = {
-  manifest: null, index: null, project: null,
-  tone: null, colors: null, colorOver: {}, // tone＝案件のトンマナ（色の上書きこみ）。colors＝その色。colorOver＝この場かぎりの色の上書き
+  index: null, project: null,
+  draft: null, draftSaved: '', // draft＝ブランドキットの今の中身（{ name, tone, kit }）。draftSaved＝最後に保存した中身（未保存かどうかを比べる）
+  tone: null, colors: null, colorOver: {}, // tone＝案件のトンマナ（色の上書きこみ）。colors＝その色。colorOver＝文言セットの colors での上書き
   tpl: null, size: null, fonts: {}, fontCss: '', css: '', store: {}, session: [], root: null, token: 0,
   preset: '', presetNotes: [],
 };
@@ -66,12 +59,12 @@ function newItem(f) {
 }
 
 // ---------- 素材 ----------
-const assetUrl = (pid, file) => `assets/${encodeURIComponent(pid)}/${encodeURIComponent(file)}`;
 function assetsFor(kind) {
+  const star = ((S.draft && S.draft.kit) || {}).logo;
   const repo = (S.project.assets || [])
     .filter((a) => kind === 'any' || a.kind === kind)
-    .map((a) => ({ id: `repo:${S.project.id}/${a.file}`, name: a.file, kind: a.kind, src: assetUrl(S.project.id, a.file),
-      thumb: a.thumb ? `assets/${encodeURIComponent(S.project.id)}/${a.thumb.split('/').map(encodeURIComponent).join('/')}` : null }));
+    .map((a) => assetView(S.project, a));
+  repo.sort((a, b) => (b.name === star) - (a.name === star)); // いつも使うロゴを先頭に
   const tmp = S.session.filter((a) => kind === 'any' || a.kind === kind);
   return [...repo, ...tmp];
 }
@@ -104,9 +97,9 @@ async function applyDefaults() {
 function state() {
   return { size: S.size, tone: S.tone, values: cur().values, adjust: cur().adjust };
 }
-// 案件のトンマナ（＋色の上書き）を決めて、部品の見た目のCSSを作り直す
+// 案件のトンマナ（ブランドキットの今の中身＋文言セットの色の上書き）を決めて、部品の見た目のCSSを作り直す
 function setTone() {
-  S.tone = resolveTone(S.project, S.colorOver);
+  S.tone = resolveTone({ colors: S.project.colors, tone: S.draft.tone }, S.colorOver);
   S.colors = S.tone.colors;
   applyCss();
   buildSwatches();
@@ -116,11 +109,14 @@ function applyCss() {
   S.css = `${toneCss(S.tone)}\n${S.tpl.css}`;
   styleEl.textContent = `${BASE_CSS}\n${S.css}`;
 }
-// 型のフォント＋トンマナのフォントを読み込む
+// 型のフォント＋トンマナのフォントを読み込む。自分で入れた書体（案件の fonts/）も、ここでページに入れる
+const customStyle = document.head.appendChild(Object.assign(document.createElement('style'), { id: 'riCustomFonts' }));
 async function loadFonts(tpl = S.tpl) {
   const fonts = mergeFonts(tpl.def.fonts, toneFonts(S.tone));
+  const mine = customCss(((S.draft.kit || {}).fonts || []).map((f) => ({ family: f.family, file: f.file, url: new URL(f.url, location.href).href })));
+  customStyle.textContent = mine;
   const css = await ensureFonts(fonts).catch(() => { say('フォントが読めません（ネット接続を確認）', true); return ''; });
-  S.fonts = fonts; S.fontCss = css;
+  S.fonts = fonts; S.fontCss = `${css}\n${mine}`;
 }
 function showWarns(warns) {
   const small = S.root ? tooSmall(S.root, S.tpl, S.size) : new Set();
@@ -388,7 +384,7 @@ function picker(f, path) {
     for (const a of list) {
       // サムネイルは、用意済みの小さな画像を使う。無ければその場で小さく作る（緑は抜いた見た目）
       const t = h('button', { type: 'button', class: `thumb ${a.kind} ${val && val.id === a.id ? 'on' : ''}`, title: a.name },
-        a.tmp && h('span', { class: 'tmp' }, 'この場かぎり'));
+        a.tmp && h('span', { class: 'tmp' }, '未保存'));
       if (a.thumb) t.style.backgroundImage = `url("${a.thumb}")`;
       else {
         t.classList.add('wait');
@@ -401,26 +397,23 @@ function picker(f, path) {
       });
       box.append(t);
     }
-    const file = h('input', { type: 'file', accept: 'image/*' });
-    file.addEventListener('change', () => file.files[0] && addTemp(file.files[0]));
-    box.append(h('label', { class: 'thumb add', title: '画像をここにドラッグ、またはクリックして選ぶ（保存はされません）' }, h('b', {}, '＋'), 'ドラッグで', '試す', file));
+    const file = h('input', { type: 'file', accept: 'image/*', multiple: true });
+    file.addEventListener('change', () => { if (file.files.length) intake([...file.files], kind, path); file.value = ''; });
+    box.append(h('label', { class: 'thumb add', title: '画像をここにドラッグ、またはクリックして選ぶ。貼り付け（Ctrl/⌘＋V）でも入ります' }, h('b', {}, '＋'), '素材を', '入れる', file));
     if (!list.length) {
-      box.append(h('div', { class: 'picker-empty' }, `この案件に${f.label.replace(/（.*/, '')}の素材がまだありません。assets/${S.project.id}/ に画像を入れると出ます。`));
+      box.append(h('div', { class: 'picker-empty' }, `この案件に${f.label.replace(/（.*/, '')}の素材がまだありません。「＋ 素材を入れる」から入れられます。`));
     }
-  };
-  const addTemp = async (fileObj) => {
-    if (!fileObj.type.startsWith('image/')) return;
-    const a = { id: `tmp:${Date.now()}:${fileObj.name}`, name: fileObj.name, kind, src: fileObj, thumb: null, tmp: true };
-    S.session.push(a);
-    try { await chooseImage(path, a); } catch (e) { say('この画像は読めませんでした', true); S.session.pop(); }
-    buildForm(); draw();
+    if (list.some((a) => a.tmp)) {
+      box.append(h('div', { class: 'unsaved-line' }, '未保存の素材があります（再読み込みで消えます）。',
+        h('button', { type: 'button', class: 'mini save-tmp', disabled: !hasToken(), title: hasToken() ? '' : '設定で鍵を登録すると保存できます', onclick: () => saveSession() }, '保存')));
+    }
   };
   box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('drag'); });
   box.addEventListener('dragleave', () => box.classList.remove('drag'));
   box.addEventListener('drop', (e) => {
-    e.preventDefault(); box.classList.remove('drag');
-    const fl = e.dataTransfer.files && e.dataTransfer.files[0];
-    if (fl) addTemp(fl);
+    e.preventDefault(); e.stopPropagation(); box.classList.remove('drag');
+    const fl = [...(e.dataTransfer.files || [])].filter(isImage);
+    if (fl.length) intake(fl, kind, path);
   });
   fill();
   return h('div', { class: 'fld', dataset: { path } }, h('div', { class: 'lb' }, f.label), box);
@@ -511,44 +504,215 @@ function buildForm() {
   $('#panel').scrollTop = keep;
 }
 
-// ---------- 案件・色 ----------
-function buildColors() {
-  const box = $('#colorInputs');
-  box.textContent = '';
-  for (const [k, lab] of COLOR_KEYS) {
-    const code = h('code', {}, S.colors[k]);
-    const inp = h('input', { type: 'color' });
-    inp.value = S.colors[k];
-    inp.addEventListener('input', () => { S.colorOver[k] = inp.value; setTone(); code.textContent = inp.value; showColors(); draw(); });
-    box.append(h('label', {}, inp, h('span', {}, lab, h('br'), code)));
-  }
-  showColors();
+// ---------- 案件・ブランドキット ----------
+// ブランドキットの中身（draft）＝ assets/案件のid/project.json に書く形（name・tone・kit）
+const draftFrom = (p) => ({ name: p.name, tone: p.tone ? clone(p.tone) : { colors: { ...p.colors } }, kit: clone(p.kit || {}) });
+function projectFile(d) {
+  const k = d.kit || {};
+  const kit = {};
+  if (k.logo) kit.logo = k.logo;
+  if (k.art && k.art.trim()) kit.art = k.art;
+  if (k.fonts && k.fonts.length) kit.fonts = k.fonts.map(({ family, file }) => ({ family, file }));
+  const out = { name: d.name, tone: d.tone };
+  if (Object.keys(kit).length) out.kit = kit;
+  return `${JSON.stringify(out, null, 2)}\n`;
 }
-// 案件の設定ファイル（project.json）に貼る形。色を変えていれば、変えた色が入る
-function projectJson() {
-  const base = S.project.tone && typeof S.project.tone === 'object' ? S.project.tone : null;
-  const colors = { ...(base ? base.colors : S.project.colors), ...S.colorOver };
-  return base ? { name: S.project.name, tone: { ...base, colors } } : { name: S.project.name, colors };
+const dirty = () => !!S.draft && projectFile(S.draft) !== S.draftSaved;
+const ymd = (d = new Date()) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+// 日本語の名前から、英数字のid（フォルダ名・ファイル名）を自動で作る
+function autoId(name, fallback, taken) {
+  const ascii = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28);
+  const base = ascii.length >= 3 ? ascii : `${fallback}-${ymd()}`;
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
 }
-function showColors() {
-  $('#colorDots').replaceChildren(...COLOR_KEYS.slice(0, 4).map(([k]) => h('i', { style: `background:${S.colors[k]}` })));
-  $('#colorJson').value = JSON.stringify(projectJson(), null, 2);
-  $('#pjPath').textContent = `assets/${S.project.id}/project.json`;
+function buildProjects() {
+  $('#project').replaceChildren(...R.projects.map((p) => h('option', { value: p.id }, p.name)), h('option', { value: '__new' }, '＋ 新しい案件を作る'));
+  if (S.project) $('#project').value = S.project.id;
+}
+// 保存のあと：一覧（公開ページ＋手元の写し）から、今の案件を取り直す
+function refreshProject() {
+  S.project = repoProject(S.project.id) || S.project;
+  buildProjects();
 }
 async function selectProject(id) {
-  S.project = S.manifest.projects.find((p) => p.id === id) || S.manifest.projects[0];
+  S.project = repoProject(id) || R.projects[0];
   $('#project').value = S.project.id;
+  S.draft = draftFrom(S.project);
+  S.draftSaved = projectFile(S.draft);
   S.colorOver = {};
   setTone();
-  buildColors();
+  kit.render();
+  kit.msg('');
   S.preset = '';
   buildPresets();
   if (S.tpl) { await loadFonts(); await applyDefaults(); buildForm(); draw(); }
 }
+// ブランドキットで何か変えた：その場で右の画像に出す（what＝'tone'・'font'・'logo'・'kit'）
+async function kitChanged(what) {
+  setTone();
+  kit.syncColors();
+  if (what === 'font') await loadFonts();
+  if (what === 'logo') buildForm();
+  if (what !== 'kit' && S.tpl) draw();
+}
+async function saveKit() {
+  if (!dirty()) return;
+  kit.msg('保存中…');
+  const text = projectFile(S.draft);
+  try {
+    await repoSave([{ path: `assets/${S.project.id}/project.json`, text }], `${S.draft.name}：ブランドキットを保存`);
+  } catch (e) { kit.msg(e.message, true); return; }
+  refreshProject();
+  S.draftSaved = text;
+  kit.render();
+  kit.msg('保存しました');
+}
+async function resetKit() {
+  S.draft = draftFrom(S.project);
+  setTone();
+  if (S.tpl) await loadFonts();
+  kit.render();
+  kit.msg('最後に保存した状態に戻しました');
+  if (S.tpl) { buildForm(); draw(); }
+}
+const leaveOk = async () => !dirty() || (await ask('保存していない変更があります', 'ブランドキットに、保存していない変更があります。保存しないで進みますか？', [['go', '保存しないで進む', 'danger'], [null, '戻る', '']])) === 'go';
+async function newProject() {
+  if (!hasToken()) {
+    if ((await ask('新しい案件を作る', '案件を作るには、先に「設定」で鍵を登録してください。', [['set', '設定を開く', 'main'], [null, '閉じる', '']])) === 'set') openSettings();
+    return;
+  }
+  if (!(await leaveOk())) return;
+  const name = await askText('新しい案件を作る', '案件の名前を入れてください（画面に出る名前です。あとはブランドキットで決めます）。', { placeholder: '例：〇〇スクール', ok: '作る' });
+  if (!name) return;
+  const id = autoId(name, 'anken', new Set(R.projects.map((p) => p.id)));
+  say('案件を作っています…');
+  try {
+    await repoSave([{ path: `assets/${id}/project.json`, text: projectFile({ name, tone: clone(DEFAULT_TONE), kit: {} }) }], `新しい案件「${name}」を作成`);
+  } catch (e) { say(e.message, true); return; }
+  buildProjects();
+  await selectProject(id);
+  try { localStorage.setItem('rim.project', id); } catch (err) { /* 保存できなくても困らない */ }
+  setQuery('');
+  $('#kit').open = true;
+  say(`案件「${name}」を作りました。ブランドキットで色やフォントを決めてください`);
+}
+
+// ---------- 素材を入れる・消す ----------
+// 入力の中の画像（{ id, url, name }）を全部たどる
+function eachImage(fn) {
+  const walk = (o) => {
+    for (const k of Object.keys(o || {})) {
+      const v = o[k];
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') { if (v.url && v.id) fn(o, k, v); else walk(v); }
+    }
+  };
+  for (const st of Object.values(S.store)) walk(st.values);
+}
+const takenNames = () => new Set([...(S.project.assets || []).map((a) => a.file), ...S.session.map((a) => a.name)].map((n) => n.replace(/\.[^.]+$/, '')));
+function addSession(items) {
+  const out = items.map((it) => ({ id: `tmp:${it.key}`, name: it.name, kind: it.kind, src: it.blob, thumb: null, tmp: true }));
+  S.session.push(...out);
+  return out;
+}
+// items＝[{ name, kind, blob }]。1回の保存＝1つのコミット。戻り値：入った素材（失敗は null）
+async function saveAssets(items) {
+  const n = {};
+  for (const it of items) n[it.kind] = (n[it.kind] || 0) + 1;
+  const kinds = Object.keys(n);
+  const what = kinds.length === 1 ? `${KIND_NAMES[kinds[0]].replace('・キャラ', '')}の素材を${items.length}枚追加` : `素材を${items.length}枚追加（${kinds.map((k) => `${KIND_NAMES[k].replace('・キャラ', '')}${n[k]}`).join('・')}）`;
+  say('保存中…');
+  try {
+    await repoSave(items.map((it) => ({ path: `assets/${S.project.id}/${it.name}`, blob: it.blob })), `${S.project.name}：${what}`);
+  } catch (e) { say(e.message, true); return null; }
+  refreshProject();
+  say(`${items.length}枚を保存しました（案件「${S.project.name}」の素材に入りました）`);
+  return items.map((it) => assetView(S.project, S.project.assets.find((a) => a.file === it.name)));
+}
+// files＝画像のファイル。hint＝入れようとした欄の種類。path＝入れたらそのまま選ぶ欄（あれば）
+async function intake(files, hint = 'any', path = null) {
+  files = [...files].filter(isImage);
+  if (!files.length) { say('画像のファイル（PNG・JPG・WebP・SVG）を入れてください', true); return; }
+  const res = await openIntake(files, { hint, taken: takenNames(), projectName: S.project.name });
+  if (!res || !res.items.length) return;
+  let views = res.action === 'save' ? await saveAssets(res.items) : null;
+  if (!views) {
+    views = addSession(res.items);
+    if (res.action === 'save') say(`${$('#status').textContent}（画像は「未保存」のまま入れてあります）`, true);
+    else say(`${res.items.length}枚を入れました（未保存。再読み込みで消えます）`);
+  }
+  if (path && S.tpl) {
+    const f = fieldAt(path);
+    const want = f && (f.kind || 'any');
+    const a = views.find((v) => want === 'any' || v.kind === want);
+    if (a) await chooseImage(path, a).catch(() => say('この画像は読めませんでした', true));
+  }
+  kit.logos(); kit.assets();
+  if (S.tpl) { buildForm(); draw(); }
+}
+// 未保存（試しに入れただけ）の素材を、まとめて保存する。使っている欄は、そのまま保存した素材に切り替わる
+async function saveSession() {
+  if (!S.session.length) return;
+  const items = S.session.map((a) => ({ name: a.name, kind: a.kind, blob: a.src, old: a.id }));
+  const views = await saveAssets(items);
+  if (!views) return;
+  const map = new Map(items.map((it, i) => [it.old, views[i]]));
+  eachImage((o, k, v) => { const nv = map.get(v.id); if (nv) o[k] = { id: nv.id, url: v.url, name: nv.name }; });
+  S.session = [];
+  kit.logos(); kit.assets();
+  if (S.tpl) buildForm();
+}
+async function removeAsset(a) {
+  const clear = () => { eachImage((o, k, v) => { if (v.id === a.id) o[k] = null; }); kit.logos(); kit.assets(); if (S.tpl) { buildForm(); draw(); } };
+  if (a.tmp) { S.session = S.session.filter((x) => x.id !== a.id); clear(); return; }
+  if (!hasToken()) { say('設定で鍵を登録すると、素材を消せます', true); kit.msg('設定で鍵を登録すると、素材を消せます', true); return; }
+  const used = await presetsUsing(S.project, a.name);
+  const msg = used.length
+    ? [`この素材は、文言セット「${used.map((p) => p.title || p.id).join('」「')}」で使われています。`, '消すと、その文言セットを開いたときに画像が出なくなります。消してよいですか？']
+    : [`${KIND_NAMES[a.kind] || '素材'}「${a.name}」を消します。よいですか？`];
+  if ((await ask('素材を消す', msg, [['del', '消す', 'danger'], [null, 'やめる', '']])) !== 'del') return;
+  say('消しています…');
+  try {
+    await repoSave([{ path: `assets/${S.project.id}/${a.name}`, del: true }], `${S.project.name}：${(KIND_NAMES[a.kind] || '素材').replace('・キャラ', '')}の素材を1枚削除`);
+  } catch (e) { say(e.message, true); return; }
+  refreshProject();
+  say('素材を消しました');
+  clear();
+}
+// 自分の書体：書体のファイルと、project.json（最後に保存した中身＋この書体）を1つのコミットにする
+async function addFont(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!fontFormat(file.name)) { kit.msg('書体のファイル（TTF・OTF・WOFF・WOFF2）を選んでください', true); return; }
+  if (file.size > 20e6) { kit.msg(`この書体は重すぎて保存できません（${(file.size / 1e6).toFixed(1)}MB。上限は20MB）`, true); return; }
+  const have = (S.draft.kit.fonts || []);
+  let family = await askText('自分の書体を入れる', '使ってよい書体か（商用で使えるか・画像に使ってよいか）を確かめてから入れてください。プルダウンに出す呼び名を決めます。', { value: file.name.replace(/\.[^.]+$/, ''), ok: '入れる' });
+  if (!family) return;
+  family = family.replace(/["'\;{}]/g, '');
+  while (fontInfo(family) || have.some((f) => f.family === family)) family += '（自分用）';
+  let n = 1;
+  while (have.some((f) => f.file === `fonts/font_${ymd()}_${n}.${ext}`)) n++;
+  const fname = `fonts/font_${ymd()}_${n}.${ext}`;
+  const saved = JSON.parse(S.draftSaved);
+  const kitSaved = { ...(saved.kit || {}), fonts: [...((saved.kit || {}).fonts || []), { family, file: fname }] };
+  const text = projectFile({ name: saved.name, tone: saved.tone, kit: kitSaved });
+  kit.msg('保存中…');
+  try {
+    await repoSave([{ path: `assets/${S.project.id}/${fname}`, blob: file }, { path: `assets/${S.project.id}/project.json`, text }], `${S.project.name}：書体「${family}」を追加`);
+  } catch (e) { kit.msg(e.message, true); return; }
+  refreshProject();
+  S.draftSaved = text;
+  const entry = (S.project.kit.fonts || []).find((f) => f.file === fname);
+  S.draft.kit.fonts = [...have, { ...entry }];
+  await loadFonts();
+  kit.render();
+  kit.msg(`書体「${family}」を入れました。フォントのプルダウンで選べます`);
+}
+const kit = initKit({ S, dirty, changed: kitChanged, saveKit, resetKit, intake, removeAsset, saveSession, addFont, assets: (k) => assetsFor(k) });
 
 // ---------- 文言セット（assets/案件のid/presets/名前.json） ----------
 // 書き方は docs/文言セットの作り方.md
-const presetUrl = (pid, id) => `assets/${encodeURIComponent(pid)}/presets/${encodeURIComponent(id)}.json`;
 function buildPresets() {
   const sel = $('#preset');
   const list = S.project.presets || [];
@@ -567,7 +731,7 @@ function presetData() {
   const img = (v, path) => {
     if (!v) return null;
     if (String(v.id).startsWith('repo:')) return v.name;
-    notes.push(path); // この場かぎりの画像は、ファイルが無いので書き出せない
+    notes.push(path); // 未保存の画像は、ファイルが無いので文言セットに入れられない
     return null;
   };
   const vals = (fields, src, prefix) => {
@@ -637,7 +801,7 @@ async function applyPreset(p, id) {
   S.colorOver = {};
   for (const [k] of COLOR_KEYS) if (p.colors && /^#[0-9a-f]{6}$/i.test(p.colors[k] || '')) S.colorOver[k] = p.colors[k];
   setTone();
-  buildColors();
+  kit.render();
   if (p.size && !tpl.def.sizes.some((z) => z.id === p.size)) notes.push(`この型に無いサイズ：${p.size}`);
   await selectTemplate(tpl.id, p.size);
   for (const [path, file] of images) {
@@ -653,12 +817,7 @@ async function applyPreset(p, id) {
   say(notes.length ? `文言セットを入れました（注意：${notes.join('／')}）` : (id ? `文言セット「${id}」を入れました` : ''), notes.length > 0);
 }
 async function loadPreset(id) {
-  const u = presetUrl(S.project.id, id);
-  const r = await fetch(u, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`文言セット ${u} が読めません`);
-  let p;
-  try { p = await r.json(); } catch (e) { throw new Error(`文言セット ${u} の書き方がまちがっています（${e.message}）`); }
-  await applyPreset(p, id);
+  await applyPreset(await repoPreset(S.project, id), id);
 }
 function setQuery(preset) {
   const q = new URLSearchParams();
@@ -671,6 +830,28 @@ $('#preset').addEventListener('change', async (e) => {
   if (!id) return;
   try { await loadPreset(id); setQuery(id); } catch (err) { console.error(err); say(err.message, true); buildPresets(); }
 });
+// 今の入力を、文言セットとしてGitHubに保存する（名前は日本語でよい。ファイル名は自動で英数字にする）
+async function savePreset() {
+  if (!hasToken()) { say('設定で鍵を登録すると保存できます（鍵が無いときは、下の「書き出す（コピー）」が使えます）', true); return; }
+  const { data, skipped } = presetData();
+  const list = S.project.presets || [];
+  const cur = list.find((p) => p.id === S.preset);
+  const name = await askText('この内容を文言セットとして保存', '名前を入れてください（日本語でよい。「保存した文言」のプルダウンに出る名前です）。', { value: cur ? (cur.title || cur.id) : '', placeholder: '例：1月の説明会の告知', ok: '保存' });
+  if (!name) return;
+  const hit = list.find((p) => (p.title || p.id) === name || p.id === name);
+  if (hit && (await ask('同じ名前があります', `「${name}」は、もう保存してあります。上書きしますか？`, [['over', '上書きする', 'danger'], [null, 'やめる', '']])) !== 'over') return;
+  const id = hit ? hit.id : autoId(name, 'set', new Set(list.map((p) => p.id)));
+  say('保存中…');
+  try {
+    await repoSave([{ path: `assets/${S.project.id}/presets/${id}.json`, text: `${JSON.stringify({ title: name, ...data }, null, 2)}\n` }], `${S.project.name}：文言セット「${name}」を${hit ? '上書き' : '保存'}`);
+  } catch (e) { say(e.message, true); return; }
+  refreshProject();
+  S.preset = id;
+  buildPresets();
+  setQuery(id);
+  say(`文言セット「${name}」を保存しました（できあがりの画像は、数分後に自動で作られます）${skipped.length ? '。未保存の素材は入っていません（先に素材を保存してください）' : ''}`, skipped.length > 0);
+}
+$('#savePreset').addEventListener('click', savePreset);
 $('#exportPreset').addEventListener('click', async () => {
   const { data, skipped } = presetData();
   const text = `${JSON.stringify(data, null, 2)}\n`;
@@ -680,9 +861,9 @@ $('#exportPreset').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(text); } catch (e) { ta.select(); document.execCommand('copy'); }
   const btn = $('#exportPreset');
   btn.textContent = 'コピーしました';
-  setTimeout(() => { btn.textContent = 'この内容を文言セットとして書き出す'; }, 1800);
+  setTimeout(() => { btn.textContent = '書き出す（コピー）'; }, 1800);
   $('#presetPath').textContent = `assets/${S.project.id}/presets/名前.json`;
-  $('#presetSkip').textContent = skipped.length ? '「ドラッグで試す」で入れた画像は書き出せないので、「なし」になっています。' : '';
+  $('#presetSkip').textContent = skipped.length ? '未保存の素材は書き出せないので、「なし」になっています。' : '';
 });
 
 // ---------- 型・サイズ ----------
@@ -766,32 +947,88 @@ $('#copyAreas').addEventListener('click', async () => {
   $('#copyAreas').textContent = 'コピーしました';
   setTimeout(() => { $('#copyAreas').textContent = '表をコピー'; }, 1500);
 });
-$('#copyColors').addEventListener('click', async () => {
-  const ta = $('#colorJson');
-  try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand('copy'); }
-  $('#copyColors').textContent = 'コピーしました';
-  setTimeout(() => { $('#copyColors').textContent = 'コピー'; }, 1500);
-});
-$('#resetColors').addEventListener('click', () => { S.colorOver = {}; setTone(); buildColors(); draw(); });
 $('#project').addEventListener('change', async (e) => {
-  await selectProject(e.target.value);
+  const id = e.target.value;
+  if (id === '__new') { e.target.value = S.project.id; await newProject(); return; }
+  if (!(await leaveOk())) { e.target.value = S.project.id; return; }
+  await selectProject(id);
   try { localStorage.setItem('rim.project', S.project.id); } catch (err) { /* 保存できなくても困らない */ }
   if (new URLSearchParams(location.search).has('preset')) setQuery('');
 });
+window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = '保存していない変更があります'; } });
+// 貼り付け（Ctrl/⌘＋V）：Geminiなどでコピーした画像を、そのまま素材として受ける
+document.addEventListener('paste', (e) => {
+  const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter(isImage);
+  if (!files.length || document.querySelector('.modal-back')) return;
+  e.preventDefault();
+  intake(files, 'any');
+});
+
+// ---------- 設定（保存に使う鍵） ----------
+function keyState() {
+  const on = hasToken();
+  $('#openSettings').classList.toggle('on', on);
+  $('#keyState').textContent = on ? '保存できます' : '鍵が未登録（見る・試す・書き出すだけ）';
+  $('#savePreset').disabled = !on;
+  $('#savePresetNote').hidden = on;
+}
+function afterKey() {
+  keyState();
+  if (S.project) { kit.render(); if (S.tpl) buildForm(); }
+}
+function openSettings() {
+  const t = target();
+  const state = h('p', { class: 'modal-msg', id: 'tokenState' });
+  const input = h('input', { type: 'password', class: 'modal-input', id: 'tokenInput', placeholder: 'github_pat_ で始まる文字を貼る', autocomplete: 'off', spellcheck: 'false' });
+  const msg = h('p', { class: 'hint', id: 'tokenMsg' });
+  const show = () => { state.textContent = hasToken() ? '鍵：登録済み（このブラウザの中だけに覚えています）' : '鍵：まだ登録していません'; clear.hidden = !hasToken(); };
+  const clear = h('button', { type: 'button', class: 'mini ghost', id: 'tokenClear', onclick: () => { setToken(''); show(); msg.textContent = '鍵を消しました'; afterKey(); } }, 'このブラウザから鍵を消す');
+  const reg = h('button', { type: 'button', class: 'mini', id: 'tokenSave' }, '登録');
+  reg.addEventListener('click', async () => {
+    const v = input.value.trim();
+    if (!v) { input.focus(); return; }
+    msg.textContent = '確かめています…'; msg.classList.remove('warnline');
+    try { await checkToken(v); } catch (e) { msg.textContent = e.kind === 'net' || e.kind === 'http' ? 'GitHubにつながりませんでした。少し待ってからもう一度押してください。' : e.message; msg.classList.add('warnline'); return; }
+    setToken(v);
+    input.value = '';
+    show();
+    msg.textContent = '登録しました。これで「保存」が押せます。';
+    afterKey();
+  });
+  const body = h('div', { class: 'settings' }, state,
+    h('p', { class: 'modal-msg' }, '画面の「保存」は、このツールの置き場（GitHub）に直接書き込みます。そのための鍵を、はじめに1回だけ登録します。鍵は、このブラウザの中だけに覚えます。'),
+    h('div', { class: 'modal-row' }, input, reg),
+    msg,
+    h('details', { class: 'howkey' }, h('summary', {}, '鍵の作り方（GitHubの画面で）'),
+      h('ol', {},
+        h('li', {}, h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, '鍵を作る画面を開く'), '（GitHubにログインした状態で。「New fine-grained personal access token」という画面です）'),
+        h('li', {}, h('b', {}, 'Token name'), '：好きな名前（例：rich-image-maker）'),
+        h('li', {}, h('b', {}, 'Resource owner'), `：${t.owner}`),
+        h('li', {}, h('b', {}, 'Expiration'), '：「Custom」を選んで、1年後の日付'),
+        h('li', {}, h('b', {}, 'Repository access'), `：「Only select repositories」を選んで、${t.repo} だけを選ぶ`),
+        h('li', {}, h('b', {}, 'Permissions'), '：「Repository permissions」の「Contents」を「Read and write」にする（「Metadata」は自動で「Read-only」になります。ほかは触らない）'),
+        h('li', {}, '「Generate token」を押す → 出てきた github_pat_ で始まる文字をコピーして、上の欄に貼って「登録」')),
+      h('p', { class: 'hint' }, '鍵は人に見せない・チャットに貼らない。期限が切れたら、同じ手順で作り直して登録し直します。')),
+    h('div', { class: 'modal-btns' }, clear, h('button', { type: 'button', class: 'mini ghost', id: 'settingsClose', onclick: () => m.close(null) }, '閉じる')));
+  const m = modal('設定', body, { wide: true, id: 'settings' });
+  show();
+}
+$('#openSettings').addEventListener('click', openSettings);
 // ページのどこに落としても、画像がブラウザで開いてしまわないようにする
 for (const ev of ['dragover', 'drop']) window.addEventListener(ev, (e) => e.preventDefault());
 
 // ---------- はじまり ----------
 async function init() {
   const j = (u) => fetch(u, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`${u} が読めません`); return r.json(); });
-  [S.manifest, S.index] = await Promise.all([j('assets/manifest.json'), j('templates/index.json')]);
-  if (!S.manifest.projects.length) throw new Error('案件がありません。assets/ に案件のフォルダを作ってください。');
-  $('#project').replaceChildren(...S.manifest.projects.map((p) => h('option', { value: p.id }, p.name)));
+  [, S.index] = await Promise.all([loadRepo(), j('templates/index.json')]);
+  if (!R.projects.length) throw new Error('案件がありません。assets/ に案件のフォルダを作ってください。');
+  buildProjects();
+  keyState();
   // ?project=案件のid&preset=文言セットの名前 で、文言が入った状態で開く（?p= ?t= は短い書き方）
   const q = new URLSearchParams(location.search);
   let last = null; // 前に選んだ案件を覚えておく（この端末だけ）
   try { last = localStorage.getItem('rim.project'); } catch (e) { /* 読めなくても困らない */ }
-  await selectProject(q.get('project') || q.get('p') || last || S.manifest.projects[0].id);
+  await selectProject(q.get('project') || q.get('p') || last || R.projects[0].id);
   const tid = q.get('template') || q.get('t');
   const preset = q.get('preset');
   if (preset) {
@@ -805,11 +1042,13 @@ async function init() {
 window.RIM = {
   S, draw, buildForm, selectProject, selectTemplate, makePng, makeJpeg, tapAreas, isEmpty, loadPreset, applyPreset, presetData,
   values: () => cur().values, adjust: () => cur().adjust,
-  setColors: (c) => { Object.assign(S.colorOver, c); setTone(); buildColors(); draw(); },
+  setColors: (c) => { Object.assign(S.colorOver, c); setTone(); kit.render(); draw(); },
+  R, kit, dirty, saveKit, intake, addSession, saveAssetsForTest: saveAssets, gemText: (k) => { $('#gemKind').value = k; return kit.gemText(); },
   // 文字の飾りの確認用：入力欄の a〜b 文字目を選ぶ／今の欄の値（記号つき）／飾りを抜いた文字
   select: (path, a, b) => { const ed = document.querySelector(`#form .fld[data-path="${path}"] .ed`); ed.focus(); setSel(ed, a, b); D.sel = [a, b]; return ed.textContent.length; },
   deco: decoApply, plain,
   small: () => [...document.querySelectorAll('#form .fld.small')].map((e) => e.dataset.path),
+  pickAsset: async (path, a) => { await chooseImage(path, a); buildForm(); draw(); },
   pick: async (path, file) => { const a = assetsFor('any').find((x) => x.name === file); await chooseImage(path, a); buildForm(); draw(); },
   warns: () => [...document.querySelectorAll('#form .fld.over')].map((e) => e.dataset.path),
 };

@@ -4,6 +4,7 @@
 
 import { toHtml } from './rich.js';
 import { DEFAULT_COLORS, resolveTone, toneRoot, fxHtml } from './tone.js';
+import { googleUrl, fixSingleWeight } from './fonts.js';
 
 export { DEFAULT_COLORS };
 
@@ -32,28 +33,27 @@ export async function loadTemplate(id) {
   return p;
 }
 
-export function fontCssUrl(fonts) {
-  const fam = Object.entries(fonts || {})
-    .map(([n, w]) => `family=${n.trim().replace(/ /g, '+')}:wght@${[...w].sort((a, b) => a - b).join(';')}`)
-    .join('&');
-  return fam ? `https://fonts.googleapis.com/css2?${fam}&display=swap` : '';
-}
+export const fontCssUrl = googleUrl;
 
 // Google Fonts の CSS を文字として取り、ページに入れる。同じ文字を書き出しでも使う。
+// 一覧に無い名前（自分で入れた書体）は、ここでは読まない（app/app.js が案件の書体として入れる）
 export async function ensureFonts(fonts) {
-  const url = fontCssUrl(fonts);
+  const url = googleUrl(fonts);
   if (!url) return '';
   if (!fontCache.has(url)) {
-    fontCache.set(url, fetch(url).then((r) => {
+    const p = fetch(url).then((r) => {
       if (!r.ok) throw new Error('フォントの一覧が読めません');
       return r.text();
-    }).then((css) => {
+    }).then((raw) => {
+      const css = fixSingleWeight(raw);
       const st = document.createElement('style');
       st.dataset.riFonts = url;
       st.textContent = css;
       document.head.appendChild(st);
       return css;
-    }));
+    });
+    p.catch(() => fontCache.delete(url));
+    fontCache.set(url, p);
   }
   return fontCache.get(url);
 }

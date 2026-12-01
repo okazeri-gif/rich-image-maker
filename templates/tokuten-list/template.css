@@ -79,3 +79,8 @@
 .tpl-tokuten-list.has-person .tag{width:828px}
 .tpl-tokuten-list .tag>span{display:block;min-width:240px;max-width:520px;height:40px;padding:0 30px;border-radius:20px;white-space:nowrap;text-align:center;
   font-weight:900;font-size:calc(23px*var(--fit,1));line-height:39px;letter-spacing:.08em}
+
+/* ロゴ（入れたときだけ）：左上。小見出しが「帯」のときは帯の左に入り、帯の文字はその分せまくなる */
+.tpl-tokuten-list .logo{position:absolute;left:36px;top:12px;z-index:6;max-width:220px;max-height:44px}
+.tpl-tokuten-list[data-cap="band"] .logo{left:28px;top:54px;transform:translateY(-50%);max-width:150px;max-height:72px}
+.tpl-tokuten-list[data-cap="band"].has-logo .kicker>span{max-width:600px}

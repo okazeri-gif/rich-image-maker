@@ -5,8 +5,11 @@
   - push の前：  python3 scripts/build_manifest.py   （コミットのときにも自動で走る＝.githooks/pre-commit）
   - push のあと：GitHub Actions（.github/workflows/manifest.yml）が必ず作り直す
 
-種類はファイル名の頭で決める： bg_＝背景 / person_＝人物 / deco_＝飾り
-頭が無いファイルは、縦横比と、透明・緑の有無から推定する（Pillow が要る。無ければ背景あつかい）。
+種類はファイル名の頭で決める： bg_＝背景 / person_＝人物 / deco_＝飾り / logo_＝ロゴ
+頭が無いファイルは、縦横比と、透明・緑の有無から推定する（Pillow が要る。無ければ背景あつかい）。SVGはロゴあつかい。
+
+画面から保存したもの（ブランドキット・素材・文言セット・書体）も同じ場所に入る。
+一覧には「中身の印」（sha・rev＝gitのblobの印）も入れる。画面は、これを見て「公開ページが追いついたか」を知る。
 
 文言セット（assets/案件のid/presets/名前.json）の一覧も入れる。
 
@@ -22,8 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-EXTS = {".jpg", ".jpeg", ".png", ".webp"}
-PREFIX = {"bg_": "bg", "person_": "person", "deco_": "deco"}
+EXTS = {".jpg", ".jpeg", ".png", ".webp", ".svg"}
+PREFIX = {"bg_": "bg", "person_": "person", "deco_": "deco", "logo_": "logo"}
+FONT_EXTS = {".ttf", ".otf", ".woff", ".woff2"}
 DEFAULT_COLORS = {"main": "#2b4c9b", "accent": "#d1a54f", "text": "#1d2333", "em": "#2b4c9b"}
 
 try:
@@ -36,8 +40,16 @@ def nfc(s):
     return unicodedata.normalize("NFC", s)
 
 
+def blob_sha(path):
+    """gitのblobの印（GitHubが返す sha と同じ）。"""
+    data = path.read_bytes()
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
 def guess_kind(path):
     """頭の無いファイルの種類を推定する。"""
+    if path.suffix.lower() == ".svg":
+        return "logo"
     if Image is None:
         return "bg"
     try:
@@ -103,6 +115,8 @@ def key_green(im):
 
 def make_thumb(src, kind, tdir):
     """サムネイルを作って、案件のフォルダから見た相対の場所を返す。作れなければ None。"""
+    if src.suffix.lower() == ".svg":  # SVGはそのまま小さく出せるので作らない
+        return None
     ext = ".jpg" if kind == "bg" else ".png"
     # 名前に元の画像の中身の印（ハッシュ）を入れる。同じ名前で画像を差し替えても、作り直しが要るかが分かる
     mark = hashlib.sha1(src.read_bytes()).hexdigest()[:8]
@@ -159,7 +173,7 @@ def list_presets(d):
         except Exception as e:
             print(f"注意: {f} が読めません（一覧に入れません）: {e}", file=sys.stderr)
             continue
-        item = {"id": nfc(f.stem), "template": data["template"]}
+        item = {"id": nfc(f.stem), "template": data["template"], "sha": blob_sha(f)}
         if data.get("title"):
             item["title"] = str(data["title"])
         out.append(item)
@@ -192,7 +206,7 @@ def build():
             tdir = d / "_thumbs"
             keep = set()
             for f in files:
-                a = {"file": nfc(f.name), "kind": kind_of(f)}
+                a = {"file": nfc(f.name), "kind": kind_of(f), "sha": blob_sha(f)}
                 th = make_thumb(f, a["kind"], tdir)
                 if th:
                     a["thumb"] = th
@@ -204,11 +218,28 @@ def build():
                         t.unlink()
                 if not any(tdir.iterdir()):
                     tdir.rmdir()
-            order = {"bg": 0, "person": 1, "deco": 2}
+            order = {"bg": 0, "person": 1, "deco": 2, "logo": 3}
             assets.sort(key=lambda a: (order[a["kind"]], a["file"]))
             pj_out = {"id": nfc(d.name), "name": meta.get("name") or nfc(d.name), "colors": colors}
+            if pj.exists():
+                pj_out["rev"] = blob_sha(pj)
             if tone:
                 pj_out["tone"] = tone
+            # ブランドキットの残り（いつも使うロゴ・絵柄の説明・自分で入れた書体）。書き方は docs/トンマナの作り方.md
+            kit = meta.get("kit") if isinstance(meta.get("kit"), dict) else None
+            if kit:
+                kit = dict(kit)
+                fonts = []
+                for ft in kit.get("fonts") or []:
+                    if not isinstance(ft, dict) or not ft.get("file") or not ft.get("family"):
+                        continue
+                    fp = d / str(ft["file"])
+                    if fp.suffix.lower() not in FONT_EXTS or not fp.is_file():
+                        print(f"注意: 書体のファイルがありません: {fp}", file=sys.stderr)
+                        continue
+                    fonts.append({"family": str(ft["family"]), "file": str(ft["file"]), "sha": blob_sha(fp)})
+                kit["fonts"] = fonts
+                pj_out["kit"] = kit
             pj_out.update({"assets": assets, "presets": list_presets(d)})
             projects.append(pj_out)
     return {"projects": projects}

@@ -234,7 +234,8 @@ const toDataUrl = (blob) => new Promise((res, rej) => {
 async function prepare(blob, kind) {
   let out = blob;
   let keyed = false;
-  if (kind !== 'bg') {
+  // SVG（ロゴ）は、そのまま使う（緑抜き・余白の切り落としはしない）
+  if (kind !== 'bg' && !/svg/.test(blob.type)) {
     const bmp = await createImageBitmap(blob);
     const sc = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
     const w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
@@ -288,6 +289,7 @@ export function loadThumb(key, src, kind) {
   if (!thumbs.has(k)) {
     const job = thumbQueue.then(async () => {
       const blob = typeof src === 'string' ? await fetch(src).then((r) => r.blob()) : src;
+      if (/svg/.test(blob.type)) return URL.createObjectURL(blob);
       const bmp = await createImageBitmap(blob);
       // 2倍の大きさで抜いてから縮める（ふちがなめらかになる）
       const sc = Math.min(1, (THUMB_SIDE * (kind === 'bg' ? 1 : 2)) / Math.max(bmp.width, bmp.height));

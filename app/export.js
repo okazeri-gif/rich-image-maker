@@ -20,11 +20,12 @@ function parseFaces(css) {
     const b = m[1];
     const family = (/font-family:\s*['"]?([^;'"]+)['"]?/.exec(b) || [])[1];
     const url = (/url\(\s*['"]?([^)'"]+)['"]?\s*\)/.exec(b) || [])[1];
+    const format = (/format\(\s*['"]?([^)'"]+)['"]?\s*\)/.exec(b) || [])[1] || 'woff2';
     if (!family || !url) continue;
     const ws = ((/font-weight:\s*([^;]+)/.exec(b) || [])[1] || '400').trim().split(/\s+/).map(Number);
     const ur = (/unicode-range:\s*([^;]+)/.exec(b) || [])[1];
     faces.push({
-      family: family.trim(), url, wlo: ws[0], whi: ws[1] || ws[0],
+      family: family.trim(), url, format, wlo: ws[0], whi: ws[1] || ws[0],
       style: ((/font-style:\s*([^;]+)/.exec(b) || [])[1] || 'normal').trim(),
       ranges: ur ? parseRange(ur) : [[0, 0x10ffff]], rangeText: ur,
     });
@@ -101,7 +102,7 @@ export async function buildFontCss(root, fontCss) {
   }
   const out = await Promise.all([...pick.values()].map(async (f) => {
     const data = await fetchData(f.url);
-    return `@font-face{font-family:"${f.family}";font-style:${f.style};font-weight:${f.w};src:url(${data}) format("woff2");${f.rangeText ? `unicode-range:${f.rangeText};` : ''}}`;
+    return `@font-face{font-family:"${f.family}";font-style:${f.style};font-weight:${f.w};src:url(${data}) format("${f.format}");${f.rangeText ? `unicode-range:${f.rangeText};` : ''}}`;
   }));
   return out.join('\n');
 }

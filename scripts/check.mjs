@@ -4,6 +4,9 @@
 //   PW_DIR=/path/to/node_modules/の親 node scripts/check.mjs [sample|thumb|long|colors|empty|new|green|proto|all]
 //   tone ＝ トンマナの見本を docs/check/ に置く（アジセラで型1〜6・横に並べた1枚・BIBIで型1・5・6・文字の飾りの見本・飾りパネルの画面）
 //   new ＝ 型4〜6の見本を docs/check/ に置く（アジセラ・BIBIの色で各1枚＋リッチメニューをスマホ幅に縮めたもの）
+//   kit ＝ ブランドキットまわりの見本を docs/check/ に置く（ブランドキットの画面・素材を入れる窓・Geminiに渡す文・ロゴを入れた型1〜6。
+//          自分でリポジトリの写しを配るので、python3 -m http.server は要らない。BASE_OLD を付けると、型1のアジセラの「直す前と後」も作る）
+//   manual ＝ 使い方マニュアル（manual.html）に載せる画面の写しを docs/manual/ に作り直す
 //   直す前と後を並べる： BASE_OLD=http://localhost:8766/ PW_DIR=… node scripts/check.mjs finish
 //     （BASE_OLD は、直す前のコミットを別のフォルダに出して配ったもの。docs/check/ に3枚できる）
 // playwright-core が要る（npm i playwright-core を、どこか別のフォルダで）。
@@ -12,6 +15,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startDev, TEST_TOKEN } from './devserver.mjs';
 
 const require = createRequire(path.join(process.env.PW_DIR || process.cwd(), 'x.js'));
 const { chromium } = require('playwright-core');
@@ -320,6 +324,194 @@ if (what === 'tone') {
     await page.close();
     console.log('saved docs/check/17_deco_panel.png');
   }
+}
+
+// ブランドキットまわりの見本（docs/check/ に置く）
+if (what === 'kit') {
+  const DOCS = path.join(ROOT, 'docs', 'check');
+  const dev = await startDev();
+  const kctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 1 });
+  await kctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+  await kctx.addInitScript(([api, tok]) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); localStorage.setItem('rim.token', tok); }, [dev.api, TEST_TOKEN]);
+  const openK = async (q) => {
+    const page = await kctx.newPage();
+    page.on('console', (m) => { if (m.type() === 'error') console.log('  [console]', m.text()); });
+    page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
+    await page.goto(`${dev.base}?${q}`);
+    await page.evaluate(() => window.RIM.ready);
+    await page.evaluate(() => window.RIM.S.fontsReady);
+    return page;
+  };
+  const LOGO = (fill, ink) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96"><rect x="2" y="2" width="356" height="92" rx="18" fill="${fill}"/><circle cx="50" cy="48" r="26" fill="${ink}"/><text x="92" y="64" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="46" fill="${ink}" letter-spacing="3">LOGO 見本</text></svg>`);
+  const KOKUCHI = { template: 'kokuchi', values: { kicker: '作業の9割はAIにお任せ！', headline: 'スマホ1台ではじめる\n__**Shopee物販**の**はじめ方**__', event: '無料オンライン\n説明会\n開催決定', month: '1', day: '10', weekday: '土', time: '20時〜', note: 'ZOOMにて開催／参加費無料', tag: '今すぐタップして', button: '無料で参加枠を確保する' } };
+  const TOKUCHO = { template: 'tokucho-3', values: { band: 'LINE登録で無料プレゼント', kicker: 'はじめてでも安心してはじめられる', headline: '選ばれる**3つの理由**', cards: [{ title: 'AIにお任せ', desc: '出品の作業は\n**9割をAI**が\nやってくれる' }, { title: '海外に売れる', desc: '日本の商品が\n**マレーシア**で\n人気' }, { title: '個別サポート', desc: 'はじめの出品まで\n**マンツーマン**で\n伴走' }], catch: 'まずは**無料**の説明会へ', button: '無料で参加枠を確保する' } };
+  const put = async (page, p) => { await page.evaluate(async (p) => { await window.RIM.applyPreset(p, ''); await window.RIM.S.fontsReady; }, p); };
+
+  // 1. ブランドキットを開いた画面（アジセラ）
+  {
+    const page = await openK('project=ajisera');
+    await put(page, KOKUCHI);
+    await page.click('#kit > summary');
+    await page.waitForSelector('#kitParts .kp-opt');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(DOCS, '18_kit_open.png') });
+    await page.evaluate(() => document.querySelector('#kitFonts').closest('.ks').scrollIntoView({ block: 'start' }));
+    await page.click('#kitFonts .fp-btn[data-role="display"]');
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(DOCS, '18b_kit_fonts.png') });
+    await page.click('#kitFonts .fp-btn[data-role="display"]');
+    await page.evaluate(() => document.querySelector('#kitParts').closest('.ks').scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(DOCS, '18c_kit_parts.png') });
+    // 3. 「Geminiに渡す文」をコピーしたところ（背景・人物・飾りの3つの中身は _check/gemini_*.txt にも置く）
+    for (const [k] of [['bg'], ['person'], ['deco']]) fs.writeFileSync(path.join(OUT, `gemini_${k}.txt`), await page.evaluate((k) => window.RIM.gemText(k), k));
+    await page.selectOption('#gemKind', 'person');
+    await page.click('#gemCopy');
+    await page.evaluate(() => document.querySelector('#kitArt').closest('.ks').scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(DOCS, '20_gemini_copy.png') });
+    const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    console.log('saved docs/check/18_kit_open.png 18b 18c 20_gemini_copy.png', clip.includes('#00FF00') ? '（コピーの中身に緑の指定あり）' : '（クリップボードは読めず）');
+    // 2. 素材を入れて種類を選んでいる画面
+    await page.evaluate(() => document.querySelector('#kitAssets').closest('.ks').scrollIntoView({ block: 'start' }));
+    await page.setInputFiles('#kitAssetFile', [
+      { name: 'Gemini_背景.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(ROOT, 'assets/bibi/bg_pink.jpg')) },
+      { name: 'Gemini_キャラ.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(ROOT, 'assets/bibi/person_green.jpg')) },
+      { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: LOGO('#1c3355', '#f8d874') },
+    ]);
+    await page.waitForFunction(() => document.querySelectorAll('#intake .in-row').length === 3 && [...document.querySelectorAll('#intake .in-thumb')].every((t) => t.style.backgroundImage));
+    await page.focus('#intake .in-kind');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(DOCS, '19_intake.png') });
+    console.log('saved docs/check/19_intake.png');
+    await page.close();
+  }
+  // 5. ロゴを入れた型1〜6（アジセラ・BIBI）
+  for (const [pj, logo] of [['ajisera', LOGO('#ffffff', '#1c3355')], ['bibi', LOGO('#ffffff', '#d51f58')]]) {
+    const SRC = pj === 'ajisera'
+      ? [['kokuchi', KOKUCHI], ['tokuten-list', '5dai-tokuten'], ['tokucho-3', TOKUCHO], ['event-multi', 'setsumeikai-2kaijo'], ['banner-wide', 'kinkyu-banner'], ['menu-2x2', 'richmenu']]
+      : TPLS.map((t) => [t, null]);
+    const files = [];
+    for (const [t, src] of SRC) {
+      const page = await openK(typeof src === 'string' ? `project=${pj}&preset=${src}` : `project=${pj}&t=${t}`);
+      if (src && typeof src !== 'string') await put(page, src);
+      await page.evaluate(async (b64) => {
+        const blob = await fetch(`data:image/svg+xml;base64,${b64}`).then((r) => r.blob());
+        const [a] = window.RIM.addSession([{ key: 'logo', name: 'logo_mihon.svg', kind: 'logo', blob }]);
+        window.RIM.S.session.length = 1;
+        await window.RIM.pickAsset('logo', a);
+        await window.RIM.S.fontsReady;
+      }, logo.toString('base64'));
+      const f = `logo_${pj}_${t}.png`;
+      await save(page, f);
+      files.push(f);
+      await page.close();
+    }
+    await sheet(path.join(DOCS, pj === 'ajisera' ? '22_logo_all_ajisera.png' : '22b_logo_all_bibi.png'), files, { height: 640, bg: '#555' });
+  }
+  // 4. 型1（告知型）のアジセラ：直す前と後
+  if (process.env.BASE_OLD) {
+    const shot = async (base, q) => {
+      const page = await ctx.newPage();
+      await page.goto(`${base}?${q}`);
+      await page.evaluate(() => window.RIM.ready);
+      await put(page, KOKUCHI);
+      const data = await page.evaluate(async () => { const b = await window.RIM.makePng(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); });
+      await page.close();
+      return data;
+    };
+    const [o, n] = [await shot(process.env.BASE_OLD, 'project=ajisera'), await shot(dev.base, 'project=ajisera')];
+    const page = await ctx.newPage();
+    const ref = `data:image/jpeg;base64,${fs.readFileSync(path.join(ROOT, 'docs/ref/ajisera_kotei-banner.jpg')).toString('base64')}`;
+    const cell = (label, src) => `<figure style="margin:0"><figcaption style="font:700 22px/1.4 'Hiragino Sans',sans-serif;color:#fff;padding:0 0 8px">${label}</figcaption><img src="${src}" style="height:900px;display:block"></figure>`;
+    await page.setContent(`<body style="margin:0;background:#444"><div id="s" style="display:inline-flex;gap:16px;padding:16px;background:#444;align-items:flex-start">${cell('手本（固定投稿のバナー）', ref)}${cell('直す前', o)}${cell('直した後（見出しの下線を軽く・地を手本寄りに）', n)}</div></body>`);
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+    await (await page.$('#s')).screenshot({ path: path.join(DOCS, '21_kokuchi_ajisera_before-after.png') });
+    await page.close();
+    console.log('saved docs/check/21_kokuchi_ajisera_before-after.png');
+  }
+  await kctx.close();
+  dev.close();
+}
+
+// 使い方マニュアルの画面の写し（docs/manual/ に置く）
+if (what === 'manual') {
+  const DIR = path.join(ROOT, 'docs', 'manual');
+  fs.mkdirSync(DIR, { recursive: true });
+  const dev = await startDev();
+  const mctx = await browser.newContext({ viewport: { width: 1320, height: 860 }, deviceScaleFactor: 1 });
+  await mctx.addInitScript((api) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); }, dev.api);
+  const page = await mctx.newPage();
+  page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
+  const shot = async (name, sel) => { await page.waitForTimeout(350); if (sel) await (await page.$(sel)).screenshot({ path: path.join(DIR, name) }); else await page.screenshot({ path: path.join(DIR, name) }); console.log('saved docs/manual/' + name); };
+  const top = (sel) => page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'start' }), sel);
+  await page.goto(`${dev.base}?project=ajisera&preset=5dai-tokuten`);
+  await page.evaluate(() => window.RIM.ready);
+  await page.evaluate(() => window.RIM.S.fontsReady);
+  // 1 鍵
+  await shot('1_top.png');
+  await page.click('#openSettings');
+  await page.click('#settings .howkey summary');
+  await shot('1_settings.png', '#settings');
+  await page.fill('#tokenInput', TEST_TOKEN);
+  await page.click('#tokenSave');
+  await page.waitForFunction(() => document.querySelector('#tokenMsg').textContent.includes('登録しました'));
+  await page.click('#settings .howkey summary');
+  await shot('1_settings_done.png', '#settings');
+  await page.click('#settingsClose');
+  // 2 案件
+  await shot('2_project.png', '#panel .step');
+  await page.selectOption('#project', '__new');
+  await page.waitForSelector('#askBox .modal-input');
+  await page.fill('#askBox .modal-input', '〇〇スクール');
+  await shot('2_new.png', '#askBox');
+  await page.keyboard.press('Escape');
+  // 3 ブランドキット
+  await page.click('#kit > summary');
+  await page.waitForSelector('#kitParts .kp-opt');
+  await page.waitForTimeout(900);
+  await shot('3_kit.png');
+  await top('#kitFonts');
+  await page.click('#kitFonts .fp-btn[data-role="display"]');
+  await page.waitForTimeout(700);
+  await shot('3_fonts.png');
+  await page.click('#kitFonts .fp-btn[data-role="display"]');
+  await page.evaluate(() => document.querySelector('#kitParts').closest('.ks').scrollIntoView({ block: 'start' }));
+  await shot('3_parts.png');
+  // 4 Gemini・素材
+  await page.selectOption('#gemKind', 'person');
+  await page.click('#gemCopy');
+  await page.evaluate(() => document.querySelector('#kitArt').closest('.ks').scrollIntoView({ block: 'start' }));
+  await shot('4_gemini.png');
+  await page.evaluate(() => document.querySelector('#kitAssets').closest('.ks').scrollIntoView({ block: 'start' }));
+  await page.setInputFiles('#kitAssetFile', [
+    { name: 'Gemini_背景.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(ROOT, 'assets/bibi/bg_pink.jpg')) },
+    { name: 'Gemini_キャラ.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(ROOT, 'assets/bibi/person_green.jpg')) },
+  ]);
+  await page.waitForFunction(() => document.querySelectorAll('#intake .in-row').length === 2 && [...document.querySelectorAll('#intake .in-thumb')].every((t) => t.style.backgroundImage));
+  await shot('4_intake.png');
+  await page.click('#inSave');
+  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('保存しました'));
+  await shot('4_assets.png');
+  await page.click('#kit > summary');
+  // 5 型と文言
+  await page.evaluate(() => document.querySelectorAll('#panel .step')[1].scrollIntoView({ block: 'start' }));
+  await shot('5_template.png');
+  await page.evaluate(() => { document.querySelector('#decoBar').scrollIntoView({ block: 'start' }); window.RIM.select('headline', 0, 4); });
+  await shot('5_deco.png');
+  // 6 書き出し
+  await shot('6_download.png', '.actions');
+  // 7 文言セット
+  await page.evaluate(() => document.querySelector('.preset-out').scrollIntoView({ block: 'end' }));
+  await page.click('#savePreset');
+  await page.waitForSelector('#askBox .modal-input');
+  await page.fill('#askBox .modal-input', '1月の特典の案内');
+  await shot('7_preset_save.png');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.querySelector('.preset-row').scrollIntoView({ block: 'center' }));
+  await shot('7_preset_open.png', '.preset-row');
+  await mctx.close();
+  dev.close();
 }
 
 if (want('green') || want('proto')) {

@@ -9,7 +9,8 @@
     "Noto Sans JP": [500, 700, 900]
   },
   "fields": [
-    { "id": "bg", "label": "背景（無しなら案件の色）", "type": "image", "kind": "bg" },
+    { "id": "bg", "box": [1040, 1040], "label": "背景（無しなら案件の色）", "type": "image", "kind": "bg" },
+    { "id": "logo", "label": "ロゴ（入れるときだけ選ぶ）", "type": "image", "kind": "logo" },
     { "id": "band", "label": "上の帯（空欄なら消える）", "type": "text", "deco": ["color", "size"], "fitMin": 0.45, "sample": "本日締切！" },
     { "id": "kicker", "label": "小見出し", "type": "text", "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.5, "sample": "はじめてでも安心して続けられる" },
     { "id": "headline", "label": "大見出し（1行）", "type": "text", "deco": ["em", "color", "size"], "sizeAdjust": true, "fitMin": 0.45, "sample": "選ばれる**3つの理由**" },
@@ -17,7 +18,7 @@
       "fields": [
         { "id": "title", "label": "カードの見出し", "type": "text", "deco": ["color", "size"], "fitMin": 0.45, "sample": "見出し" },
         { "id": "desc", "label": "説明（2〜3行）", "type": "multiline", "rows": 3, "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.45, "sample": "説明を2〜3行で" },
-        { "id": "image", "label": "画像（任意）", "type": "image", "kind": "any" }
+        { "id": "image", "box": [290, 300], "label": "画像（任意）", "type": "image", "kind": "any" }
       ],
       "sample": [
         { "title": "完全オンライン", "desc": "スマホひとつで\nいつでも**どこでも**\n学べる", "image": null },

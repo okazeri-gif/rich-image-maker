@@ -58,3 +58,6 @@
 .tpl-kokuchi .tag{position:absolute;left:0;top:1098px;width:1040px;display:flex;justify-content:center;z-index:6}
 .tpl-kokuchi .tag>span{display:block;min-width:268px;max-width:520px;height:40px;padding:0 30px;border-radius:20px;white-space:nowrap;text-align:center;
   font-family:var(--t-font);font-weight:900;font-size:calc(24px*var(--fit,1));line-height:40px;letter-spacing:.06em}
+
+/* ロゴ（入れたときだけ）：左上。小見出しの上の空き */
+.tpl-kokuchi .logo{position:absolute;left:44px;top:26px;z-index:6;max-width:300px;max-height:66px}

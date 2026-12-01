@@ -14,18 +14,20 @@
 <header class="top">
   <h1>リッチ画像メーカー</h1>
   <p>案件と型を選んで、文言を打つだけ。右の見た目のまま画像（PNG・JPEG）になります。</p>
+  <nav class="top-nav">
+    <span id="keyState" class="key-state"></span>
+    <a href="manual.html" target="_blank" rel="noopener" id="manualLink" class="top-link">使い方</a>
+    <button type="button" id="openSettings" class="top-link">設定</button>
+  </nav>
 </header>
 <main class="main">
   <section class="panel" id="panel">
     <div class="step">
       <h2><b>1</b>案件</h2>
       <select id="project" class="select"></select>
-      <details class="colors">
-        <summary>トンマナの色を試しに変える<span id="colorDots" class="dots"></span></summary>
-        <div id="colorInputs" class="color-grid"></div>
-        <p class="hint">ここでの変更はこの場かぎり。ずっと使うなら、下を <code id="pjPath"></code> に貼ります。</p>
-        <div class="copyrow"><textarea id="colorJson" readonly rows="8" spellcheck="false"></textarea>
-          <div class="copybtns"><button type="button" id="copyColors" class="mini">コピー</button><button type="button" id="resetColors" class="mini ghost">元に戻す</button></div></div>
+      <details class="kit" id="kit">
+        <summary>ブランドキット<span id="kitDots" class="dots"></span><span id="kitDirty" class="tagx" hidden>未保存</span><small>ロゴ・カラー・フォント・素材</small></summary>
+        <div id="kitBody"></div>
       </details>
     </div>
     <div class="step">
@@ -61,9 +63,11 @@
       </div>
       <div id="form"></div>
       <div class="preset-out">
-        <button type="button" id="exportPreset" class="mini ghost">この内容を文言セットとして書き出す</button>
+        <button type="button" id="savePreset" class="mini">この内容を文言セットとして保存</button>
+        <p class="hint" id="savePresetNote" hidden>設定で鍵を登録すると保存できます。</p>
+        <button type="button" id="exportPreset" class="mini ghost">書き出す（コピー）</button>
         <div id="presetOut" hidden>
-          <p class="hint">コピーしました。チャットに貼って渡すと、<code id="presetPath"></code> として保存され、次から「保存した文言」で選べます。<span id="presetSkip"></span></p>
+          <p class="hint">コピーしました（鍵が無いとき用）。チャットに貼って渡すと、<code id="presetPath"></code> として保存してもらえます。<span id="presetSkip"></span></p>
           <textarea id="presetJson" readonly rows="7" spellcheck="false"></textarea>
         </div>
       </div>

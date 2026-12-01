@@ -70,3 +70,8 @@
 .tpl-tokucho-3 .btn .label{position:relative;z-index:1;max-width:660px;font-size:calc(48px*var(--fit,1));line-height:1.45;letter-spacing:.06em;white-space:nowrap}
 .tpl-tokucho-3 .btn .arrow{position:relative;z-index:1;flex:none;width:58px;height:58px;display:flex;align-items:center;justify-content:center}
 .tpl-tokucho-3 .btn .arrow svg{width:27px;height:27px;stroke:currentColor}
+
+/* ロゴ（入れたときだけ）：左上。上の帯があるときは帯の左に入り、帯の文字はその分せまくなる */
+.tpl-tokucho-3 .logo{position:absolute;left:34px;top:8px;z-index:6;max-width:220px;max-height:40px}
+.tpl-tokucho-3.has-band .logo{left:28px;top:44px;transform:translateY(-50%);max-width:150px;max-height:60px}
+.tpl-tokucho-3.has-band.has-logo .band>span{max-width:600px}

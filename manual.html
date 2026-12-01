@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>使い方｜リッチ画像メーカー</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#1f2430;background:#f4f5f8;font-size:16px;line-height:1.85}
+header{background:#fff;border-bottom:1px solid #dfe3ea;padding:22px 24px}
+header h1{margin:0 auto;max-width:900px;font-size:24px}
+header p{margin:6px auto 0;max-width:900px;color:#5d6577;font-size:14.5px}
+main{max-width:900px;margin:0 auto;padding:24px 24px 80px}
+nav.toc{background:#fff;border:1px solid #e1e5ec;border-radius:12px;padding:16px 22px;margin-bottom:28px}
+nav.toc b{font-size:14px;color:#5d6577}
+nav.toc ol{margin:6px 0 0;padding-left:22px}
+nav.toc a{color:#1f4fa8}
+section{background:#fff;border:1px solid #e1e5ec;border-radius:12px;padding:22px 26px 26px;margin-bottom:22px;scroll-margin-top:12px}
+h2{margin:0 0 14px;font-size:20px;display:flex;align-items:center;gap:10px}
+h2 i{flex:none;font-style:normal;display:inline-flex;width:32px;height:32px;border-radius:50%;background:#1f2430;color:#fff;align-items:center;justify-content:center;font-size:16px}
+h3{margin:22px 0 6px;font-size:16.5px}
+ol.steps{margin:0;padding-left:24px}
+ol.steps>li{margin-bottom:10px}
+p{margin:8px 0}
+.btn{display:inline-block;font-weight:700;background:#eef0f4;border:1px solid #cfd5df;border-radius:6px;padding:0 7px;line-height:1.6;font-size:.94em;white-space:nowrap}
+figure{margin:14px 0 18px}
+figure img{display:block;max-width:100%;height:auto;border:1px solid #d5dae3;border-radius:8px;box-shadow:0 4px 14px rgba(20,30,60,.08)}
+figcaption{font-size:13px;color:#6b7385;margin-top:5px}
+.note{background:#fff8e6;border:1px solid #f0d58a;border-radius:8px;padding:10px 14px;font-size:14.5px;margin:12px 0}
+.warn{background:#fff1f1;border-color:#eeb4b4}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0}
+th,td{border:1px solid #dfe3ea;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f4f5f8;white-space:nowrap}
+dl{margin:0}
+dt{font-weight:700;margin-top:14px}
+dd{margin:2px 0 0}
+a{color:#1f4fa8}
+.back{display:inline-block;margin-top:6px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>リッチ画像メーカーの使い方</h1>
+  <p>上から順にやれば、画像が1枚できあがります。画面に出ている言葉のとおりに書いてあります。　<a href="./" class="back">← ツールにもどる</a></p>
+</header>
+<main>
+<nav class="toc">
+  <b>もくじ</b>
+  <ol>
+    <li><a href="#s1">はじめに1回だけ：鍵を登録する</a></li>
+    <li><a href="#s2">案件を選ぶ・新しく作る</a></li>
+    <li><a href="#s3">ブランドキットを登録する</a></li>
+    <li><a href="#s4">Geminiで素材を作って、入れる</a></li>
+    <li><a href="#s5">型を選んで、文言を打つ</a></li>
+    <li><a href="#s6">書き出す（PNG・JPEG）</a></li>
+    <li><a href="#s7">文言セットとして保存する・あとで開く</a></li>
+    <li><a href="#s8">困ったとき</a></li>
+  </ol>
+</nav>
+
+<section id="s1">
+  <h2><i>1</i>はじめに1回だけ：鍵を登録する</h2>
+  <p>このツールは、画面の<span class="btn">保存</span>を押すと、ツールの置き場（GitHub）に直接しまいます。そのための「鍵」を、使うパソコンのブラウザごとに1回だけ登録します。</p>
+  <p>鍵が無くても、見る・試す・画像を書き出すことはできます。<b>残す（保存する）ときだけ</b>鍵が要ります。</p>
+  <ol class="steps">
+    <li>画面の右上の<span class="btn">設定</span>を押す。</li>
+    <li>「鍵の作り方（GitHubの画面で）」を開いて、書いてある順に鍵を作る（GitHubの画面は英語です。項目の名前は、設定の窓に書いてあるとおりです）。</li>
+    <li>できた <code>github_pat_</code> で始まる文字をコピーして、設定の窓の欄に貼り、<span class="btn">登録</span>を押す。</li>
+    <li>「登録しました。これで「保存」が押せます。」と出たら終わり。右上の<span class="btn">設定</span>の丸が緑になります。</li>
+  </ol>
+  <figure><img src="docs/manual/1_settings.png" alt="設定の窓。鍵を貼る欄と、鍵の作り方"><figcaption>右上の「設定」を押すと出る窓。下に、鍵の作り方が順番に書いてあります。</figcaption></figure>
+  <figure><img src="docs/manual/1_settings_done.png" alt="鍵を登録したあとの設定の窓"><figcaption>登録できたところ。</figcaption></figure>
+  <div class="note warn">鍵は人に見せない・チャットやメールに貼らない。鍵は、登録したブラウザの中だけに覚えています。別のパソコン・別のブラウザで使うときは、そこでもう一度登録します。</div>
+</section>
+
+<section id="s2">
+  <h2><i>2</i>案件を選ぶ・新しく作る</h2>
+  <ol class="steps">
+    <li>左上の「1 案件」のプルダウンで、案件を選ぶ。</li>
+    <li>新しい案件を作るときは、プルダウンのいちばん下の「＋ 新しい案件を作る」を選ぶ。</li>
+    <li>案件の名前を入れて<span class="btn">作る</span>。入れるのは名前だけです。</li>
+  </ol>
+  <figure><img src="docs/manual/2_project.png" alt="1 案件のプルダウンと、ブランドキット"><figcaption>「1 案件」。その下に「ブランドキット」があります。</figcaption></figure>
+  <figure><img src="docs/manual/2_new.png" alt="新しい案件を作る窓"><figcaption>「＋ 新しい案件を作る」を選ぶと出る窓。</figcaption></figure>
+  <p>作った直後は、既定の色と飾り方で始まります。次の「ブランドキット」で、その案件の色やフォントを決めます。</p>
+</section>
+
+<section id="s3">
+  <h2><i>3</i>ブランドキットを登録する</h2>
+  <p>ブランドキットは、その案件の「トンマナ」（色・フォント・飾り方）をしまっておく所です。1回決めておけば、どの型を選んでも同じ見た目で出ます。</p>
+  <ol class="steps">
+    <li>「1 案件」の下の<span class="btn">ブランドキット</span>を押して開く。</li>
+    <li>上から順に決める。<b>変えた所は、すぐ右の画像に出ます。</b>
+      <ul>
+        <li><b>1 ロゴ</b>：<span class="btn">＋ ロゴを入れる</span>から画像を入れる（何枚でも）。よく使う1枚は「☆ いつも使う」を押して印を付ける。</li>
+        <li><b>2 カラー</b>：色の四角を押して選ぶか、右の欄に <code>#</code> と6けたを打つ。「自動」と出ている色は、ほかの色から自動で作られています（変えたいときだけ触る）。</li>
+        <li><b>3 フォント</b>：「本文」「見出し・ボタン」「見せ場の見出し」の3つを、プルダウンで選ぶ。名前がその書体の見た目で出ます。</li>
+        <li><b>4 部品の見た目</b>：見出し・帯・カード・ボタンなどの見た目を、小さな見本を押して選ぶ。</li>
+        <li><b>5 絵柄・キャラの説明</b>：Geminiに伝える文章（次の4で使います）。</li>
+        <li><b>6 素材</b>：その案件の背景・人物・飾りの一覧。</li>
+      </ul>
+    </li>
+    <li>いちばん上の<span class="btn">保存</span>を押す。「保存しました」と出たら終わり。</li>
+  </ol>
+  <figure><img src="docs/manual/3_kit.png" alt="ブランドキットを開いた画面"><figcaption>ブランドキットを開いたところ。上に「保存」「元に戻す」。</figcaption></figure>
+  <figure><img src="docs/manual/3_fonts.png" alt="フォントのプルダウン"><figcaption>3 フォント。名前が、その書体の見た目で並びます。</figcaption></figure>
+  <figure><img src="docs/manual/3_parts.png" alt="部品の見た目を選ぶ所"><figcaption>4 部品の見た目。黒い枠が、今選んでいるものです。</figcaption></figure>
+  <div class="note">保存していない変更があるあいだは、ブランドキットの見出しに赤い「未保存」が出ます。<span class="btn">元に戻す</span>を押すと、最後に保存した状態に戻ります。</div>
+  <h3>自分の書体を使いたいとき</h3>
+  <p>「3 フォント」の<span class="btn">＋ 自分の書体を入れる</span>から、書体のファイル（TTF・OTF・WOFF・WOFF2）を入れます。<b>使ってよい書体か（商用で使えるか・画像に使ってよいか）を確かめてから</b>入れてください。入れた書体は、その案件のプルダウンのいちばん上に出ます。</p>
+</section>
+
+<section id="s4">
+  <h2><i>4</i>Geminiで素材を作って、入れる</h2>
+  <p>絵（キャラ・背景・飾り）はGeminiで作り、このツールでは文字を載せて仕上げます。Geminiには<b>文字なし</b>の絵を作ってもらいます。</p>
+  <ol class="steps">
+    <li>ブランドキットの「5 絵柄・キャラの説明」で、「作る素材」（背景／人物・キャラ／飾り）を選ぶ。</li>
+    <li><span class="btn">Geminiに渡す文をコピー</span>を押す。色・雰囲気・大きさ・「文字を入れない」「人物は緑の背景で」といった決まりが、まとめてコピーされます。</li>
+    <li>Geminiを開いて、コピーした文を貼って送る。</li>
+    <li>できた画像を保存する（または画像をコピーする）。</li>
+    <li>このツールにもどって、<span class="btn">＋ 素材を入れる</span>に画像をドラッグする（クリックして選んでもよい。Geminiで画像をコピーしたなら、このツールの画面で <b>Ctrl＋V（Macは ⌘＋V）</b>で貼り付けてもよい）。何枚まとめてでも入ります。</li>
+    <li>出てきた窓で、1枚ずつ「種類」（背景／人物・キャラ／飾り／ロゴ）を確かめる。名前は自動で付きます。</li>
+    <li><span class="btn">保存</span>を押す。すぐに型で使えます。</li>
+  </ol>
+  <figure><img src="docs/manual/4_gemini.png" alt="Geminiに渡す文をコピーしたところ"><figcaption>「Geminiに渡す文をコピー」を押したところ。コピーされた文が下に出ます。</figcaption></figure>
+  <figure><img src="docs/manual/4_intake.png" alt="素材を入れる窓"><figcaption>「素材を入れる」の窓。種類を選んで「保存」。</figcaption></figure>
+  <figure><img src="docs/manual/4_assets.png" alt="保存した素材が一覧に出たところ"><figcaption>保存すると「6 素材」に並びます。</figcaption></figure>
+  <div class="note">人物・キャラの背景が緑一色なら、このツールが自動で緑を抜きます（透明の画像を別に作らなくてよい）。<br>
+  <span class="btn">保存しないで試す</span>を押すと、その場だけ使えます（「未保存」の札が付き、再読み込みで消えます）。気に入ったら、すぐ下の<span class="btn">保存</span>で残せます。<br>
+  素材を消すときは、ブランドキットの「6 素材」で、その素材の<span class="btn">消す</span>。</div>
+</section>
+
+<section id="s5">
+  <h2><i>5</i>型を選んで、文言を打つ</h2>
+  <ol class="steps">
+    <li>「2 型とサイズ」で、型を選ぶ。</li>
+    <li>「3 素材と文言」の「素材」で、背景や人物を選ぶ（「なし」も選べます）。ロゴを入れたいときは、「ロゴ」で選ぶ。</li>
+    <li>「文言」の欄に、文字を打つ。右の画像にすぐ出ます。長すぎると自動で小さくなり、それでも入らないと欄の下に赤い注意が出ます。</li>
+    <li>人物の位置や大きさは、いちばん下の「微調整」で動かす。</li>
+  </ol>
+  <figure><img src="docs/manual/5_template.png" alt="型とサイズ・素材と文言"><figcaption>「2 型とサイズ」と「3 素材と文言」。</figcaption></figure>
+  <h3>文字を飾る（強調・太字・下線・色・大きさ）</h3>
+  <ol class="steps">
+    <li>うすい色の枠の入力欄で、飾りたい文字をなぞって選ぶ。</li>
+    <li>上の「文字の飾り」のボタン（<span class="btn">強調</span><span class="btn">太字</span><span class="btn">下線</span><span class="btn">小</span><span class="btn">大</span><span class="btn">特大</span>・色の丸）を押す。</li>
+    <li>やめるときは、同じ文字を選んでもう一度押すか、<span class="btn">飾りを消す</span>。</li>
+  </ol>
+  <figure><img src="docs/manual/5_deco.png" alt="文字の飾りのボタン"><figcaption>文字を選んでから、上のボタンを押します。欄によって、押せるボタンがちがいます。</figcaption></figure>
+</section>
+
+<section id="s6">
+  <h2><i>6</i>書き出す（PNG・JPEG）</h2>
+  <p>右の画像の下の<span class="btn">PNGをダウンロード</span>か<span class="btn">JPEGをダウンロード</span>を押すと、見たままの画像が実寸で保存されます。</p>
+  <figure><img src="docs/manual/6_download.png" alt="ダウンロードのボタン"></figure>
+  <table>
+    <tr><th>どちらを使う？</th><th>向いている場面</th></tr>
+    <tr><td><b>JPEG</b></td><td>LINEで送る・貼るとき（軽い）。<b>リッチメニューは必ずJPEG</b>（1MB以下に自動で収めます）。</td></tr>
+    <tr><td><b>PNG</b></td><td>いちばんきれいに残したいとき・あとで別のソフトで加工するとき（重い）。</td></tr>
+  </table>
+  <h3>LINEのサイズの目安</h3>
+  <table>
+    <tr><th>使う場所</th><th>サイズ</th><th>このツールの型</th></tr>
+    <tr><td>リッチメッセージ（正方形）</td><td>1040×1040</td><td>3つの特徴カード型・イベント告知型</td></tr>
+    <tr><td>リッチメッセージ（縦長）</td><td>1040×1300</td><td>告知型・特典の一覧型</td></tr>
+    <tr><td>リッチメッセージ（横長）</td><td>1040×520</td><td>横長バナー型</td></tr>
+    <tr><td>リッチメニュー（大）</td><td>2500×1686・1MB以下</td><td>リッチメニュー 2×2型（下に「タップの範囲」の表が出ます。LINEの設定にそのまま写せます）</td></tr>
+  </table>
+</section>
+
+<section id="s7">
+  <h2><i>7</i>文言セットとして保存する・あとで開く</h2>
+  <p>今の文言と素材の組み合わせを、名前を付けて残せます。次から選ぶだけで同じ内容が入るので、日付だけ変えて作り直すときに便利です。</p>
+  <ol class="steps">
+    <li>「3 素材と文言」のいちばん下の<span class="btn">この内容を文言セットとして保存</span>を押す。</li>
+    <li>名前を入れて<span class="btn">保存</span>（日本語でよい）。同じ名前があるときは「上書きしますか」と聞かれます。</li>
+    <li>あとで開くときは、「3 素材と文言」のいちばん上の「保存した文言」のプルダウンで選ぶ。</li>
+  </ol>
+  <figure><img src="docs/manual/7_preset_save.png" alt="文言セットの名前を入れる窓"><figcaption>名前を入れて「保存」。</figcaption></figure>
+  <figure><img src="docs/manual/7_preset_open.png" alt="保存した文言のプルダウン"><figcaption>「保存した文言」で選ぶと、入力欄に流し込まれます。</figcaption></figure>
+  <div class="note">保存した文言セットは、数分後にできあがりの画像（PNGとJPEG）も自動で作られます。<br>「未保存」の素材は文言セットに入りません。先に素材を保存してください。</div>
+</section>
+
+<section id="s8">
+  <h2><i>8</i>困ったとき</h2>
+  <dl>
+    <dt>「保存」が押せない（うすくなっている）</dt>
+    <dd>鍵を登録していないブラウザです。右上の<span class="btn">設定</span>から、<a href="#s1">1の手順</a>で登録します。ブランドキットの「保存」は、変更が無いときも押せません。</dd>
+    <dt>「保存できませんでした。もう一度押してください。」と出る</dt>
+    <dd>ネットが切れたか、たまたま同じ時に別の保存が重なりました。もう一度押せば入ります。何度やってもだめなら、少し待ってからやり直してください。</dd>
+    <dt>「鍵がまちがっているか、期限が切れています」と出る</dt>
+    <dd>鍵の期限（1年）が切れました。<a href="#s1">1の手順</a>で新しい鍵を作り、<span class="btn">設定</span>で登録し直します。</dd>
+    <dt>「この鍵では書き込めません」と出る</dt>
+    <dd>鍵を作るときの選び方がちがっています。設定の窓の「鍵の作り方」のとおり、「Repository access」と「Contents」の「Read and write」を確かめて、作り直してください。</dd>
+    <dt>保存したのに、別のパソコンで見えない</dt>
+    <dd>保存してから、ほかのパソコンで見えるようになるまで数分かかります。少し待って、再読み込みしてください（保存したパソコンでは、すぐに見えます）。</dd>
+    <dt>画像が出ない・人物の緑が抜けない</dt>
+    <dd>使える形式は JPG・PNG・WebP（ロゴはSVGも）です。人物の背景は、ムラのない緑一色（#00FF00）にしてください。服や持ち物が緑だと、そこも抜けてしまいます。</dd>
+    <dt>文字がはみ出す・小さくなりすぎる</dt>
+    <dd>欄の下に赤く「長すぎます」と出たら、文字を減らすか、改行を入れてください。大見出しは、いちばん下の「微調整」の「文字の大きさ」（−／＋）でも変えられます。</dd>
+    <dt>フォントが変わらない・字が四角になる</dt>
+    <dd>ネットにつながっているかを確かめて、再読み込みしてください。自分で入れた書体に日本語の字が入っていないときは、無い字だけふつうのゴシック体で出ます。</dd>
+    <dt>まちがえて変えてしまった</dt>
+    <dd>ブランドキットは、保存する前なら<span class="btn">元に戻す</span>で戻せます。保存したあとに前の状態に戻したいときは、担当者に伝えてください（前の状態は置き場に残っています）。</dd>
+  </dl>
+</section>
+<p><a href="./">← ツールにもどる</a></p>
+</main>
+</body>
+</html>

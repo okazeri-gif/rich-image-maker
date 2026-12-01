@@ -3,11 +3,19 @@
 // 型（templates/）は骨組みだけを持ち、色・文字の飾り・帯・カード・ボタン・札・背景の飾りは、ここが決める。
 // 書き方は docs/トンマナの作り方.md。部品の見た目（スタイル）を足すときは、このファイルに足す。
 
+import { stack, FALLBACK } from './fonts.js';
+
 export const DEFAULT_COLORS = { main: '#2b4c9b', accent: '#d1a54f', text: '#1d2333', em: '#2b4c9b' };
 // 画面の「色を変える」に並べる順（名前は文字の色のボタン・文言セットの {main:語} にも使う）
 export const COLOR_KEYS = [
   ['main', '主役の色'], ['accent', 'アクセント（金の線・フチ）'], ['text', '文字の色'], ['em', '強調の色'],
   ['band', '濃い帯の色'], ['deep', 'いちばん濃い色（下の帯）'], ['badge', '目立たせる札の色'],
+];
+// ブランドキットの「カラー」に並べる順と、日本語の役割名（gold は6色の並び）
+export const KIT_COLORS = [
+  ['main', '主役の色', '地・番号の丸・ラベル'], ['band', '濃い帯の色', '上の帯'], ['deep', 'いちばん濃い色', '下の帯・締切の箱・ボタン'],
+  ['text', '文字の色', 'カードの中の文字'], ['em', '強調の色', 'カードの中の強調'], ['accent', 'アクセント', '金の線・フチ・マーカー'],
+  ['badge', '札の色', '目立たせる札'], ['gold', '金のグラデーション', '金の見出し・ボタンの文字（上から6色）'], ['edge', '金のフチ', '金の文字のまわりの濃いフチ'],
 ];
 // tone を書いていない案件は、これになる（＝4色だけの案件。BIBIの見た目）
 export const DEFAULT_TONE = {
@@ -97,6 +105,8 @@ export function toneFonts(tone) {
   add(tone.font.base, [500, 700, 900]);
   add(tone.font.display, [700, 900]);
   add(tone.font.hero, [700, 900]);
+  // 選んだ書体に無い字は Noto Sans JP で出す（端末ごとに字が変わらないように、必ず読み込む）
+  if (Object.keys(out).some((f) => !/^Noto (Sans|Serif) JP$/.test(f))) add(FALLBACK, [500, 700, 900]);
   return out;
 }
 export function mergeFonts(...maps) {
@@ -110,7 +120,7 @@ export function toneRoot(tone) {
   const c = tone.colors;
   const dark = tone.light.text ? '#1d2333' : c.text;
   const ex = tone.explicit;
-  const fam = (f) => `"${f}",${/Serif|明朝/.test(f) ? 'serif' : 'sans-serif'}`;
+  const fam = (f) => stack(f);
   const vars = {
     '--c-main': c.main, '--c-accent': c.accent, '--c-text': c.text, '--c-em': c.em,
     '--c-on-main': tone.light.main ? dark : '#fff',
@@ -151,7 +161,7 @@ const DEEP_GLOW = `drop-shadow(0 0 ${u(1.5)} ${C.d3}) drop-shadow(0 0 ${u(1.5)} 
 // 濃いフチ＋下に厚み＋やわらかい影（グラデーションの文字用。text-shadow が効かないので filter で付ける）
 const EDGE_3D = `drop-shadow(${u(1.6)} 0 0 ${C.edge}) drop-shadow(${u(-1.6)} 0 0 ${C.edge}) drop-shadow(0 ${u(1.6)} 0 ${C.edge}) drop-shadow(0 ${u(-1.6)} 0 ${C.edge}) drop-shadow(0 ${u(3.5)} 0 var(--t-edge-2)) drop-shadow(0 ${u(7)} ${u(7)} rgba(40,12,0,.38))`;
 
-function goldStops(tone) {
+export function goldStops(tone) {
   if (tone.gold) return tone.gold;
   const a = tone.colors.accent;
   return [mixHex(a, '#ffffff', 75), mixHex(a, '#ffffff', 35), mixHex(a, '#ffffff', 88), mixHex(a, '#ffffff', 8), mixHex(a, '#000000', 14), mixHex(a, '#ffffff', 38)];
@@ -231,7 +241,8 @@ export function toneCss(tone) {
     add(`.ul{position:relative;display:inline-block}
 .ul::after{content:"";position:absolute;left:-.03em;right:-.03em;bottom:.03em;height:.24em;border-radius:.06em;z-index:-1;background:${M(g[1], '#fff', 10)}}
 .t-card .ul::after,.t-paper .ul::after{background:${M(g[1], '#fff', 35)}}
-.t-h1 .ul::after,.t-on .ul::after{bottom:-.02em;height:.16em;background:#fff}
+.t-on .ul::after{bottom:-.02em;height:.16em;background:#fff}
+.t-h1 .ul::after{left:.02em;right:.02em;bottom:.04em;height:.05em;border-radius:.03em;background:linear-gradient(90deg,${A('#fff', 0)} 0%,${g[0]} 6%,#fff 50%,${g[0]} 94%,${A('#fff', 0)} 100%);box-shadow:0 ${u(1.5)} ${u(2)} ${A(C.edge, 45)}}
 .ul .ul::after{content:none}`);
   }
 
@@ -258,9 +269,13 @@ export function toneCss(tone) {
 .t-paper{background:linear-gradient(180deg,#fff 0%,${M(C.main, '#fff', 90)} 100%)}`);
   } else {
     // 主役の色と白。左上が主役の色、右下へ白く抜ける
+    // 右の中ほど〜右下が白く抜け、左と左下に主役の色が濃く残る。上にうすい光
     add(`.t-ground{background:
-  radial-gradient(ellipse at 96% 100%,#fff 0%,rgba(255,255,255,.92) 22%,rgba(255,255,255,0) 60%),
-  linear-gradient(118deg,${C.main} 0%,${M(C.main, '#fff', 8)} 40%,${M(C.main, '#fff', 42)} 70%,${M(C.main, '#fff', 78)} 100%)}
+  radial-gradient(ellipse 34% 20% at 50% 15%,rgba(255,255,255,.3) 0%,rgba(255,255,255,0) 100%),
+  radial-gradient(ellipse 62% 58% at 104% 48%,#fff 0%,rgba(255,255,255,.95) 34%,rgba(255,255,255,.55) 62%,rgba(255,255,255,0) 100%),
+  radial-gradient(ellipse 80% 46% at 96% 100%,#fff 0%,rgba(255,255,255,.9) 30%,rgba(255,255,255,0) 100%),
+  radial-gradient(ellipse 46% 40% at 0% 78%,${M(C.main, C.band, 26)} 0%,${A(C.main, 0)} 100%),
+  linear-gradient(112deg,${M(C.main, C.band, 10)} 0%,${C.main} 30%,${M(C.main, '#fff', 20)} 58%,${M(C.main, '#fff', 62)} 100%)}
 .t-hero{background:
   radial-gradient(ellipse at 50% var(--hero-y,52%),${M(C.main, '#fff', 30)} 0%,rgba(255,255,255,0) 58%),
   linear-gradient(118deg,${C.main} 0%,${M(C.main, '#fff', 6)} 55%,${M(C.main, '#fff', 30)} 100%);color:#fff}
@@ -412,11 +427,11 @@ export function fxHtml(tone, where, w, h, seed) {
   }
   if (kinds.includes('confetti')) {
     // 紙ふぶき：上と左右のふちに寄せて、小さな紙きれとリボンを散らす（カードや帯の後ろに隠れる分は見えない）
-    const n = Math.round(34 * dens * Math.max(0.6, k));
+    const n = Math.round(46 * dens * Math.max(0.6, k));
     for (let i = 0; i < n; i++) {
       const side = rnd();
       let x, y;
-      if (side < 0.34) { x = rnd() * 0.16; y = rnd(); } else if (side < 0.68) { x = 1 - rnd() * 0.16; y = rnd(); } else { x = rnd(); y = rnd() * 0.3; }
+      if (side < 0.3) { x = rnd() * 0.17; y = rnd() ** 1.4; } else if (side < 0.6) { x = 1 - rnd() * 0.17; y = rnd() ** 1.4; } else { x = rnd(); y = rnd() * rnd() * 0.42; }
       x *= w; y *= h;
       const rot = Math.round(rnd() * 360);
       const s = (0.7 + rnd() * 0.9) * Math.max(0.8, k);
@@ -431,7 +446,7 @@ export function fxHtml(tone, where, w, h, seed) {
     }
   }
   if (kinds.includes('glints')) {
-    const n = Math.round(7 * dens * Math.max(0.7, k));
+    const n = Math.round(10 * dens * Math.max(0.7, k));
     let d = '';
     for (let i = 0; i < n; i++) {
       const left = rnd() < 0.5;

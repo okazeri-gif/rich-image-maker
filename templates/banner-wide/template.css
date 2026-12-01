@@ -38,3 +38,8 @@
 .tpl-banner-wide .foot{position:absolute;left:0;bottom:0;width:1040px;height:84px;z-index:5;display:flex;align-items:center;justify-content:center}
 .tpl-banner-wide .foot>span{display:block;max-width:960px;white-space:nowrap;font-weight:700;font-size:calc(37px*var(--fit,1));line-height:1.3;letter-spacing:.06em}
 .tpl-banner-wide .foot .num{font-weight:900;font-size:1.22em}
+
+/* ロゴ（入れたときだけ）：左上。上の帯があるときは帯の左に入る。帯が無いときは、見出しを少し下げる */
+.tpl-banner-wide .logo{position:absolute;left:24px;top:38px;transform:translateY(-50%);z-index:6;max-width:180px;max-height:54px}
+.tpl-banner-wide.has-band.has-logo .band>span{max-width:560px}
+.tpl-banner-wide.no-band.has-logo .mid{top:72px}

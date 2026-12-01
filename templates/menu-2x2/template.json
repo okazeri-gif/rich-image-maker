@@ -12,7 +12,8 @@
     "Noto Sans JP": [700, 900]
   },
   "fields": [
-    { "id": "image", "label": "ヘッダーの左の画像（キャラクターや人物）", "type": "image", "kind": "any", "adjust": true },
+    { "id": "image", "box": [620, 540], "label": "ヘッダーの左の画像（キャラクターや人物）", "type": "image", "kind": "any", "adjust": true },
+    { "id": "logo", "label": "ロゴ（入れるときだけ選ぶ）", "type": "image", "kind": "logo" },
     { "id": "headline", "label": "大見出し（1行・12字まで）", "type": "text", "deco": ["em", "color", "size"], "sizeAdjust": true, "fitMin": 0.45, "sample": "**はじめての方**はこちら" },
     { "id": "sub", "label": "小見出し（1行・20字まで。空欄なら消える）", "type": "text", "deco": ["em", "b", "color"], "fitMin": 0.5, "sample": "気になるメニューをタップしてください" },
     { "id": "ribbon", "label": "1つ目のボタンのリボン（空欄なら、ほかと同じ見た目）", "type": "text", "fitMin": 0.6, "sample": "おすすめ" },
@@ -20,7 +21,7 @@
       "fields": [
         { "id": "label", "label": "小さいラベル（1行・8字まで）", "type": "text", "deco": ["color"], "fitMin": 0.55, "sample": "" },
         { "id": "title", "label": "大きい文言（2行まで・1行7字まで）", "type": "multiline", "rows": 2, "deco": ["em", "color", "size"], "fitMin": 0.3, "sample": "メニュー" },
-        { "id": "icon", "label": "左の画像（任意）", "type": "image", "kind": "any" }
+        { "id": "icon", "box": [300, 470], "label": "左の画像（任意）", "type": "image", "kind": "any" }
       ],
       "sample": [
         { "label": "まずはここから", "title": "無料説明会に\n参加する", "icon": null },

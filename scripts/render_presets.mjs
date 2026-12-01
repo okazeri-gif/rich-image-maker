@@ -8,7 +8,7 @@
 // playwright-core と Chrome が要る。配るサーバーはこの中で立てる（python3 -m http.server は要らない）。
 // push のあとは GitHub Actions（.github/workflows/manifest.yml）が同じものを走らせる。
 //
-// 「変わった」の見分け：文言セット・案件の色・案件の画像・型・app/ の中身から印（ハッシュ）を作り、
+// 「変わった」の見分け：文言セット・案件のトンマナ（project.json）・案件の画像と書体・型・app/ の中身から印（ハッシュ）を作り、
 // out/stamps.json に書いておく。印が同じで PNG と JPEG があれば作り直さない。
 
 import { createRequire } from 'node:module';
@@ -23,7 +23,7 @@ const ASSETS = path.join(ROOT, 'assets');
 const OUT = path.join(ROOT, 'out');
 const STAMPS = path.join(OUT, 'stamps.json');
 const ALL = process.argv.includes('--all');
-const IMG = /\.(jpe?g|png|webp)$/i;
+const IMG = /\.(jpe?g|png|webp|svg)$/i;
 const nfc = (s) => s.normalize('NFC');
 
 // ---------- 何を作るか ----------
@@ -49,6 +49,8 @@ for (const pid of fs.readdirSync(ASSETS).sort()) {
     for (const t of ['template.json', 'template.html', 'template.css']) sha(h, path.join(tdir, t));
     if (fs.existsSync(path.join(dir, 'project.json'))) sha(h, path.join(dir, 'project.json'));
     for (const a of fs.readdirSync(dir).sort()) if (IMG.test(a) && !a.startsWith('.')) sha(h, path.join(dir, a));
+    // 自分で入れた書体（assets/案件のid/fonts/）
+    if (fs.existsSync(path.join(dir, 'fonts'))) for (const a of fs.readdirSync(path.join(dir, 'fonts')).sort()) if (!a.startsWith('.')) sha(h, path.join(dir, 'fonts', a));
     jobs.push({ pid: nfc(pid), id: nfc(f.slice(0, -5)), key, stamp: h.digest('hex'), png: path.join(OUT, pid, `${f.slice(0, -5)}.png`), jpg: path.join(OUT, pid, `${f.slice(0, -5)}.jpg`) });
   }
 }
@@ -85,7 +87,7 @@ if (!todo.length) {
 }
 
 // ---------- 配る（このリポジトリを、そのまま） ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 const server = http.createServer((req, res) => {
   let rel;
   try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400).end(); return; }

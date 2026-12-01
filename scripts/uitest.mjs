@@ -1,7 +1,9 @@
 // 画面の操作の確認：ヘッドレスのChromeで、人がやるのと同じクリック・入力・ドラッグをして確かめる。
 // 使い方：
 //   PW_DIR=/path/to/node_modules/の親 BASE=https://okazeri-gif.github.io/rich-image-maker/ node scripts/uitest.mjs
-//   （BASE を省くと http://localhost:8765/）
+//   BASE を省くと、リポジトリの写し（一時フォルダ）を自分で配る。そこには「にせのGitHub」も付いていて、
+//   画面の「保存」（鍵の登録・案件を作る・ブランドキット・素材・文言セット）まで確かめる。本物のリポジトリには何も書き込まない。
+//   BASE を付けたとき（公開先）は、保存の確認はしない（見る・試す・書き出すだけを確かめる）。
 // 落ちたファイルと画面の写しは _check/ui/ に置く。
 
 import { createRequire } from 'node:module';
@@ -9,13 +11,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { startDev, TEST_TOKEN } from './devserver.mjs';
 
 const require = createRequire(path.join(process.env.PW_DIR || process.cwd(), 'x.js'));
 const { chromium } = require('playwright-core');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '_check', 'ui');
-const BASE = process.env.BASE || 'http://localhost:8765/';
+const dev = process.env.BASE ? null : await startDev();
+const BASE = dev ? dev.base : process.env.BASE;
 fs.mkdirSync(OUT, { recursive: true });
 
 const results = [];
@@ -25,7 +29,10 @@ const ok = (name, pass, note = '') => { results.push({ name, pass }); console.lo
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
 await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+// 保存の向け先を、にせのGitHubにする（手元のときだけ効く。app/github.js）。鍵は、あとで画面の「設定」から登録する
+if (dev) await ctx.addInitScript((api) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); }, dev.api);
 const page = await ctx.newPage();
+page.on('dialog', (d) => d.accept().catch(() => {}));
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(e.message));
@@ -147,12 +154,20 @@ const grab = async (sel) => {
   await page.dispatchEvent(sel, 'dragover', { dataTransfer: dt });
   const hot = await page.$eval(sel, (el) => el.classList.contains('drag'));
   await page.dispatchEvent(sel, 'drop', { dataTransfer: dt });
+  // 「素材を入れる」の窓が出る：種類は入れた欄（人物）が最初から選ばれ、名前は自動で付く
+  await page.waitForSelector('#intake .in-row');
+  const row = await page.evaluate(() => ({ kind: document.querySelector('#intake .in-kind').value, name: document.querySelector('#intake .in-name').firstChild.textContent, save: document.querySelector('#inSave').disabled, note: document.querySelector('#intake .hint').textContent }));
+  ok('素材を入れる：窓が出て、種類（人物）が最初から選ばれ、名前が自動で付く', row.kind === 'person' && /^person_\d{8}_1\.jpg$/.test(row.name), `${row.kind}・${row.name}`);
+  ok('鍵が無いとき：素材の「保存」は押せず、「設定で鍵を登録すると保存できます」と出る', row.save && row.note.includes('設定で鍵を登録すると保存できます'), row.note.slice(0, 30));
+  await page.screenshot({ path: path.join(OUT, '2_intake.png') });
+  await page.click('#inTry');
   await page.waitForSelector(`${sel} .thumb .tmp`);
   await page.waitForFunction((s) => { const t = document.querySelector(`${s} .thumb.on`); return t && t.style.backgroundImage.includes('blob:'); }, sel);
   await settle();
   ok('ドラッグ：落とす場所の色が変わる', hot);
   const val = await page.evaluate(() => window.RIM.values().person);
-  ok('ドラッグ：その場かぎりの素材として選ばれる', val && val.id.startsWith('tmp:') && val.name === 'ドラッグの確認.jpg', val && val.name);
+  const badge = await page.$eval(`${sel} .thumb.on .tmp`, (e) => e.textContent);
+  ok('保存しないで試す：「未保存」の札つきで選ばれ、すぐ下に「保存」が出る', val && val.id.startsWith('tmp:') && /^person_\d{8}_1\.jpg$/.test(val.name) && badge === '未保存' && await page.isVisible(`${sel} .unsaved-line .save-tmp`), val && val.name);
   const shown = await stage((root, url) => { const im = [...root.querySelectorAll('img')].find((i) => i.src === url); return im ? { w: im.naturalWidth, h: im.naturalHeight, vis: im.offsetHeight } : null; }, val.url);
   ok('ドラッグ：プレビューに出る', !!shown && shown.vis > 100, shown ? `${shown.w}×${shown.h}` : '');
   // 緑が抜けているか：画像の四すみが透明で、緑の画素が残っていない
@@ -180,24 +195,28 @@ const grab = async (sel) => {
   await settle();
 }
 
-// ---------- 3. 色のピッカー ----------
+// ---------- 3. ブランドキットの色（保存しないで試す） ----------
 {
-  await page.click('.colors summary, details summary');
+  await page.click('#kit > summary');
+  await page.waitForSelector('#kitParts .kp-opt');
   const before = await stage((root) => ({ main: root.style.getPropertyValue('--c-main'), btn: getComputedStyle(root.querySelector('.btn')).backgroundImage, label: getComputedStyle(root.querySelector('.btn .label')).color }));
-  const inputs = await page.$$('#colorInputs input[type=color]');
-  await inputs[0].fill('#3db4e6'); // メイン＝水色
-  await inputs[1].fill('#f6cf3a'); // アクセント＝黄色
+  const names = await page.$$eval('#kitColors .kc-name b', (b) => b.map((x) => x.textContent));
+  ok('ブランドキット：カラーが日本語の役割名で9つ並ぶ', names.length === 9 && names[0] === '主役の色' && names.includes('金のグラデーション') && names.includes('金のフチ'), names.join('・'));
+  await (await page.$('#kitColors .kc[data-k="main"] input[type=color]')).fill('#3db4e6'); // 主役＝水色
+  await page.fill('#kitColors .kc[data-k="accent"] .kc-hex', '#f6cf3a'); // アクセント＝黄色（# と6けたを打つ）
   await settle();
   const after = await stage((root) => ({ main: root.style.getPropertyValue('--c-main'), acc: root.style.getPropertyValue('--c-accent'), btn: getComputedStyle(root.querySelector('.btn')).backgroundImage, cls: root.className, on: root.style.getPropertyValue('--c-on-main') }));
-  ok('色：ピッカーを変えるとプレビューの色が変わる', before.main !== after.main && after.main === '#3db4e6' && after.acc === '#f6cf3a' && before.btn !== after.btn, `${before.main}→${after.main}`);
+  ok('色：見本をクリックして選ぶ・#と6けたを打つ、のどちらでもプレビューの色が変わる', before.main !== after.main && after.main === '#3db4e6' && after.acc === '#f6cf3a' && before.btn !== after.btn, `${before.main}→${after.main}`);
   ok('色：水色のボタンの文字が濃い色になる', after.cls.includes('main-light') && after.on !== '#fff', `文字 ${after.on}`);
-  const json = await page.inputValue('#colorJson');
-  ok('色：貼りつけ用の文字にも反映される', json.includes('#3db4e6'));
+  const st = await page.evaluate(() => ({ dirty: !document.querySelector('#kitDirty').hidden, save: document.querySelector('#kitSave').disabled, note: !document.querySelector('.key-note').hidden, hex: document.querySelector('#kitColors .kc[data-k="main"] .kc-hex').value }));
+  ok('色：変えると見出しに「未保存」と出る', st.dirty && st.hex === '#3db4e6');
+  if (dev) ok('鍵が無いとき：ブランドキットの「保存」は押せず、「設定で鍵を登録すると保存できます」と出る', st.save && st.note);
   await page.screenshot({ path: path.join(OUT, '3_colors.png') });
-  await page.click('#resetColors');
+  await page.click('#kitReset');
   await settle();
   const back = await stage((root) => root.style.getPropertyValue('--c-main'));
-  ok('色：「元に戻す」で案件の色に戻る', back === before.main, back);
+  ok('色：「元に戻す」で、最後に保存した色に戻る', back === before.main && await page.$eval('#kitDirty', (e) => e.hidden), back);
+  await page.click('#kit > summary');
 }
 
 // ---------- 4. 行の追加・削除、カードの枚数 ----------
@@ -306,7 +325,6 @@ const grab = async (sel) => {
 
 // ---------- 7. 文言セット ----------
 {
-  const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(BASE);
   const snap = () => page.evaluate(() => {
     const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
     return {
@@ -357,9 +375,9 @@ const grab = async (sel) => {
   await page.screenshot({ path: path.join(OUT, '7_preset-export.png') });
 
   // 書き出したものを別の名前で置く → プルダウンに出て、流し込める
-  if (LOCAL && out) {
-    const file = path.join(ROOT, 'assets', 'ajisera', 'presets', 'uitest-copy.json');
-    const manifest = () => execFileSync('python3', [path.join(ROOT, 'scripts', 'build_manifest.py')], { stdio: 'ignore' });
+  if (dev && out) {
+    const file = path.join(dev.site, 'assets', 'ajisera', 'presets', 'uitest-copy.json');
+    const manifest = () => dev.actions();
     try {
       fs.writeFileSync(file, shown);
       manifest();
@@ -601,8 +619,310 @@ const grab = async (sel) => {
   ok('型6：文言セットでボタン5個を渡しても、6個にして注意を出す', n5.n === 6 && n5.notes.some((x) => x.includes('5個→6個')), n5.notes.join('／'));
 }
 
+// ---------- 11. 保存（にせのGitHubに向けて。本物のリポジトリには書き込まない） ----------
+if (dev) {
+  const gh = dev.gh;
+  const last = () => gh.log[gh.log.length - 1] || { message: '', files: [] };
+  const status = () => page.textContent('#status');
+  const waitStatus = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('#status').textContent), re.source);
+  const waitKit = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('#kitMsg').textContent), re.source);
+  const siteJson = (rel) => JSON.parse(fs.readFileSync(path.join(dev.site, rel), 'utf8'));
+  const openKit = async () => { if (!(await page.$eval('#kit', (d) => d.open))) await page.click('#kit > summary'); await page.waitForSelector('#kitParts .kp-opt'); };
+  const fileOf = (name, type, buf) => ({ name, mimeType: type, buffer: buf });
+  const bgBuf = fs.readFileSync(path.join(ROOT, 'assets/bibi/bg_pink.jpg')), personBuf = fs.readFileSync(path.join(ROOT, 'assets/bibi/person_green.jpg')), pngBuf = fs.readFileSync(path.join(ROOT, 'templates/kokuchi/thumb.png'));
+  const LOGO_SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80"><rect width="320" height="80" rx="14" fill="#1c3355"/><circle cx="44" cy="40" r="22" fill="#f8d874"/><rect x="84" y="24" width="200" height="12" rx="6" fill="#fff"/><rect x="84" y="46" width="140" height="10" rx="5" fill="#f8d874"/></svg>');
+
+  // --- 鍵が無いとき ---
+  await go('?project=bibi');
+  const noKey = await page.evaluate(() => ({ preset: document.querySelector('#savePreset').disabled, note: !document.querySelector('#savePresetNote').hidden, state: document.querySelector('#keyState').textContent, exp: !document.querySelector('#exportPreset').disabled }));
+  ok('鍵が無いとき：文言セットの「保存」は押せない・「書き出す（コピー）」は使える', noKey.preset && noKey.note && noKey.exp, noKey.state);
+  await page.selectOption('#project', '__new');
+  await page.waitForSelector('#askBox');
+  const askNew = await page.textContent('#askBox');
+  await page.click('#askBox [data-v="null"]');
+  ok('鍵が無いとき：新しい案件は作れず、設定を案内する', askNew.includes('設定') && gh.log.length === 0 && await page.$eval('#project', (s) => s.value) === 'bibi');
+
+  // --- 鍵の登録 ---
+  await page.click('#openSettings');
+  await page.waitForSelector('#settings');
+  const how = await page.evaluate(() => ({ link: document.querySelector('#settings .howkey a').href, text: document.querySelector('#settings .howkey').textContent }));
+  ok('設定：鍵の作り方（GitHubの画面の名前どおり）と、作る画面へのリンクがある', how.link === 'https://github.com/settings/personal-access-tokens/new' && ['Resource owner', 'Only select repositories', 'Contents', 'Read and write', 'Expiration', 'Generate token'].every((w) => how.text.includes(w)));
+  const nErr = errors.length;
+  await page.fill('#tokenInput', 'github_pat_machigai');
+  await page.click('#tokenSave');
+  await page.waitForFunction(() => document.querySelector('#tokenMsg').classList.contains('warnline'));
+  const badMsg = await page.textContent('#tokenMsg');
+  errors.length = nErr; // わざと出した 401 は数えない
+  ok('設定：まちがった鍵は登録されず、理由が出る', badMsg.includes('鍵がまちがっている') && !(await page.evaluate(() => localStorage.getItem('rim.token'))), badMsg);
+  await page.fill('#tokenInput', TEST_TOKEN);
+  await page.click('#tokenSave');
+  await page.waitForFunction(() => document.querySelector('#tokenMsg').textContent.includes('登録しました'));
+  await page.screenshot({ path: path.join(OUT, '11_settings.png') });
+  await page.click('#settingsClose');
+  const keyOn = await page.evaluate(() => ({ on: document.querySelector('#openSettings').classList.contains('on'), preset: document.querySelector('#savePreset').disabled, shown: document.body.innerHTML.includes('github_pat_TEST') }));
+  ok('設定：鍵を登録すると「保存」が押せるようになる（鍵の値は画面に出ない）', keyOn.on && !keyOn.preset && !keyOn.shown);
+
+  // --- 案件を作る ---
+  await page.selectOption('#project', '__new');
+  await page.waitForSelector('#askBox .modal-input');
+  await page.fill('#askBox .modal-input', '確認スクール');
+  await page.click('#askBox [data-v="ok"]');
+  await page.waitForFunction(() => window.RIM.S.project.name === '確認スクール');
+  await settle();
+  const PID = await page.evaluate(() => window.RIM.S.project.id);
+  const np = await stage((root) => ({ h1: root.getAttribute('data-h1'), main: root.style.getPropertyValue('--c-main'), btn: root.getAttribute('data-btn') }));
+  ok('案件を作る：名前だけで作れる（idは自動の英数字）・BIBIと同じ飾り方と既定の色で始まる', /^[a-z0-9-]+$/.test(PID) && np.h1 === 'glow' && np.btn === 'gloss' && np.main === '#2b4c9b' && last().message === '新しい案件「確認スクール」を作成' && last().files.join() === `assets/${PID}/project.json`, `id ${PID}・${last().message}`);
+
+  // --- ブランドキットの各項目を変えて保存 ---
+  await openKit();
+  await (await page.$('#kitColors .kc[data-k="main"] input[type=color]')).fill('#0a7d6c');
+  await page.fill('#kitColors .kc[data-k="deep"] .kc-hex', '#10243a');
+  await (await page.$$('#kitColors .kc[data-k="gold"] input[type=color]'))[1].fill('#ffd76a');
+  await page.click('#kitFonts .fp-btn[data-role="display"]');
+  const fontList = await page.$$eval('#kitFonts .fp-item', (b) => b.map((x) => ({ name: x.dataset.font, fam: getComputedStyle(x).fontFamily })));
+  await page.click('#kitFonts .fp-item[data-font="Dela Gothic One"]');
+  await page.waitForFunction(() => window.RIM.S.fonts['Dela Gothic One']);
+  for (const [k, v] of [['headline.ground', 'gold3d'], ['text', 'outline'], ['em', 'gold'], ['underline', 'marker'], ['band.top', 'solid'], ['band.cap', 'band'], ['band.foot', 'solid'], ['card.style', 'soft'], ['card.number', 'plain'], ['card.chip', 'solid'], ['button', 'rim'], ['badge', 'seal'], ['bg.style', 'split'], ['bg.ground', 'confetti']]) {
+    await page.click(`#kitParts .kp[data-k="${k}"] .kp-opt[data-v="${v}"]`);
+  }
+  await page.$eval('#kitParts .kp[data-k="card.radius"] input', (i) => { i.value = '30'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.$eval('#kitParts .kp[data-k="bg.density"] input', (i) => { i.value = '1.5'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.fill('#kitArt', '緑の地に金の飾り。キャラは白い犬。');
+  await settle();
+  const partNames = await page.$$eval('#kitParts .kp-lb', (l) => l.map((x) => x.firstChild.textContent));
+  const pv = await page.evaluate(() => { const o = [...document.querySelectorAll('#kitParts .kp-opt')]; return { n: o.length, drawn: o.filter((b) => b.querySelector('.pv').shadowRoot.querySelector('.ri-root .m')).length, keys: document.querySelector('#kitParts').textContent.includes('gold3d') }; });
+  ok('ブランドキット：フォントは17書体から選べ、名前がその書体の見た目で出る', fontList.length >= 14 && fontList.every((f) => f.fam.includes(f.name)) && fontList.some((f) => f.name === 'Dela Gothic One'), `${fontList.length}書体`);
+  ok('ブランドキット：部品の見た目が日本語の項目名と小さな見本で並ぶ（キーの名前は出ない）', partNames.includes('大見出しの飾り（明るい地の上）') && partNames.includes('飾りの濃さ') && partNames.length === 18 && pv.n === pv.drawn && pv.n > 35 && !pv.keys, `${partNames.length}項目・見本${pv.n}個`);
+  const live = await stage((root) => ({ h1: root.getAttribute('data-h1'), btn: root.getAttribute('data-btn'), main: root.style.getPropertyValue('--c-main'), font: root.style.getPropertyValue('--t-font-d'), fx: root.querySelectorAll('.t-fx rect').length }));
+  const fontOk = await page.evaluate(() => document.fonts.check('900 40px "Dela Gothic One"', '働く時間は半分'));
+  ok('ブランドキット：変えた所が、保存の前にその場で右の画像に出る', live.h1 === 'gold3d' && live.btn === 'rim' && live.main === '#0a7d6c' && live.font.includes('Dela Gothic One') && live.fx > 5 && fontOk && !(await page.$eval('#kitDirty', (e) => e.hidden)), `${live.h1}・${live.font}`);
+  await page.evaluate(() => document.querySelector('#kit').scrollIntoView());
+  await page.screenshot({ path: path.join(OUT, '11_kit.png') });
+  const nLog = gh.log.length;
+  await page.click('#kitSave');
+  await waitKit(/保存しました/);
+  const pj = siteJson(`assets/${PID}/project.json`);
+  ok('ブランドキット：「保存」で project.json に入る（1回の保存＝1つのコミット・日本語のメッセージ）', gh.log.length === nLog + 1 && last().message === '確認スクール：ブランドキットを保存' && last().files.length === 1 && pj.name === '確認スクール' && pj.tone.colors.main === '#0a7d6c' && pj.tone.colors.deep === '#10243a' && pj.tone.colors.gold[1] === '#ffd76a' && pj.tone.font.display === 'Dela Gothic One' && pj.tone.headline.ground === 'gold3d' && pj.tone.button === 'rim' && pj.tone.card.radius === 30 && pj.tone.bg.density === 1.5 && pj.tone.bg.ground.includes('confetti') && pj.kit.art.includes('白い犬') && await page.$eval('#kitDirty', (e) => e.hidden), last().message);
+  // 未保存のまま案件を切り替えようとすると聞く
+  await page.fill('#kitArt', '書きかけ');
+  await page.selectOption('#project', 'bibi');
+  await page.waitForSelector('#askBox');
+  const askLeave = await page.textContent('#askBox');
+  await page.click('#askBox [data-v="null"]');
+  ok('ブランドキット：保存していない変更があるとき、案件を切り替える前に聞く', askLeave.includes('保存していない変更があります') && await page.evaluate(() => window.RIM.S.project.name) === '確認スクール');
+  await page.click('#kitReset');
+  ok('ブランドキット：「元に戻す」で最後に保存した状態に戻る', (await page.inputValue('#kitArt')).includes('白い犬') && await page.$eval('#kitDirty', (e) => e.hidden));
+
+  // --- 素材を3枚まとめて入れて、種類を選んで保存 ---
+  await page.setInputFiles('#kitAssetFile', [fileOf('写真.jpg', 'image/jpeg', bgBuf), fileOf('キャラ.jpg', 'image/jpeg', personBuf), fileOf('しるし.png', 'image/png', pngBuf)]);
+  await page.waitForFunction(() => document.querySelectorAll('#intake .in-row').length === 3);
+  const kinds0 = await page.$$eval('#intake .in-kind', (s) => s.map((x) => x.value));
+  await (await page.$$('#intake .in-kind'))[2].selectOption('logo');
+  await page.waitForFunction(() => /^logo_/.test(document.querySelectorAll('#intake .in-name')[2].textContent));
+  const names3 = await page.$$eval('#intake .in-name', (n) => n.map((x) => x.firstChild.textContent));
+  await page.waitForFunction(() => [...document.querySelectorAll('#intake .in-thumb')].every((t) => t.style.backgroundImage));
+  const keyedThumb = await page.evaluate(async () => {
+    const u = document.querySelectorAll('#intake .in-thumb')[1].style.backgroundImage.slice(5, -2);
+    const bmp = await createImageBitmap(await fetch(u).then((r) => r.blob()));
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const x = c.getContext('2d'); x.drawImage(bmp, 0, 0);
+    return x.getImageData(0, 0, 1, 1).data[3];
+  });
+  await page.screenshot({ path: path.join(OUT, '11_intake3.png') });
+  ok('素材：3枚まとめて入れると、種類が自動で選ばれ（背景・人物・飾り）、1枚ずつ選び直せる', kinds0.join() === 'bg,person,deco' && /^bg_\d{8}_1\.jpg$/.test(names3[0]) && /^person_\d{8}_1\.jpg$/.test(names3[1]) && /^logo_\d{8}_1\.png$/.test(names3[2]), names3.join('・'));
+  ok('素材：緑の背景の人物は、入れた直後のサムネイルが抜けた見た目', keyedThumb === 0);
+  const nLog2 = gh.log.length;
+  await page.click('#inSave');
+  await waitStatus(/3枚を保存しました/);
+  const kitList = await page.evaluate(() => ({ assets: [...document.querySelectorAll('#kitAssets .kasset')].map((e) => e.dataset.file), logos: [...document.querySelectorAll('#kitLogos .klogo')].map((e) => e.dataset.file), tags: document.querySelectorAll('#kitAssets .tagx, #kitLogos .tagx').length }));
+  const sameBytes = fs.readFileSync(path.join(dev.site, 'assets', PID, names3[1])).equals(personBuf);
+  ok('素材：「保存」で案件のフォルダに入る（1つのコミット・保存する画像は元のまま）', gh.log.length === nLog2 + 1 && last().files.length === 3 && last().message === '確認スクール：素材を3枚追加（背景1・人物1・ロゴ1）' && sameBytes && kitList.assets.length === 2 && kitList.logos.length === 1 && kitList.tags === 0, last().message);
+  await pickTpl('告知型');
+  const picks = await page.$$eval('#form .fld[data-path="bg"] .thumb:not(.none):not(.add)', (t) => t.map((x) => x.title));
+  await page.click(`#form .fld[data-path="bg"] .thumb[title="${names3[0]}"]`);
+  await page.waitForFunction((n) => (window.RIM.values().bg || {}).name === n, names3[0]);
+  await page.click(`#form .fld[data-path="person"] .thumb[title="${names3[1]}"]`);
+  await page.waitForFunction((n) => (window.RIM.values().person || {}).name === n, names3[1]);
+  await page.click(`#form .fld[data-path="logo"] .thumb[title="${names3[2]}"]`);
+  await page.waitForFunction((n) => (window.RIM.values().logo || {}).name === n, names3[2]);
+  await settle();
+  const used = await stage((root) => ({ bg: getComputedStyle(root.querySelector('.bg')).backgroundImage.includes('blob:'), person: root.querySelector('.pimg').naturalWidth, logo: root.querySelector('.logo').naturalWidth, logoH: root.querySelector('.logo').offsetHeight }));
+  ok('素材：保存した瞬間から、その場で型に使える（背景・人物・ロゴ）', picks.includes(names3[0]) && used.bg && used.person > 100 && used.logo > 10 && used.logoH > 20 && used.logoH <= 66, `ロゴの高さ ${used.logoH}px`);
+  // 大きすぎる画像は、長い辺を2500pxに縮める
+  const big = await page.evaluate(async () => {
+    const { prepareFile } = await import('./app/intake.js');
+    const c = document.createElement('canvas'); c.width = 3600; c.height = 1200; c.getContext('2d').fillRect(0, 0, 3600, 1200);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const r = await prepareFile(new File([blob], 'big.png', { type: 'image/png' }));
+    const bmp = await createImageBitmap(r.blob);
+    return { w: bmp.width, h: bmp.height, shrunk: r.shrunk, ext: r.ext };
+  });
+  ok('素材：大きすぎる画像は、長い辺を2500pxに縮めてから保存する', big.w === 2500 && big.h === 833 && big.shrunk && big.ext === 'png', `${big.w}×${big.h}`);
+
+  // --- 貼り付け（Ctrl/⌘＋V）で入れる ---
+  await page.evaluate(async (b64) => {
+    const blob = await fetch(`data:image/svg+xml;base64,${b64}`).then((r) => r.blob());
+    const d = new DataTransfer();
+    d.items.add(new File([blob], 'image.svg', { type: 'image/svg+xml' }));
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  }, LOGO_SVG.toString('base64'));
+  await page.waitForSelector('#intake .in-row');
+  const pasted = await page.evaluate(() => ({ kind: document.querySelector('#intake .in-kind').value, name: document.querySelector('#intake .in-name').firstChild.textContent }));
+  await page.click('#inSave');
+  await waitStatus(/1枚を保存しました/);
+  ok('素材：貼り付け（Ctrl/⌘＋V）でも入る（SVGのロゴ）', pasted.kind === 'logo' && /^logo_\d{8}_2\.svg$/.test(pasted.name) && last().message === '確認スクール：ロゴの素材を1枚追加' && fs.existsSync(path.join(dev.site, 'assets', PID, pasted.name)), pasted.name);
+  // いつも使うロゴの印 → 保存
+  await page.click(`#kitLogos .klogo[data-file="${pasted.name}"] .kstar`);
+  const starDirty = !(await page.$eval('#kitDirty', (e) => e.hidden));
+  await page.click('#kitSave');
+  await waitKit(/保存しました/);
+  const firstLogo = await page.$eval('#form .fld[data-path="logo"] .thumb:not(.none):not(.add)', (t) => t.title);
+  ok('ロゴ：「いつも使うロゴ」の印を付けて保存できる（ロゴを選ぶ欄の先頭に出る）', starDirty && siteJson(`assets/${PID}/project.json`).kit.logo === pasted.name && firstLogo === pasted.name);
+
+  // --- 自分の書体を入れる ---
+  const FONT = '/System/Library/Fonts/Supplemental/Impact.ttf';
+  let myFont = null;
+  if (fs.existsSync(FONT)) {
+    await page.setInputFiles('#kitFontFile', FONT);
+    await page.waitForSelector('#askBox .modal-input');
+    const warnTxt = await page.textContent('#askBox');
+    await page.fill('#askBox .modal-input', 'わたしの書体');
+    await page.click('#askBox [data-v="ok"]');
+    await waitKit(/書体「わたしの書体」を入れました/);
+    const pf = siteJson(`assets/${PID}/project.json`);
+    myFont = pf.kit.fonts[0];
+    ok('書体：自分の書体ファイルを入れると、案件の fonts/ に保存される（使ってよいかの一言が出る）', warnTxt.includes('使ってよい書体か') && /^fonts\/font_\d{8}_1\.ttf$/.test(myFont.file) && fs.existsSync(path.join(dev.site, 'assets', PID, myFont.file)) && last().files.length === 2 && last().message === '確認スクール：書体「わたしの書体」を追加', myFont.file);
+    await page.click('#kitFonts .fp-btn[data-role="hero"]');
+    const mine = await page.$$eval('#kitFonts .fp-item', (b) => b.map((x) => x.dataset.font));
+    await page.click('#kitFonts .fp-item[data-font="わたしの書体"]');
+    await page.click('#kitFonts .fp-btn[data-role="display"]');
+    await page.click('#kitFonts .fp-item[data-font="わたしの書体"]');
+    await page.waitForFunction(() => window.RIM.S.fonts['わたしの書体']);
+    await page.fill(FLD('button'), 'RICH IMAGE 2026');
+    await settle();
+    await page.click('#kitSave');
+    await waitKit(/保存しました/);
+    const emb = await page.evaluate(async () => {
+      const { buildFontCss } = await import('./app/export.js');
+      const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
+      const css = await buildFontCss(root, window.RIM.S.fontCss);
+      return { has: css.includes('font-family:"わたしの書体"') && css.includes('format("truetype")') && css.includes('data:'), loaded: document.fonts.check('900 40px "わたしの書体"', 'RICH'), fam: getComputedStyle(root.querySelector('.btn .label')).fontFamily };
+    });
+    ok('書体：入れた書体がその案件のプルダウンに出て、画像にも書き出しにも使われる', mine[0] === 'わたしの書体' && emb.has && emb.loaded && emb.fam.includes('わたしの書体'), emb.fam);
+  }
+
+  // --- 文言セットを保存・上書き ---
+  await page.fill(FLD('headline'), '保存の確認の見出し');
+  await settle();
+  await page.click('#savePreset');
+  await page.waitForSelector('#askBox .modal-input');
+  await page.fill('#askBox .modal-input', '1月の告知');
+  await page.click('#askBox [data-v="ok"]');
+  await waitStatus(/文言セット「1月の告知」を保存しました/);
+  const SID = await page.evaluate(() => window.RIM.S.preset);
+  const p1 = siteJson(`assets/${PID}/presets/${SID}.json`);
+  const opt1 = await page.$$eval('#preset option', (o) => o.map((x) => x.textContent));
+  ok('文言セット：名前（日本語）を付けて保存できる（ファイル名は自動の英数字）・プルダウンにすぐ出る', /^[a-z0-9-]+$/.test(SID) && p1.title === '1月の告知' && p1.template === 'kokuchi' && p1.values.headline === '保存の確認の見出し' && p1.values.bg === names3[0] && p1.values.logo === names3[2] && opt1.some((t) => t.startsWith('1月の告知')) && await page.$eval('#preset', (s) => s.value) === SID && last().message === '確認スクール：文言セット「1月の告知」を保存', `${SID}.json`);
+  await page.fill(FLD('headline'), '上書きした見出し');
+  await page.click('#savePreset');
+  await page.waitForSelector('#askBox .modal-input');
+  const preName = await page.inputValue('#askBox .modal-input');
+  await page.click('#askBox [data-v="ok"]');
+  await page.waitForFunction(() => document.querySelector('#askBox') && document.querySelector('#askBox').textContent.includes('上書きしますか'));
+  await page.click('#askBox [data-v="over"]');
+  await waitStatus(/文言セット「1月の告知」を保存しました/);
+  await page.waitForFunction(() => !document.querySelector('#askBox'));
+  ok('文言セット：同じ名前があると「上書きしますか」と聞き、上書きできる', preName === '1月の告知' && last().message === '確認スクール：文言セット「1月の告知」を上書き' && siteJson(`assets/${PID}/presets/${SID}.json`).values.headline === '上書きした見出し' && fs.readdirSync(path.join(dev.site, 'assets', PID, 'presets')).length === 1, last().message);
+
+  // --- 書き込みの失敗から、もう一度試す ---
+  const patches = () => gh.calls.filter((c) => c.startsWith('PATCH')).length;
+  gh.failPatch = 1;
+  let p0 = patches(), l0 = gh.log.length, e0 = errors.length;
+  await page.fill('#kitArt', '緑の地に金の飾り。キャラは白い犬。1回目の失敗のあと。');
+  await page.click('#kitSave');
+  await waitKit(/保存しました/);
+  ok('保存：同じ時刻にほかのpushがあって書き込めなくても、最新を読み直してもう一度試し、保存できる', patches() === p0 + 2 && gh.log.length === l0 + 1 && siteJson(`assets/${PID}/project.json`).kit.art.includes('1回目の失敗'), `書き込み ${patches() - p0}回`);
+  gh.failPatch = 2; p0 = patches(); l0 = gh.log.length;
+  await page.fill('#kitArt', '緑の地に金の飾り。キャラは白い犬。2回つづけて失敗。');
+  await page.click('#kitSave');
+  await page.waitForFunction(() => document.querySelector('#kitMsg').classList.contains('err'));
+  const failMsg = await page.textContent('#kitMsg');
+  const stillDirty = !(await page.$eval('#kitDirty', (e) => e.hidden));
+  await page.click('#kitSave');
+  await waitKit(/保存しました/);
+  errors.length = e0; // わざと出した 422 は数えない
+  ok('保存：2回つづけて失敗したら「保存できませんでした。もう一度押してください」と出て、未保存のまま残る → もう一度押すと保存できる', failMsg === '保存できませんでした。もう一度押してください。' && stillDirty && patches() === p0 + 3 && gh.log.length === l0 + 1 && siteJson(`assets/${PID}/project.json`).kit.art.includes('2回つづけて'), failMsg);
+
+  // --- 消す（使っている文言セットがあるときの確認） ---
+  await page.click(`#kitAssets .kasset[data-file="${names3[0]}"] .kdel`);
+  await page.waitForSelector('#askBox');
+  const askDel = await page.textContent('#askBox');
+  await page.click('#askBox [data-v="null"]');
+  const kept = fs.existsSync(path.join(dev.site, 'assets', PID, names3[0]));
+  ok('消す：使っている文言セットがあると、どの文言セットかを出して聞く（やめると消えない）', askDel.includes('1月の告知') && askDel.includes('使われています') && kept, askDel.slice(0, 40));
+  await page.click(`#kitAssets .kasset[data-file="${names3[1]}"] .kdel`);
+  await page.waitForSelector('#askBox');
+  await page.click('#askBox [data-v="del"]');
+  await waitStatus(/素材を消しました/);
+  await settle();
+  const afterDel = await page.evaluate((n) => ({ list: [...document.querySelectorAll('#kitAssets .kasset')].map((e) => e.dataset.file), person: window.RIM.values().person, pick: !!document.querySelector(`#form .thumb[title="${n}"]`) }), names3[1]);
+  ok('消す：「消す」でフォルダから消え、一覧・選ぶ欄・画像からも外れる', !fs.existsSync(path.join(dev.site, 'assets', PID, names3[1])) && !afterDel.list.includes(names3[1]) && afterDel.person === null && !afterDel.pick && last().message === '確認スクール：人物の素材を1枚削除', last().message);
+
+  // --- 保存しないで試した素材を、あとから保存 ---
+  await page.setInputFiles('#form .fld[data-path="person"] .thumb.add input', [fileOf('person_あとで.jpg', 'image/jpeg', personBuf)]);
+  await page.waitForSelector('#intake .in-row');
+  await page.click('#inTry');
+  await page.waitForFunction(() => String((window.RIM.values().person || {}).id).startsWith('tmp:'));
+  const tmpName = await page.evaluate(() => window.RIM.values().person.name);
+  const tmpTag = await page.$$eval('#kitAssets .tagx', (t) => t.length);
+  await page.click('#form .fld[data-path="person"] .save-tmp');
+  await waitStatus(/1枚を保存しました/);
+  const savedTmp = await page.evaluate(() => ({ v: window.RIM.values().person, tags: document.querySelectorAll('#kitAssets .tagx, #form .thumb .tmp').length }));
+  ok('素材：「保存しないで試す」の素材は「未保存」の札つき → その場の「保存」で保存でき、選んだまま切り替わる', tmpTag === 1 && savedTmp.v.id === `repo:${PID}/${tmpName}` && savedTmp.tags === 0 && fs.existsSync(path.join(dev.site, 'assets', PID, tmpName)), tmpName);
+
+  // --- 再読み込みしても全部残る（公開ページの更新を待たない＝一覧はまだ古い） ---
+  const look = async () => page.evaluate(() => {
+    const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
+    const P = window.RIM.S.project;
+    return { name: P.name, main: root.style.getPropertyValue('--c-main'), h1: root.getAttribute('data-h1'), font: root.style.getPropertyValue('--t-font-d'), headline: window.RIM.values().headline, bg: (window.RIM.values().bg || {}).name, logo: (window.RIM.values().logo || {}).name,
+      imgs: [...root.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0), assets: P.assets.map((a) => a.file).sort(), copies: window.RIM.R.saved.length, blob: P.assets.filter((a) => a.blob).length, thumbs: P.assets.filter((a) => a.thumb).length,
+      art: (P.kit || {}).art, star: (P.kit || {}).logo, preset: window.RIM.S.preset, opts: [...document.querySelectorAll('#project option')].map((o) => o.textContent), key: !document.querySelector('#savePreset').disabled, notes: window.RIM.S.presetNotes };
+  });
+  const inManifest = () => JSON.parse(fs.readFileSync(path.join(dev.site, 'assets/manifest.json'), 'utf8')).projects.some((p) => p.id === PID);
+  const before = inManifest();
+  await go(`?project=${PID}&preset=${SID}`);
+  const r1 = await look();
+  const wantAssets = [names3[0], names3[2], pasted.name, tmpName].sort();
+  const same = (r) => r.name === '確認スクール' && r.main === '#0a7d6c' && r.h1 === 'gold3d' && r.headline === '上書きした見出し' && r.bg === names3[0] && r.logo === names3[2] && r.imgs && r.assets.join() === wantAssets.join() && r.art.includes('2回つづけて') && r.star === pasted.name && r.preset === SID && r.notes.length === 0 && r.key && (!myFont || r.font.includes('わたしの書体'));
+  ok('再読み込み：公開ページの更新を待たずに、案件・ブランドキット・素材・文言セットが全部残っている（鍵も覚えている）', !before && same(r1) && r1.copies > 0 && r1.blob === 4, `手元の写し${r1.copies}件`);
+  if (myFont) ok('再読み込み：自分で入れた書体も、そのまま使われている', await page.evaluate(() => document.fonts.check('900 40px "わたしの書体"', 'RICH')));
+  const png1 = await page.evaluate(async () => { const b = await window.RIM.makePng(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); });
+  await page.screenshot({ path: path.join(OUT, '11_reload.png') });
+  // 公開ページの更新が終わる（＝Actions が一覧を作り直した）と、写しではなく本物を使う
+  dev.actions();
+  await go(`?project=${PID}&preset=${SID}`);
+  const r2 = await look();
+  ok('公開ページの更新が終わったら、写しを捨てて本物を使う（見た目は同じ）', inManifest() && same(r2) && r2.copies === 0 && r2.blob === 0 && r2.thumbs >= 3, `手元の写し${r2.copies}件・サムネイル${r2.thumbs}枚`);
+  // Actions が作る out/ の画像と、画面の画像が同じ見た目（自分で入れた書体・ロゴ・保存した素材こみ）
+  let rendered = '';
+  try { rendered = execFileSync('node', [path.join(dev.site, 'scripts', 'render_presets.mjs')], { env: { ...process.env }, encoding: 'utf8' }); } catch (e) { rendered = `${e.stdout || ''}${e.stderr || ''}`; }
+  const outPng = path.join(dev.site, 'out', PID, `${SID}.png`);
+  if (fs.existsSync(outPng)) {
+    const diff = await page.evaluate(async ([a, b]) => {
+      const px = async (u) => { const bmp = await createImageBitmap(await fetch(u).then((r) => r.blob())); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const x = c.getContext('2d'); x.drawImage(bmp, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+      const A = await px(a), B = await px(b);
+      if (A.length !== B.length) return { mean: 999, big: 1 };
+      let sum = 0, big = 0;
+      for (let i = 0; i < A.length; i += 4) { const d = (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2])) / 3; sum += d; if (d > 40) big++; }
+      return { mean: sum / (A.length / 4), big: big / (A.length / 4) };
+    }, [png1, `data:image/png;base64,${fs.readFileSync(outPng).toString('base64')}`]);
+    ok('できあがりの画像（Actionsが作る out/）が、画面の画像と同じ見た目（保存した素材・ロゴ・自分で入れた書体こみ）', diff.mean < 0.5 && diff.big < 0.001, `色の差の平均${diff.mean.toFixed(3)}・大きくちがう画素${(diff.big * 100).toFixed(3)}%`);
+  } else ok('できあがりの画像（Actionsが作る out/）が作られる', false, rendered.split('\n').filter((l) => l.startsWith('×')).join(' / ').slice(0, 300));
+  ok('保存のあいだ、鍵の値はコミットにもファイルにも入っていない', !JSON.stringify(gh.log).includes(TEST_TOKEN) && !fs.readFileSync(path.join(dev.site, 'assets', PID, 'project.json'), 'utf8').includes(TEST_TOKEN));
+}
+
 ok('最後まで、読み込みの失敗・エラーが出ていない', errors.length === 0, errors.slice(0, 5).join(' / '));
 await browser.close();
+if (dev) dev.close();
 const ng = results.filter((r) => !r.pass);
 console.log(`\n${results.length}項目のうち ○${results.length - ng.length}・×${ng.length}（${BASE}）`);
 process.exit(ng.length ? 1 : 0);

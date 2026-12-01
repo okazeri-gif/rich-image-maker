@@ -9,6 +9,7 @@
         "text": "#333333",
         "em": "#e04a0b"
       },
+      "rev": "946bbd8471d5e9e7550d434bd544a611671ea391",
       "tone": {
         "colors": {
           "main": "#f37226",
@@ -63,29 +64,37 @@
             "confetti",
             "glints"
           ],
-          "density": 0.8
+          "density": 1.1
         }
+      },
+      "kit": {
+        "art": "オレンジ（#F3651A〜#F37226）から白へのグラデーションの地。見出しは金色で立体的な極太の文字。紺の帯に金の文字。飾りは金の紙ふぶきとキラキラ、段ボールの小包、うっすらとした世界地図。キャラはちびキャラ：銀髪・ベージュのキャップ・赤いパーカー・紺のズボン・白いSマークの入ったオレンジの買い物袋を持っている。明るく元気で、親しみやすい雰囲気。",
+        "fonts": []
       },
       "assets": [],
       "presets": [
         {
           "id": "5dai-tokuten",
           "template": "tokuten-list",
+          "sha": "c79692ae4c38d26e71fa1d71751ef1f977cee097",
           "title": "5大特典"
         },
         {
           "id": "kinkyu-banner",
           "template": "banner-wide",
+          "sha": "c42a74751aebb7690d4705f510c4290a62a419fa",
           "title": "緊急開催バナー（仮）"
         },
         {
           "id": "richmenu",
           "template": "menu-2x2",
+          "sha": "38ac09c1bad6b534ae08554905576334d1a60b6e",
           "title": "リッチメニュー（仮）"
         },
         {
           "id": "setsumeikai-2kaijo",
           "template": "event-multi",
+          "sha": "b45a3e071341c6fadb0c2e1a2a7839752257f59f",
           "title": "説明会・2日程（仮）"
         }
       ]
@@ -99,6 +108,7 @@
         "text": "#3a1420",
         "em": "#d51f58"
       },
+      "rev": "fcb93fee1d750e2d6674fa9aeca02588c6d99549",
       "tone": {
         "colors": {
           "main": "#e0366b",
@@ -149,11 +159,13 @@
         {
           "file": "bg_pink.jpg",
           "kind": "bg",
+          "sha": "f7627c3becd90a77e2dc0f85356bab68318e9d60",
           "thumb": "_thumbs/bg_pink.91d98479.jpg"
         },
         {
           "file": "person_green.jpg",
           "kind": "person",
+          "sha": "a0adc4b8c60be259ab0a67b69608c9c71c1c3fc2",
           "thumb": "_thumbs/person_green.bcb4ce52.png"
         }
       ],
@@ -161,6 +173,7 @@
         {
           "id": "webinar-kokuchi",
           "template": "kokuchi",
+          "sha": "2b84bf77c398263269868533831e47af2296da10",
           "title": "ウェビナー告知"
         }
       ]
