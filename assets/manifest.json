@@ -71,7 +71,32 @@
         "art": "オレンジ（#F3651A〜#F37226）から白へのグラデーションの地。見出しは金色で立体的な極太の文字。紺の帯に金の文字。飾りは金の紙ふぶきとキラキラ、段ボールの小包、うっすらとした世界地図。キャラはちびキャラ：銀髪・ベージュのキャップ・赤いパーカー・紺のズボン・白いSマークの入ったオレンジの買い物袋を持っている。明るく元気で、親しみやすい雰囲気。",
         "fonts": []
       },
-      "assets": [],
+      "assets": [
+        {
+          "file": "person_20261203_1.jpg",
+          "kind": "person",
+          "sha": "e95640dfd89a3a58b8c02b7ddde193f5ce249e6c",
+          "thumb": "_thumbs/person_20261203_1.b99c9dd4.png"
+        },
+        {
+          "file": "person_20261203_2.jpg",
+          "kind": "person",
+          "sha": "ec2fcaeb27b688b9eaef1c99d56e01ecaae19b6e",
+          "thumb": "_thumbs/person_20261203_2.2a62629f.png"
+        },
+        {
+          "file": "person_20261203_3.jpg",
+          "kind": "person",
+          "sha": "7f5c82ce6e7513305d7b41692628ec162c741793",
+          "thumb": "_thumbs/person_20261203_3.4523d26c.png"
+        },
+        {
+          "file": "person_20261203_4.jpg",
+          "kind": "person",
+          "sha": "f63fe8c2b8627c01a41aaa5bb7e6ad35990b4699",
+          "thumb": "_thumbs/person_20261203_4.b62f0d93.png"
+        }
+      ],
       "presets": [
         {
           "id": "5dai-tokuten",
