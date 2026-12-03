@@ -123,6 +123,12 @@
           "title": "5大特典"
         },
         {
+          "id": "douga-remind",
+          "template": "banner-wide",
+          "sha": "6a6edb90877ca269da8882c709e1a17913e852fc",
+          "title": "動画が閉じるリマインド（ステメ⑦）"
+        },
+        {
           "id": "kinkyu-banner",
           "template": "banner-wide",
           "sha": "c42a74751aebb7690d4705f510c4290a62a419fa",
