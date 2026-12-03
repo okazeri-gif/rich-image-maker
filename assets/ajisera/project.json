@@ -2,23 +2,62 @@
   "name": "アジセラ",
   "tone": {
     "colors": {
-      "main": "#f37226", "band": "#b83700", "deep": "#1c3355", "text": "#333333", "em": "#e04a0b",
-      "accent": "#cd9a40", "badge": "#ce0505",
-      "gold": ["#fff3b8", "#f8d874", "#fffbe0", "#e5b048", "#c18a28", "#f3cf70"],
+      "main": "#f37226",
+      "band": "#b83700",
+      "deep": "#1c3355",
+      "text": "#333333",
+      "em": "#e04a0b",
+      "accent": "#cd9a40",
+      "badge": "#ce0505",
+      "gold": [
+        "#fff3b8",
+        "#f8d874",
+        "#fffbe0",
+        "#e5b048",
+        "#c18a28",
+        "#f3cf70"
+      ],
       "edge": "#5a2200"
     },
-    "font": { "base": "Noto Sans JP", "display": "Noto Sans JP", "hero": "Noto Sans JP" },
-    "headline": { "ground": "gold3d", "hero": "gold3d" },
+    "font": {
+      "base": "Noto Sans JP",
+      "display": "Noto Sans JP",
+      "hero": "Noto Sans JP"
+    },
+    "headline": {
+      "ground": "gold3d",
+      "hero": "gold3d"
+    },
     "text": "outline",
     "em": "gold",
     "underline": "marker",
-    "band": { "top": "solid", "cap": "band", "foot": "solid" },
-    "card": { "style": "soft", "number": "plain", "chip": "solid", "radius": 22 },
+    "band": {
+      "top": "solid",
+      "cap": "band",
+      "foot": "solid"
+    },
+    "card": {
+      "style": "soft",
+      "number": "plain",
+      "chip": "solid",
+      "radius": 22
+    },
     "button": "rim",
     "badge": "seal",
-    "bg": { "style": "split", "ground": ["confetti", "glints"], "hero": ["confetti", "glints"], "density": 1.1 }
+    "bg": {
+      "style": "split",
+      "ground": [
+        "confetti",
+        "glints"
+      ],
+      "hero": [
+        "confetti",
+        "glints"
+      ],
+      "density": 1.1
+    }
   },
   "kit": {
-    "art": "オレンジ（#F3651A〜#F37226）から白へのグラデーションの地。見出しは金色で立体的な極太の文字。紺の帯に金の文字。飾りは金の紙ふぶきとキラキラ、段ボールの小包、うっすらとした世界地図。キャラはちびキャラ：銀髪・ベージュのキャップ・赤いパーカー・紺のズボン・白いSマークの入ったオレンジの買い物袋を持っている。明るく元気で、親しみやすい雰囲気。"
+    "art": "オレンジ（#F3651A〜#F37226）から白へのグラデーションの地。見出しは金色で立体的な極太の文字。\n\n紺の帯に金の文字。飾りは金の紙ふぶきとキラキラ、段ボールの小包、うっすらとした世界地図。\nキャラはちびキャラ：銀髪・ベージュのキャップ・赤いパーカー・紺のズボン・白いSマークの入ったオレンジの買い物袋を持っている。明るく元気で、親しみやすい雰囲気。"
   }
 }
