@@ -147,6 +147,12 @@
           "title": "説明会・2日程（仮）"
         },
         {
+          "id": "soudan-annai",
+          "template": "kokuchi",
+          "sha": "ac753d12b919b550673883b29e9c7f3c53b0aec0",
+          "title": "個別相談のご案内（ステメ③④の締めC・⑤の2通目）"
+        },
+        {
           "id": "tokuten2-card",
           "template": "banner-wide",
           "sha": "187e1cf3b98fba20060e92016c8d5715052ebf71",
