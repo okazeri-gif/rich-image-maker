@@ -124,6 +124,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku
 .stage-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden}
 .stage-box{position:relative;box-shadow:0 10px 40px rgba(20,30,60,.22);background:#fff;overflow:hidden;flex:none}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
+/* 右の画像に乗せたとき、押せる所に出るうすい枠（画面の中だけ。書き出しには入らない） */
+.stage-box .hit{position:absolute;z-index:2;pointer-events:none;border:2px solid rgba(91,141,239,.85);border-radius:4px;background:rgba(91,141,239,.08);box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.stage-box .hit[hidden]{display:none}
+/* 右の画像を押して飛んできた入力欄を、少しのあいだ光らせる */
+.fld.jump{animation:fldJump 1.2s ease-out}
+@keyframes fldJump{0%,35%{background:#fff4c2;box-shadow:0 0 0 6px #fff4c2}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+.fld{border-radius:6px}
 .actions{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 22px 20px;position:relative}
 .dl{font:inherit;font-size:15px;font-weight:700;padding:12px 24px;white-space:nowrap;border-radius:999px;border:0;background:#1f2430;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(31,36,48,.25)}
 .dl:hover{background:#000}

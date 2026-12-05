@@ -619,6 +619,155 @@ const grab = async (sel) => {
   ok('型6：文言セットでボタン5個を渡しても、6個にして注意を出す', n5.n === 6 && n5.notes.some((x) => x.includes('5個→6個')), n5.notes.join('／'));
 }
 
+// ---------- 10b. 右の画像を押すと、左の入力欄へ飛ぶ ----------
+{
+  // 文字の欄ごとに、その欄の文字が出ている所（data-f の先頭がその欄の要素の、最初の1文字の上）
+  const textSpots = () => page.evaluate(() => {
+    const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
+    const flds = [...document.querySelectorAll('#form .fld[data-path]')].filter((f) => f.querySelector(':scope > .ed, :scope > input[type=text], :scope > textarea'));
+    return flds.map((f) => {
+      const p = f.dataset.path;
+      const el = [...root.querySelectorAll('[data-f]')].find((e) => e.getAttribute('data-f').split(' ')[0] === p);
+      if (!el) return { p };
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        const i = n.nodeValue.search(/\S/);
+        if (i < 0 || n.parentElement.closest('[data-f]') !== el) continue;
+        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
+        const b = r.getBoundingClientRect();
+        if (b.width > 0 && b.height > 0) return { p, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      }
+      return { p };
+    });
+  });
+  const focused = () => page.evaluate(() => document.activeElement?.closest('#form .fld')?.dataset.path || '');
+  const jumped = () => page.evaluate(() => [...document.querySelectorAll('#form .fld.jump')].map((e) => e.dataset.path));
+  const clickAndRead = async (x, y) => {
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(60);
+    return focused();
+  };
+  await go('?project=ajisera');
+  const tested = [];
+  for (const [id, name] of Object.entries(NAMES)) {
+    await pickTpl(name);
+    const spots = await textSpots();
+    const shown = spots.filter((s) => s.x != null);
+    const bad = [];
+    for (const s of shown) {
+      const got = await clickAndRead(s.x, s.y);
+      if (got !== s.p) bad.push(`${s.p}→${got || 'なし'}`);
+      tested.push(s.p);
+    }
+    const hidden = spots.filter((s) => s.x == null).map((s) => s.p);
+    ok(`入力欄へ飛ぶ：${name}の文字を1つずつ押すと、その欄にカーソルが入る`, shown.length > 0 && !bad.length,
+      `${shown.length}欄を確認${bad.length ? `・ちがう：${bad.join(', ')}` : ''}${hidden.length ? `・画像に出ていない欄：${hidden.join(', ')}` : ''}`);
+  }
+  ok('入力欄へ飛ぶ：くり返しの欄は、押したカードの番号の欄へ（2つ目・3つ目）', tested.some((p) => /\.1\./.test(p)) && tested.some((p) => /\.2\./.test(p)),
+    tested.filter((p) => /\.[12]\./.test(p)).slice(0, 8).join(', '));
+
+  // 写真：人物の上（いちばん手前がその写真の所）を押すと、人物を選ぶ欄へ飛んで光る
+  await pickTpl(NAMES.kokuchi);
+  const pt = await page.evaluate(() => {
+    const sh = document.querySelector('#stage').shadowRoot;
+    const img = sh.querySelector('[data-img="person"]');
+    if (!img) return null;
+    const r = img.getBoundingClientRect();
+    for (let fy = 0.9; fy > 0.1; fy -= 0.05) for (let fx = 0.3; fx < 0.75; fx += 0.05) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      const els = sh.elementsFromPoint(x, y).filter((e) => e.closest('.ri-root'));
+      if (els[0] === img && !els.some((e) => e.closest('[data-f]'))) return { x, y };
+    }
+    return null;
+  });
+  if (pt) {
+    await page.mouse.click(pt.x, pt.y);
+    await page.waitForTimeout(60);
+    const j = await jumped();
+    ok('入力欄へ飛ぶ：人物の写真を押すと、人物を選ぶ欄へ飛んで光る', j.includes('person'), j.join(','));
+  } else ok('入力欄へ飛ぶ：人物の写真を押せる所がある', false);
+
+  // 光るのは1.2秒ほどで消える
+  await page.waitForTimeout(1300);
+  ok('入力欄へ飛ぶ：光るのは1.2秒ほどで消える', (await jumped()).length === 0);
+
+  // 対応する欄が無い所（背景の飾りなど）は、何もしない
+  for (const name of [NAMES['tokucho-3'], NAMES['event-multi'], NAMES['banner-wide']]) {
+    await pickTpl(name);
+    const empty = await page.evaluate(() => {
+      const sh = document.querySelector('#stage').shadowRoot;
+      const r = sh.querySelector('.ri-root').getBoundingClientRect();
+      for (let fy = 0.02; fy < 1; fy += 0.04) for (let fx = 0.02; fx < 1; fx += 0.04) {
+        const x = r.left + r.width * fx, y = r.top + r.height * fy;
+        if (sh.elementsFromPoint(x, y).every((e) => !e.closest('.ri-root') || !e.closest('[data-f],[data-img]'))) return { x, y };
+      }
+      return null;
+    });
+    if (!empty) continue;
+    const errs = errors.length;
+    const got = await clickAndRead(empty.x, empty.y);
+    ok(`入力欄へ飛ぶ：欄につながらない所（${name}の背景の飾りなど）を押しても、何もしない・エラーも出ない`, !got && !(await jumped()).length && errors.length === errs);
+    break;
+  }
+
+  // 乗せたとき：指のカーソルとうすい枠が出る。画像の中身（書き出しに使うもの）は何も変わらない
+  await pickTpl(NAMES['event-multi']);
+  const spots = (await textSpots()).filter((s) => s.x != null);
+  const before = await stage((root) => root.outerHTML);
+  const png0 = await page.evaluate(async () => { const b = await window.RIM.makePng(); return b.size; });
+  await page.mouse.move(spots[0].x, spots[0].y);
+  await page.waitForTimeout(120);
+  const hv = await page.evaluate(([x, y]) => {
+    const t = document.querySelector('#stage').shadowRoot.elementsFromPoint(x, y).find((e) => e.closest('.ri-root'));
+    return { box: !document.querySelector('#stageBox .hit').hidden, cursor: getComputedStyle(t).cursor };
+  }, [spots[0].x, spots[0].y]);
+  const after = await stage((root) => root.outerHTML);
+  const png1 = await page.evaluate(async () => { const b = await window.RIM.makePng(); return b.size; });
+  ok('入力欄へ飛ぶ：乗せると、指のカーソルとうすい枠が出る', hv.box && hv.cursor === 'pointer', `枠${hv.box ? 'あり' : 'なし'}・カーソル${hv.cursor}`);
+  ok('入力欄へ飛ぶ：乗せても、画像の中身と書き出しのPNGは変わらない', before === after && png0 === png1, `PNG ${png0}→${png1}バイト`);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(60);
+  ok('入力欄へ飛ぶ：画像から外れると、枠が消える', await page.evaluate(() => document.querySelector('#stageBox .hit').hidden));
+
+  // ブランドキットを開いた状態でも、「3 素材と文言」の欄まで飛ぶ
+  await page.click('#kit > summary');
+  await page.waitForFunction(() => document.querySelector('#kit').open);
+  await page.evaluate(() => { document.querySelector('#panel').scrollTop = 0; });
+  const lastSpot = spots[spots.length - 1];
+  const got = await clickAndRead(lastSpot.x, lastSpot.y);
+  await page.waitForTimeout(900);
+  const vis = await page.evaluate((p) => {
+    const pr = document.querySelector('#panel').getBoundingClientRect();
+    const r = document.querySelector(`#form .fld[data-path="${p}"]`).getBoundingClientRect();
+    return r.top >= pr.top && r.bottom <= pr.bottom;
+  }, lastSpot.p);
+  ok('入力欄へ飛ぶ：ブランドキットを開いていても、その欄が見える所までスクロールしてカーソルが入る', got === lastSpot.p && vis, `${lastSpot.p}`);
+  await page.click('#kit > summary');
+  await page.screenshot({ path: path.join(OUT, '10b_jump.png') });
+
+  // スマホ・タブレットのタップでも同じ
+  const tctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, hasTouch: true, isMobile: false });
+  const tp = await tctx.newPage();
+  tp.on('pageerror', (e) => errors.push(e.message));
+  await tp.goto(`${BASE}?project=ajisera`, { waitUntil: 'networkidle' });
+  await tp.evaluate(() => window.RIM.ready);
+  await tp.click(`#templates .tpl-card:has-text("${NAMES['tokucho-3']}")`);
+  await tp.waitForFunction(() => window.RIM.S.tpl && window.RIM.S.tpl.id === 'tokucho-3');
+  await tp.evaluate(() => window.RIM.S.fontsReady);
+  const tspot = await tp.evaluate(() => {
+    const root = document.querySelector('#stage').shadowRoot.querySelector('.ri-root');
+    const el = [...root.querySelectorAll('[data-f]')].find((e) => /\.1\./.test(e.getAttribute('data-f').split(' ')[0]) && e.textContent.trim());
+    const r = el.getBoundingClientRect();
+    return { p: el.getAttribute('data-f').split(' ')[0], x: r.left + Math.min(r.width / 2, 20), y: r.top + r.height / 2 };
+  });
+  await tp.touchscreen.tap(tspot.x, tspot.y);
+  await tp.waitForTimeout(100);
+  const tgot = await tp.evaluate(() => document.activeElement?.closest('#form .fld')?.dataset.path || '');
+  ok('入力欄へ飛ぶ：タップでも同じように飛ぶ', tgot === tspot.p, `${tspot.p}→${tgot || 'なし'}`);
+  await tctx.close();
+}
+
 // ---------- 11. 保存（にせのGitHubに向けて。本物のリポジトリには書き込まない） ----------
 if (dev) {
   const gh = dev.gh;

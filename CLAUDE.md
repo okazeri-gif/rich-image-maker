@@ -57,6 +57,7 @@ push のあとは GitHub Actions（`.github/workflows/manifest.yml`）が 2 と 
 
 - `app/engine.js` 型の読み込み・差し込み・自動縮小 ／ `app/tone.js` トンマナ（部品の見た目のCSS・背景の飾り） ／ `app/fonts.js` 選べる書体・自分の書体 ／ `app/rich.js` 文字の飾りの記法 ／ `app/images.js` 素材の読み込み・緑抜き ／ `app/export.js` PNG・JPEGの書き出し ／ `app/app.js` 画面
 - `app/kit.js` ブランドキット ／ `app/intake.js` 素材を入れる窓 ／ `app/gemini.js` Geminiに渡す文 ／ `app/github.js` GitHubへの保存（鍵） ／ `app/local.js` 手元の写し ／ `app/repo.js` 案件の一覧（公開ページ＋写し） ／ `app/ui.js` 聞く窓
+- 右の画像を押すと左の入力欄へ飛ぶ：`app/app.js` の「右の画像を押すと、左の入力欄へ飛ぶ」（押した所から親へたどって `data-f`、写真・ロゴは `data-img`。文字が先。乗せたときの枠は `#stageBox` に重ねる別の要素で、`.ri-root` の中は触らない＝書き出しは変わらない）
 - 型には、ロゴの置き場（`logo`。初めは「なし」）と、素材の差し込み口の大きさ（`box`。Geminiに渡す文に使う）がある（`docs/型の作り方.md`）
 - 型は6つ：告知型・特典の一覧型・3つの特徴カード型・イベント告知（`event-multi`）・横長バナー（`banner-wide`）・リッチメニュー（`menu-2x2`。2500×1686・JPEGは1MB以下に自動調整・タップの範囲の表が出る）
 - 見た目の確認：`scripts/check.mjs`（`_check/` に書き出す。`_check/` はコミットしない。`long`＝2倍の文言／`colors`＝色3通り／`empty`＝任意の項目を空／`new`＝型4〜6の見本を `docs/check/` に／`tone`＝トンマナと文字の飾りの見本を `docs/check/` に。`PROJECT=案件のid` でその案件のトンマナで見る）

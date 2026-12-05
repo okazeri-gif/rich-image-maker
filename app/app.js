@@ -172,6 +172,87 @@ function layout() {
 }
 new ResizeObserver(layout).observe($('#stageArea'));
 
+// ---------- 右の画像を押すと、左の入力欄へ飛ぶ ----------
+// 押した所から親へたどって、最初の data-f（engine.js が差し込みのときに付ける、入力欄の道すじ）を使う。
+// 写真・ロゴ（data-img）は、その素材を選ぶ欄へ。乗せたときの枠は #stageBox の上に別に重ねる（.ri-root の中は触らない＝書き出しは変わらない）。
+const fldOf = (path) => document.querySelector(`#form .fld[data-path="${CSS.escape(path)}"]`);
+function imgPath(el, id) {
+  const item = el.closest('[data-i]');
+  if (item && S.root.contains(item)) {
+    const rep = S.tpl.def.fields.find((f) => f.type === 'repeat' && (f.fields || []).some((sf) => sf.id === id));
+    if (rep) return `${rep.id}.${item.getAttribute('data-i')}.${id}`;
+  }
+  return id;
+}
+// img＝false なら文字の欄だけ、true なら写真・ロゴの欄だけを探す
+function fieldOf(el, img) {
+  for (let n = el; n && n !== S.root.parentNode; n = n.parentElement) {
+    if (!img) {
+      const p = (n.getAttribute('data-f') || '').split(' ').filter(Boolean).find((x) => fldOf(x));
+      if (p) return { path: p, el: n };
+    } else {
+      const id = n.getAttribute('data-img');
+      if (id != null && fldOf(imgPath(n, id))) return { path: imgPath(n, id), el: n };
+    }
+  }
+  return null;
+}
+// 画面の座標の所にある、いちばん手前の「入力欄につながる要素」（上に重なった飾りは飛ばす）。
+// 文字が先：人物の写真は透明な所まで四角く重なっているので、その下に見えている文字を押したら文字の欄へ。
+function hitAt(x, y) {
+  if (!S.root || !S.tpl) return null;
+  const els = shadow.elementsFromPoint(x, y).filter((el) => S.root.contains(el));
+  for (const img of [false, true]) {
+    for (const el of els) {
+      const hit = fieldOf(el, img);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+function jumpTo(path) {
+  const fld = fldOf(path);
+  if (!fld) return false;
+  fld.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const inp = fld.querySelector(':scope > .ed, :scope > input[type=text], :scope > textarea');
+  if (inp) {
+    inp.focus({ preventScroll: true });
+    if (inp.classList.contains('ed')) { const n = inp.textContent.length; setSel(inp, n, n); } else { const n = inp.value.length; inp.setSelectionRange(n, n); }
+  }
+  fld.classList.remove('jump');
+  void fld.offsetWidth; // 続けて押しても、もう一度光る
+  fld.classList.add('jump');
+  clearTimeout(fld._jump);
+  fld._jump = setTimeout(() => fld.classList.remove('jump'), 1200);
+  return true;
+}
+{
+  const host = $('#stage');
+  const hit = h('div', { class: 'hit', hidden: true });
+  $('#stageBox').append(hit);
+  // 指のカーソルは、シャドウの中にだけ効く別の style で出す（書き出しは S.css だけを使うので入らない）
+  shadow.append(h('style', {}, ':host(.pick) .ri-root,:host(.pick) .ri-root *{cursor:pointer!important}'));
+  let raf = 0, last = null;
+  const show = (x, y) => {
+    const t = hitAt(x, y);
+    host.classList.toggle('pick', !!t);
+    hit.hidden = !t;
+    if (!t) return;
+    const b = $('#stageBox').getBoundingClientRect(), r = t.el.getBoundingClientRect();
+    Object.assign(hit.style, { left: `${r.left - b.left}px`, top: `${r.top - b.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  };
+  host.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    last = [e.clientX, e.clientY];
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (last) show(...last); });
+  });
+  host.addEventListener('pointerleave', () => { last = null; hit.hidden = true; host.classList.remove('pick'); });
+  host.addEventListener('click', (e) => {
+    const t = hitAt(e.clientX, e.clientY);
+    if (t) jumpTo(t.path);
+  });
+}
+
 // ---------- 入力欄 ----------
 function textField(f, path) {
   const multi = f.type === 'multiline';
