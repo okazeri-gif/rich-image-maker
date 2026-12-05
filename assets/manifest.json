@@ -74,6 +74,24 @@
           "title": "12/10夜 案内2・3つ目の数字"
         },
         {
+          "id": "12-11-3",
+          "template": "tokucho-3",
+          "sha": "4eff1f118958ea04328639b49459cf32c36398a3",
+          "title": "12/11朝 案内3・たいせいさんの紹介"
+        },
+        {
+          "id": "12-11-4",
+          "template": "kokuchi",
+          "sha": "1489f154016dd413d03a5362294073178efc6d5c",
+          "title": "12/11夜 案内4・正しい順番"
+        },
+        {
+          "id": "12-12-5",
+          "template": "event-multi",
+          "sha": "285be28a3fe0602f07413dd5705d833358ee8c1a",
+          "title": "12/12朝 案内5・売り切れる理由"
+        },
+        {
           "id": "12-12-6-3",
           "template": "tokucho-3",
           "sha": "788db445c749ef74f571b0cf1a8daf3a9a57266e",
