@@ -1,0 +1,34 @@
+{
+  "title": "12/12朝 案内5・売り切れる理由",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "bg2": null,
+    "logo": null,
+    "kicker": "日本のありふれた商品が、海外で次々と",
+    "headline": "**売り切れる理由**、\nお話しします",
+    "dates": [
+      {
+        "name": "1回目",
+        "date": "12月17日（木）",
+        "time": "20:00〜",
+        "note": "ご自宅からZoomで参加"
+      },
+      {
+        "name": "2回目",
+        "date": "12月19日（土）",
+        "time": "13:00〜",
+        "note": "両日とも同じ内容です"
+      }
+    ],
+    "noticeLabel": "ポイント",
+    "noticeTitle": "日本に住んでいるだけで**有利**",
+    "noticeDesc": "欲しい人がすでにいる場所で、\n{太:**利益を先に確定させてから**}動く。",
+    "deadlineLabel": "",
+    "deadlineTag": "",
+    "deadline": "",
+    "button": "仕組みが分かる10分動画を受け取る",
+    "sign": ""
+  }
+}
