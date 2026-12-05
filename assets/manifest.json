@@ -68,6 +68,12 @@
           "title": "12/10朝 案内1・問いかけ"
         },
         {
+          "id": "12-10-2-3",
+          "template": "tokuten-list",
+          "sha": "c06b369091d85267863aa56714a5fc6a6186f23f",
+          "title": "12/10夜 案内2・3つ目の数字"
+        },
+        {
           "id": "12-12-6-3",
           "template": "tokucho-3",
           "sha": "788db445c749ef74f571b0cf1a8daf3a9a57266e",
