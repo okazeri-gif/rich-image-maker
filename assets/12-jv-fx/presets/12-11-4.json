@@ -1,0 +1,21 @@
+{
+  "title": "12/11夜 案内4・正しい順番",
+  "template": "kokuchi",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "いまある資金で、少しずつ…の前に",
+    "headline": "お金を**正しく**増やす\n__**順番**があります__",
+    "headAlign": "center",
+    "event": "①先に、相場の外で元手を作る\n②その元手を、複利で増やす\n無料ウェビナー開催",
+    "month": "12",
+    "day": "17",
+    "weekday": "木",
+    "time": "20時〜",
+    "note": "12/19（土）13時〜も開催／Zoom・参加無料",
+    "tag": "全体像を先に",
+    "button": "10分動画で全体像を見る"
+  }
+}
