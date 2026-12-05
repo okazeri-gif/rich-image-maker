@@ -7,32 +7,36 @@
       "hero": "Noto Sans JP"
     },
     "headline": {
-      "ground": "flat",
-      "hero": "gold3d"
+      "ground": "glow",
+      "hero": "outline"
     },
     "text": "glow",
-    "em": "flat",
-    "underline": "marker",
+    "em": "grad",
+    "underline": "brush",
     "band": {
-      "top": "solid",
+      "top": "line",
       "cap": "pill",
       "foot": "edge"
     },
     "card": {
       "style": "frame",
-      "number": "plain",
-      "chip": "solid",
-      "radius": 12
+      "number": "ring",
+      "chip": "rotate",
+      "radius": 20
     },
-    "button": "rim",
-    "badge": "seal",
+    "button": "gloss",
+    "badge": "accent",
     "bg": {
       "style": "tint",
-      "ground": [],
-      "hero": [
-        "glints"
+      "ground": [
+        "rays"
       ],
-      "density": 0.5
+      "hero": [
+        "rays",
+        "arcs",
+        "sparks"
+      ],
+      "density": 1
     },
     "colors": {
       "main": "#183c60",
@@ -44,8 +48,5 @@
       "edge": "#3a2400",
       "deep": "#0f2a45"
     }
-  },
-  "kit": {
-    "art": "白い地に紺と金。50〜70代の投資家に向けた、落ち着いて信頼できる雰囲気。人物は50〜70代の日本人が自宅でパソコンに向かう姿。キャラクターは使わない。"
   }
 }
