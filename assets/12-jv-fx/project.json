@@ -1,0 +1,43 @@
+{
+  "name": "12月JV（FX唐仁原さん）",
+  "tone": {
+    "font": {
+      "base": "Noto Sans JP",
+      "display": "Noto Serif JP",
+      "hero": "Noto Sans JP"
+    },
+    "headline": {
+      "ground": "glow",
+      "hero": "outline"
+    },
+    "text": "glow",
+    "em": "grad",
+    "underline": "brush",
+    "band": {
+      "top": "line",
+      "cap": "pill",
+      "foot": "edge"
+    },
+    "card": {
+      "style": "frame",
+      "number": "ring",
+      "chip": "rotate",
+      "radius": 20
+    },
+    "button": "gloss",
+    "badge": "accent",
+    "bg": {
+      "style": "tint",
+      "ground": [
+        "arcs",
+        "sparks"
+      ],
+      "hero": [
+        "rays",
+        "arcs",
+        "sparks"
+      ],
+      "density": 1
+    }
+  }
+}
