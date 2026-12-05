@@ -1,0 +1,34 @@
+{
+  "title": "12月JVのオプト前日告知",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "bg2": null,
+    "logo": null,
+    "kicker": "オンライン（Zoom）で2日程の開催が決定",
+    "headline": "**「後出しジャンケン」**\n完全攻略ウェビナー",
+    "dates": [
+      {
+        "name": "1回目",
+        "date": "12月17日（木）",
+        "time": "20:00〜",
+        "note": "ご自宅からZoomで参加"
+      },
+      {
+        "name": "2回目",
+        "date": "12月19日（土）",
+        "time": "13:00〜",
+        "note": "両日とも同じ内容です"
+      }
+    ],
+    "noticeLabel": "参加無料",
+    "noticeTitle": "金銭的なリスクほぼなく**FXの軍資金を作る方法**",
+    "noticeDesc": "5年間、リスクを極限まで取らずに元手を作ってきた方が\n{太:**実際の作り方の画面を見せながら**}お話しします。",
+    "deadlineLabel": "申込方法",
+    "deadlineTag": "",
+    "deadline": "明日 朝9時にLINEでご案内！",
+    "button": "",
+    "sign": ""
+  }
+}
