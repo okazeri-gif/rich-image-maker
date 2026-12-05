@@ -1,21 +1,34 @@
 {
   "title": "12/11夜 案内4・正しい順番",
-  "template": "kokuchi",
-  "size": "1040x1300",
+  "template": "event-multi",
+  "size": "1040x1040",
   "values": {
     "bg": null,
-    "person": null,
+    "bg2": null,
     "logo": null,
     "kicker": "いまある資金で、少しずつ…の前に",
-    "headline": "お金は**正しく**増やす\n__**順番**があります__",
-    "headAlign": "center",
-    "event": "①トレード以外の手法で元手を作る\n②その元手を、複利で増やす\n\n無料ウェビナー開催",
-    "month": "12",
-    "day": "17",
-    "weekday": "木",
-    "time": "20時〜",
-    "note": "12/19（土）13時〜も開催／Zoom・参加無料",
-    "tag": "全体像を先に",
-    "button": "10分動画で全体像を見る"
+    "headline": "お金は**正しく**増やす\n**順番**があります",
+    "dates": [
+      {
+        "name": "1回目",
+        "date": "12月17日（木）",
+        "time": "20:00〜",
+        "note": "Zoom・参加無料"
+      },
+      {
+        "name": "2回目",
+        "date": "12月19日（土）",
+        "time": "13:00〜",
+        "note": "両日とも同じ内容です"
+      }
+    ],
+    "noticeLabel": "全体像を先に",
+    "noticeTitle": "お金を増やす**正しい順番**をお伝えします",
+    "noticeDesc": "①トレード以外の手法で**元手を作る**\n②その元手を、**複利で増やす**",
+    "deadlineLabel": "",
+    "deadlineTag": "",
+    "deadline": "",
+    "button": "10分動画で全体像を見る",
+    "sign": ""
   }
 }
