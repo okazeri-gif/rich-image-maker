@@ -64,7 +64,7 @@
         {
           "id": "12-10-1",
           "template": "kokuchi",
-          "sha": "6e51655fe3dc7bbd41abe1e8dacc136e5e1fd1f7",
+          "sha": "e0dcd1925ef705fa9bba21c48ce230c29f318937",
           "title": "12/10朝 案内1・問いかけ"
         },
         {
@@ -168,6 +168,12 @@
           "template": "banner-wide",
           "sha": "9ed78e95c444ea1123a3720f28c54a675e70ddf4",
           "title": "12/19朝 当日朝（19日回）"
+        },
+        {
+          "id": "12-19-2-19",
+          "template": "banner-wide",
+          "sha": "9300e563de1d3eac13dc07963e4fd3fc61215cad",
+          "title": "12/19昼 2時間前（19日回）"
         },
         {
           "id": "12-jv",
