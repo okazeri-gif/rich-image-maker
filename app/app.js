@@ -838,8 +838,13 @@ async function renamePreset() {
   const list = S.project.presets || [];
   const cur = list.find((p) => p.id === id);
   let text;
-  try { text = await presetText(S.project, id); JSON.parse(text); } catch (e) { say(e.message, true); return; }
-  const before = (cur && cur.title) || JSON.parse(text).title || id;
+  // いまの中身を GitHub から読む。読めなければ何もしない（古い中身で書き戻すより安全）
+  try { text = await presetText(S.project, id); } catch (e) {
+    say(e.kind === 'auth' ? e.message : 'いまの中身を読めませんでした。少し待ってからもう一度押してください。', true);
+    return;
+  }
+  try { JSON.parse(text); } catch (e) { say('この文言セットのファイルの書き方がまちがっているので、名前を変えられません。', true); return; }
+  const before = JSON.parse(text).title || (cur && cur.title) || id;
   const name = await askText('文言セットの名前を変える', '『保存した文言』のプルダウンに出る名前です。中身と画像は変わりません。', { value: before, ok: '保存', empty: true });
   if (!name || name === before) return;
   if (list.some((p) => p.id !== id && ((p.title || p.id) === name || p.id === name))) {

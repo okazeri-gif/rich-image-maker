@@ -58,6 +58,21 @@ export async function checkToken(token) {
   return true;
 }
 
+// 1つのファイルの、いまの文字を読む（公開ページを通さず、GitHub のブランチから直接。鍵を使う）
+// 公開ページは保存してから数分は古いことがあるので、「読んで・少し変えて・書き戻す」ときはこちらを使う。
+// 読めなかったら SaveError（kind：auth＝鍵が切れている／それ以外＝読めなかった）。古い中身には逃げない。
+export async function readText(path) {
+  if (!hasToken()) throw new SaveError(MSG.none, 'none');
+  const t = target();
+  const p = String(path).split('/').map(encodeURIComponent).join('/');
+  const r = await api('GET', `/contents/${p}?ref=${encodeURIComponent(t.branch)}`);
+  if (!r || r.type !== 'file' || r.encoding !== 'base64' || typeof r.content !== 'string') throw new SaveError(MSG.retry, 'read');
+  try {
+    const bin = atob(r.content.replace(/\s/g, ''));
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  } catch (e) { throw new SaveError(MSG.retry, 'read'); }
+}
+
 const toBase64 = (blob) => new Promise((res, rej) => {
   const fr = new FileReader();
   fr.onload = () => res(String(fr.result).split(',')[1] || '');

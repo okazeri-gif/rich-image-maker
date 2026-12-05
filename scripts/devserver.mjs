@@ -22,23 +22,36 @@ export async function startDev() {
   for (const f of ['index.html', 'manual.html', 'app', 'templates', 'assets', 'out', 'docs/manual', 'scripts/build_manifest.py', 'scripts/render_presets.mjs']) {
     if (fs.existsSync(path.join(ROOT, f))) fs.cpSync(path.join(ROOT, f), path.join(site, f), { recursive: true });
   }
-  // ---- にせのGitHub（git のデータAPIの、画面が使う6つだけ） ----
-  const gh = { blobs: new Map(), trees: new Map(), commits: new Map(), head: '', log: [], failPatch: 0, calls: [] };
+  // ---- にせのGitHub（git のデータAPIの、画面が使う6つ＋ファイルを1つ読む contents） ----
+  // remote：GitHub にだけある新しい中身（パス→文字）。別のブラウザで保存した直後のまね（公開ページ＝写しのフォルダは古いまま）。コミットでそのパスが変わったら消える
+  // failContents：contents の読み込みを、その回数だけ失敗（500）させる
+  const gh = { blobs: new Map(), trees: new Map(), commits: new Map(), head: '', log: [], failPatch: 0, failContents: 0, remote: new Map(), calls: [] };
   gh.trees.set('t0', new Map());
   gh.commits.set('c0', { tree: 't0', message: 'はじめ' });
   gh.head = 'c0';
   const applyHead = (prev, next) => {
     const a = gh.trees.get(gh.commits.get(prev).tree), b = gh.trees.get(gh.commits.get(next).tree);
     const changed = [];
-    for (const [p, sha] of b) if (a.get(p) !== sha) { const file = path.join(site, p); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, gh.blobs.get(sha)); changed.push(p); }
+    for (const [p, sha] of b) if (a.get(p) !== sha) { const file = path.join(site, p); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, gh.blobs.get(sha)); changed.push(p); gh.remote.delete(p); }
     for (const p of a.keys()) if (!b.has(p)) { fs.rmSync(path.join(site, p), { force: true }); changed.push(`（削除）${p}`); }
     gh.log.push({ message: gh.commits.get(next).message, files: changed });
   };
   const api = (req, res, url, body) => {
     const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
     const m = /^\/__gh\/repos\/[^/]+\/[^/]+\/git\/(.*)$/.exec(url.pathname);
-    gh.calls.push(`${req.method} ${m ? m[1].replace(/[0-9a-f]{40}/, '…') : url.pathname}`);
+    const mc = /^\/__gh\/repos\/[^/]+\/[^/]+\/contents\/(.+)$/.exec(url.pathname);
+    gh.calls.push(`${req.method} ${m ? m[1].replace(/[0-9a-f]{40}/, '…') : mc ? `contents/${decodeURIComponent(mc[1])}` : url.pathname}`);
     if (req.headers.authorization !== `Bearer ${TEST_TOKEN}`) return send(401, { message: 'Bad credentials' });
+    if (mc && req.method === 'GET') {
+      if (gh.failContents > 0) { gh.failContents--; return send(500, { message: 'Server Error' }); }
+      const rel = mc[1].split('/').map(decodeURIComponent).join('/');
+      const file = path.join(site, rel);
+      if (!file.startsWith(site + path.sep)) return send(404, { message: 'Not Found' });
+      const buf = gh.remote.has(rel) ? Buffer.from(gh.remote.get(rel), 'utf8') : fs.existsSync(file) ? fs.readFileSync(file) : null;
+      if (!buf) return send(404, { message: 'Not Found' });
+      // 本物と同じく、base64 を60文字ごとに改行して返す
+      return send(200, { type: 'file', encoding: 'base64', path: rel, sha: gitSha('blob', buf), size: buf.length, content: buf.toString('base64').replace(/.{60}/g, '$&\n') });
+    }
     if (!m) return send(404, { message: 'Not Found' });
     const [what, ...rest] = m[1].split('/');
     if (req.method === 'GET' && what === 'ref') return send(200, { ref: `refs/${rest.join('/')}`, object: { sha: gh.head } });

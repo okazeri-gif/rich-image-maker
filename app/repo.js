@@ -2,7 +2,7 @@
 // 保存＝GitHubにコミット（app/github.js）→ 写しに入れる（app/local.js）→ 一覧に重ねる。保存した瞬間からその画面で使える。
 // 公開ページの更新が終わって一覧に同じものが出たら、写しは自動で捨てて本物を使う（画面を使う人は気にしなくてよい）。
 
-import { commitFiles } from './github.js';
+import { commitFiles, readText } from './github.js';
 import { pending, putSaved } from './local.js';
 
 export const DEFAULT_PROJECT_COLORS = { main: '#2b4c9b', accent: '#d1a54f', text: '#1d2333', em: '#2b4c9b' };
@@ -119,14 +119,10 @@ export async function presetData(p, id) {
 }
 
 // 文言セットのファイルの文字そのまま（名前を変えるとき、title 以外を1文字も変えないために使う）
+// いまの中身を GitHub から直接読む。公開ページ（保存してから数分は古い）や、このブラウザが覚えている分は使わない：
+// 別のブラウザで保存した直後に名前を変えても、古い中身で書き戻さないため。読めなければ保存しない。
 export async function presetText(p, id) {
-  const path = `assets/${p.id}/presets/${id}.json`;
-  const e = R.saved.find((x) => x.path === path && !x.del && typeof x.text === 'string');
-  if (e) return e.text;
-  const u = `assets/${encodeURIComponent(p.id)}/presets/${encodeURIComponent(id)}.json`;
-  const r = await fetch(u, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`文言セット ${u} が読めません`);
-  return r.text();
+  return readText(`assets/${p.id}/presets/${id}.json`);
 }
 
 // その素材（ファイル名）を使っている文言セット

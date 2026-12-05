@@ -1032,6 +1032,60 @@ if (dev) {
   const emptyMsg = await tryName('');
   const sameMsg = await tryName(NEWN);
   ok('名前を変える：ほかと同じ名前は保存しないで「同じ名前がもうあります」・空と前と同じは何もしないで閉じる', dupMsg.includes('同じ名前がもうあります。別の名前にしてください。') && emptyMsg === '' && sameMsg === '' && gh.log.length === n1 && fs.readFileSync(p2file, 'utf8') === t1, dupMsg.slice(0, 30));
+
+  // --- 名前を変える：いまの中身を GitHub から読む（別のブラウザで保存した直後でも、古い中身で書き戻さない） ---
+  const p2rel = `assets/${PID}/presets/${SID2}.json`;
+  // 別のブラウザで保存した直後のまね：にせGitHubの中だけ新しい中身（全角・絵文字入り）。公開ページ（写しのフォルダ）とこのブラウザの覚えは t1 のまま
+  const remote = t1.replace(`"title": ${JSON.stringify(NEWN)}`, '"title": "Chromeで付けた名前"').replace('"headline": "2月の見出し"', '"headline": "別のブラウザで直した見出し🎉　全角スペース"');
+  gh.remote.set(p2rel, remote);
+  const pubNow = await page.evaluate(async (u) => (await fetch(u, { cache: 'no-store' })).text(), p2rel);
+  const n2 = gh.log.length;
+  await page.click('#renamePreset');
+  await page.waitForSelector('#askBox .modal-input');
+  const rnAsk2 = await page.$eval('#askBox .modal-input', (e) => e.value);
+  const NEWN2 = '１２／１０ 案内🌸・全角の名前';
+  await page.fill('#askBox .modal-input', NEWN2);
+  await page.click('#askBox [data-v="ok"]');
+  await waitStatus(/に変えました/);
+  const t2 = fs.readFileSync(p2file, 'utf8');
+  const expect2 = remote.replace('"title": "Chromeで付けた名前"', `"title": ${JSON.stringify(NEWN2)}`);
+  ok('名前を変える（GitHubから読む）：別のブラウザで保存した直後でも「新しい中身＋新しい名前」になる（公開ページ・ブラウザの覚えの古い中身に戻らない）', pubNow === t1 && remote !== t1 && t2 === expect2 && JSON.parse(t2).values.headline === '別のブラウザで直した見出し🎉　全角スペース' && rnAsk2 === 'Chromeで付けた名前' && gh.log.length === n2 + 1 && gh.calls.includes(`GET contents/${p2rel}`), rnAsk2);
+  const strip = (t) => { const d = JSON.parse(t); delete d.title; return JSON.stringify(d); };
+  ok('名前を変える（GitHubから読む）：全角・絵文字入りでも、title 以外は1文字も変わらない（文字化けしない）', t2.length - remote.length === NEWN2.length - 'Chromeで付けた名前'.length && strip(t2) === strip(remote) && JSON.parse(t2).title === NEWN2 && t2.replace(JSON.stringify(NEWN2), '') === remote.replace('"Chromeで付けた名前"', ''));
+  // GitHub から読めないとき：保存しない・日本語の案内・ファイルはそのまま
+  const eRead = errors.length;
+  gh.failContents = 1;
+  const n3 = gh.log.length, c3 = gh.calls.length;
+  await page.click('#renamePreset');
+  await waitStatus(/いまの中身を読めませんでした/);
+  const failRead = await page.evaluate(() => ({ msg: document.querySelector('#status').textContent, err: document.querySelector('#status').classList.contains('err'), ask: !!document.querySelector('#askBox') }));
+  ok('名前を変える（GitHubから読めない）：保存しない（コミットが増えない）・日本語の案内が出る・ファイルは元のまま', failRead.msg === 'いまの中身を読めませんでした。少し待ってからもう一度押してください。' && failRead.err && !failRead.ask && gh.log.length === n3 && !gh.calls.slice(c3).some((c) => c.startsWith('POST') || c.startsWith('PATCH')) && fs.readFileSync(p2file, 'utf8') === t2, failRead.msg);
+  // 鍵が切れているとき：保存しない・鍵の案内
+  await page.evaluate(() => localStorage.setItem('rim.token', 'github_pat_EXPIRED'));
+  const n4 = gh.log.length;
+  await page.click('#renamePreset');
+  await waitStatus(/鍵がまちがっているか、期限が切れています/);
+  const failAuth = await page.evaluate(() => !!document.querySelector('#askBox'));
+  await page.evaluate((t) => localStorage.setItem('rim.token', t), TEST_TOKEN);
+  ok('名前を変える（鍵が切れている）：保存しない・「鍵がまちがっているか、期限が切れています」と出る', !failAuth && gh.log.length === n4 && fs.readFileSync(p2file, 'utf8') === t2);
+  // ファイルが無いとき（GitHub に無い）：保存しない
+  fs.renameSync(p2file, `${p2file}.bak`);
+  const n5 = gh.log.length;
+  await page.evaluate(() => { document.querySelector('#status').textContent = ''; });
+  await page.click('#renamePreset');
+  await waitStatus(/いまの中身を読めませんでした/);
+  fs.renameSync(`${p2file}.bak`, p2file);
+  ok('名前を変える（ファイルが無い）：保存しない・日本語の案内が出る', gh.log.length === n5 && !(await page.evaluate(() => !!document.querySelector('#askBox'))));
+  ok('名前を変える：鍵の値が、画面・コミット・ファイル・コンソールのどこにも出ていない', !(await page.evaluate((t) => document.documentElement.innerText.includes(t) || document.documentElement.outerHTML.includes(t), TEST_TOKEN)) && !JSON.stringify(gh.log).includes(TEST_TOKEN) && !t2.includes(TEST_TOKEN) && !errors.join('\n').includes(TEST_TOKEN));
+  errors.length = eRead; // わざと出した 500・401・404 は数えない
+  // あとのテスト（再読み込み・out/ の画像）のために、もう一度「別のブラウザで見出しを戻した」まねをして、名前を前に戻す → ファイルは t1 と1文字も同じに戻る
+  gh.remote.set(p2rel, t2.replace('"headline": "別のブラウザで直した見出し🎉　全角スペース"', '"headline": "2月の見出し"'));
+  await page.click('#renamePreset');
+  await page.waitForSelector('#askBox .modal-input');
+  await page.fill('#askBox .modal-input', NEWN);
+  await page.click('#askBox [data-v="ok"]');
+  await waitStatus(/名前を『12\/9 予告3通目・日程2つ』に変えました/);
+  ok('名前を変える（GitHubから読む）：もう一度別のブラウザで直したあとに名前を戻すと、ファイルは最初と1文字も同じに戻る', fs.readFileSync(p2file, 'utf8') === t1 && !gh.remote.has(p2rel));
   await page.selectOption('#preset', SID);
   await page.waitForFunction((id) => window.RIM.S.preset === id && window.RIM.values().headline === '上書きした見出し', SID);
 
