@@ -785,6 +785,10 @@ if (dev) {
   await go('?project=bibi');
   const noKey = await page.evaluate(() => ({ preset: document.querySelector('#savePreset').disabled, note: !document.querySelector('#savePresetNote').hidden, state: document.querySelector('#keyState').textContent, exp: !document.querySelector('#exportPreset').disabled }));
   ok('鍵が無いとき：文言セットの「保存」は押せない・「書き出す（コピー）」は使える', noKey.preset && noKey.note && noKey.exp, noKey.state);
+  await go('?project=bibi&preset=webinar-kokuchi');
+  const noKeyRn = await page.$eval('#renamePreset', (b) => ({ dis: b.disabled, title: b.title }));
+  ok('鍵が無いとき：文言セットを選んでいても「名前を変える」は押せない（乗せると案内が出る）', noKeyRn.dis && noKeyRn.title === '設定で鍵を登録すると使えます', noKeyRn.title);
+  await go('?project=bibi');
   await page.selectOption('#project', '__new');
   await page.waitForSelector('#askBox');
   const askNew = await page.textContent('#askBox');
@@ -810,6 +814,8 @@ if (dev) {
   await page.click('#settingsClose');
   const keyOn = await page.evaluate(() => ({ on: document.querySelector('#openSettings').classList.contains('on'), preset: document.querySelector('#savePreset').disabled, shown: document.body.innerHTML.includes('github_pat_TEST') }));
   ok('設定：鍵を登録すると「保存」が押せるようになる（鍵の値は画面に出ない）', keyOn.on && !keyOn.preset && !keyOn.shown);
+  const rnNone = await page.$eval('#renamePreset', (b) => ({ dis: b.disabled, title: b.title }));
+  ok('文言セットを選んでいないとき：「名前を変える」は押せない', rnNone.dis && rnNone.title === '文言セットを選ぶと使えます', rnNone.title);
 
   // --- 案件を作る ---
   await page.selectOption('#project', '__new');
@@ -982,6 +988,53 @@ if (dev) {
   await page.waitForFunction(() => !document.querySelector('#askBox'));
   ok('文言セット：同じ名前があると「上書きしますか」と聞き、上書きできる', preName === '1月の告知' && last().message === '確認スクール：文言セット「1月の告知」を上書き' && siteJson(`assets/${PID}/presets/${SID}.json`).values.headline === '上書きした見出し' && fs.readdirSync(path.join(dev.site, 'assets', PID, 'presets')).length === 1, last().message);
 
+  // --- 文言セットの名前を変える（title だけ。ファイル名・中身・画面の直しかけは変えない） ---
+  await page.fill(FLD('headline'), '2月の見出し');
+  await settle();
+  await page.click('#savePreset');
+  await page.waitForSelector('#askBox .modal-input');
+  await page.fill('#askBox .modal-input', '2月の告知');
+  await page.click('#askBox [data-v="ok"]');
+  await waitStatus(/文言セット「2月の告知」を保存しました/);
+  const SID2 = await page.evaluate(() => window.RIM.S.preset);
+  const p2file = path.join(dev.site, 'assets', PID, 'presets', `${SID2}.json`);
+  const t0 = fs.readFileSync(p2file, 'utf8');
+  await page.fill(FLD('headline'), '直しかけの見出し'); // 未保存の直しかけ
+  await settle();
+  const n0 = gh.log.length;
+  await page.click('#renamePreset');
+  await page.waitForSelector('#askBox .modal-input');
+  const rnAsk = await page.evaluate(() => ({ v: document.querySelector('#askBox .modal-input').value, h: document.querySelector('#askBox h3').textContent, m: document.querySelector('#askBox .modal-msg').textContent }));
+  const NEWN = '12/9 予告3通目・日程2つ';
+  await page.fill('#askBox .modal-input', NEWN);
+  await page.click('#askBox [data-v="ok"]');
+  await waitStatus(/名前を『12\/9 予告3通目・日程2つ』に変えました/);
+  const t1 = fs.readFileSync(p2file, 'utf8');
+  const rn = await page.evaluate(() => ({ preset: window.RIM.S.preset, sel: document.querySelector('#preset').value, opt: document.querySelector('#preset').selectedOptions[0].textContent, headline: window.RIM.values().headline }));
+  ok('名前を変える：窓に今の名前が入っていて、見出しと説明が出る', rnAsk.v === '2月の告知' && rnAsk.h === '文言セットの名前を変える' && rnAsk.m === '『保存した文言』のプルダウンに出る名前です。中身と画像は変わりません。', rnAsk.v);
+  ok('名前を変える：ファイルの title だけが変わる（ほかは1文字も同じ・ファイル名も同じ）', t1 === t0.replace('"title": "2月の告知"', `"title": ${JSON.stringify(NEWN)}`) && t1 !== t0 && fs.readdirSync(path.join(dev.site, 'assets', PID, 'presets')).sort().join() === [`${SID}.json`, `${SID2}.json`].sort().join());
+  ok('名前を変える：1つのコミット（日本語のメッセージ）', gh.log.length === n0 + 1 && last().message === `確認スクール：文言セットの名前を『2月の告知』→『${NEWN}』に変更` && last().files.length === 1, last().message);
+  ok('名前を変える：プルダウンがすぐ新しい名前になり、選んだまま・画面の直しかけも消えない', rn.preset === SID2 && rn.sel === SID2 && rn.opt.startsWith(NEWN) && rn.headline === '直しかけの見出し' && JSON.parse(t1).values.headline === '2月の見出し', rn.opt);
+  // 同じ名前・空・前と同じ
+  const tryName = async (v) => {
+    await page.click('#renamePreset');
+    await page.waitForSelector('#askBox .modal-input');
+    await page.fill('#askBox .modal-input', v);
+    await page.click('#askBox [data-v="ok"]');
+    await page.waitForTimeout(200);
+    const msg = await page.evaluate(() => (document.querySelector('#askBox') ? document.querySelector('#askBox').textContent : ''));
+    if (msg) await page.click('#askBox [data-v="null"]');
+    await page.waitForFunction(() => !document.querySelector('#askBox'));
+    return msg;
+  };
+  const n1 = gh.log.length;
+  const dupMsg = await tryName('1月の告知');
+  const emptyMsg = await tryName('');
+  const sameMsg = await tryName(NEWN);
+  ok('名前を変える：ほかと同じ名前は保存しないで「同じ名前がもうあります」・空と前と同じは何もしないで閉じる', dupMsg.includes('同じ名前がもうあります。別の名前にしてください。') && emptyMsg === '' && sameMsg === '' && gh.log.length === n1 && fs.readFileSync(p2file, 'utf8') === t1, dupMsg.slice(0, 30));
+  await page.selectOption('#preset', SID);
+  await page.waitForFunction((id) => window.RIM.S.preset === id && window.RIM.values().headline === '上書きした見出し', SID);
+
   // --- 書き込みの失敗から、もう一度試す ---
   const patches = () => gh.calls.filter((c) => c.startsWith('PATCH')).length;
   gh.failPatch = 1;
@@ -1066,6 +1119,17 @@ if (dev) {
     }, [png1, `data:image/png;base64,${fs.readFileSync(outPng).toString('base64')}`]);
     ok('できあがりの画像（Actionsが作る out/）が、画面の画像と同じ見た目（保存した素材・ロゴ・自分で入れた書体こみ）', diff.mean < 0.5 && diff.big < 0.001, `色の差の平均${diff.mean.toFixed(3)}・大きくちがう画素${(diff.big * 100).toFixed(3)}%`);
   } else ok('できあがりの画像（Actionsが作る out/）が作られる', false, rendered.split('\n').filter((l) => l.startsWith('×')).join(' / ').slice(0, 300));
+  // 名前を変えた文言セット：再読み込みしても新しい名前・同じリンクで同じ中身。名前だけ変えても out/ の画像は作り直さない
+  await go(`?project=${PID}&preset=${SID2}`);
+  const rr = await page.evaluate(() => ({ preset: window.RIM.S.preset, opt: document.querySelector('#preset').selectedOptions[0].textContent, headline: window.RIM.values().headline, notes: window.RIM.S.presetNotes }));
+  ok('名前を変える：再読み込みしても新しい名前のまま・?project=…&preset=（前と同じid）で前と同じ中身が開く', rr.preset === SID2 && rr.opt.startsWith('12/9 予告3通目・日程2つ') && rr.headline === '2月の見出し' && rr.notes.length === 0, rr.opt);
+  const p2site = path.join(dev.site, 'assets', PID, 'presets', `${SID2}.json`);
+  const out2 = path.join(dev.site, 'out', PID, `${SID2}.png`);
+  const m0 = fs.existsSync(out2) ? fs.statSync(out2).mtimeMs : 0;
+  fs.writeFileSync(p2site, fs.readFileSync(p2site, 'utf8').replace('"title": "12/9 予告3通目・日程2つ"', '"title": "名前だけ変えた"'));
+  let again = '';
+  try { again = execFileSync('node', [path.join(dev.site, 'scripts', 'render_presets.mjs')], { env: { ...process.env }, encoding: 'utf8' }); } catch (e) { again = `${e.stdout || ''}${e.stderr || ''}`; }
+  ok('名前を変える：名前だけ変えても、できあがりの画像は作り直さない（out/stamps.json の印に名前を入れない）', m0 > 0 && again.includes('最新です') && fs.statSync(out2).mtimeMs === m0, again.trim().split('\n').pop());
   ok('保存のあいだ、鍵の値はコミットにもファイルにも入っていない', !JSON.stringify(gh.log).includes(TEST_TOKEN) && !fs.readFileSync(path.join(dev.site, 'assets', PID, 'project.json'), 'utf8').includes(TEST_TOKEN));
 }
 

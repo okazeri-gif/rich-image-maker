@@ -36,13 +36,13 @@ export function ask(title, message, buttons = [['ok', 'はい', 'main'], [null, 
   return m.done;
 }
 
-// 1行の文字を聞く。空・やめたは null
-export function askText(title, message, { value = '', placeholder = '', ok = '決める' } = {}) {
+// 1行の文字を聞く。やめたは null。空は null（empty:true なら '' を返して閉じる）
+export function askText(title, message, { value = '', placeholder = '', ok = '決める', empty = false } = {}) {
   const input = h('input', { type: 'text', class: 'modal-input', placeholder, spellcheck: 'false' });
   input.value = value;
   const body = h('div', {}, h('p', { class: 'modal-msg' }, message), input);
   const m = modal(title, body, { id: 'askBox' });
-  const go = () => { const v = input.value.trim(); if (v) m.close(v); else input.focus(); };
+  const go = () => { const v = input.value.trim(); if (v || empty) m.close(v); else input.focus(); };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) go(); });
   body.append(h('div', { class: 'modal-btns' }, h('button', { type: 'button', class: 'mini', dataset: { v: 'ok' }, onclick: go }, ok), h('button', { type: 'button', class: 'mini ghost', onclick: () => m.close(null) }, 'やめる')));
   setTimeout(() => input.focus(), 0);

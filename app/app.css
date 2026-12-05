@@ -33,6 +33,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku
 .preset-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #eceff3}
 .preset-row label{flex:none;font-size:12.5px;font-weight:700;color:#3a4252}
 .preset-row .select{font-size:13.5px;padding:7px 8px}
+.preset-row .mini{flex:none}
 .preset-out{margin-top:14px;padding-top:12px;border-top:1px solid #eceff3}
 .preset-out .mini{width:100%;padding:8px 10px;font-size:13px}
 .preset-out .mini.ghost{margin-top:6px;font-size:12px;padding:6px 10px}

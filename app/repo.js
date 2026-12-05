@@ -118,6 +118,17 @@ export async function presetData(p, id) {
   try { return await r.json(); } catch (e) { throw new Error(`文言セット ${u} の書き方がまちがっています（${e.message}）`); }
 }
 
+// 文言セットのファイルの文字そのまま（名前を変えるとき、title 以外を1文字も変えないために使う）
+export async function presetText(p, id) {
+  const path = `assets/${p.id}/presets/${id}.json`;
+  const e = R.saved.find((x) => x.path === path && !x.del && typeof x.text === 'string');
+  if (e) return e.text;
+  const u = `assets/${encodeURIComponent(p.id)}/presets/${encodeURIComponent(id)}.json`;
+  const r = await fetch(u, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`文言セット ${u} が読めません`);
+  return r.text();
+}
+
 // その素材（ファイル名）を使っている文言セット
 export async function presetsUsing(p, file) {
   const out = [];

@@ -27,6 +27,7 @@ push のあとは GitHub Actions（`.github/workflows/manifest.yml`）が 2 と 
 
 - 置き場：`assets/案件のid/presets/名前.json`。書き方は `docs/文言セットの作り方.md`（司令塔が手で書ける）。
 - 開く：`?project=案件のid&preset=名前`。画面の「保存した文言」のプルダウンにも出る。画面の「この内容を文言セットとして保存」でも作れる（名前は日本語でよい。ファイル名は自動）。
+- 名前を変える：プルダウンの横の「名前を変える」。ファイルの `title` だけを書きかえる（ファイル名＝id・中身・リンク・`out/` の画像はそのまま。`out/stamps.json` の印は `title` をぬいて作るので、名前だけでは作り直さない）。
 - できあがりの画像：`out/案件のid/名前.png` と `名前.jpg`（`scripts/render_presets.mjs` と Actions。手で作らない・消さない。印は `out/stamps.json`）。
 
 ## トンマナ（案件ごとに固定）

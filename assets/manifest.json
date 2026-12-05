@@ -68,6 +68,12 @@
           "title": "12/10朝 案内1・問いかけ"
         },
         {
+          "id": "12-12-6-3",
+          "template": "tokucho-3",
+          "sha": "788db445c749ef74f571b0cf1a8daf3a9a57266e",
+          "title": "12/12夜 案内6・できる3つの理由"
+        },
+        {
           "id": "12-jv",
           "template": "event-multi",
           "sha": "71be3b34819acdf1fa374b359aaec2c13cb33cd6",

@@ -8,7 +8,7 @@
 // playwright-core と Chrome が要る。配るサーバーはこの中で立てる（python3 -m http.server は要らない）。
 // push のあとは GitHub Actions（.github/workflows/manifest.yml）が同じものを走らせる。
 //
-// 「変わった」の見分け：文言セット・案件のトンマナ（project.json）・案件の画像と書体・型・app/ の中身から印（ハッシュ）を作り、
+// 「変わった」の見分け：文言セット（名前＝title はのぞく）・案件のトンマナ（project.json）・案件の画像と書体・型・app/ の中身から印（ハッシュ）を作り、
 // out/stamps.json に書いておく。印が同じで PNG と JPEG があれば作り直さない。
 
 import { createRequire } from 'node:module';
@@ -44,7 +44,11 @@ for (const pid of fs.readdirSync(ASSETS).sort()) {
     const tdir = path.join(ROOT, 'templates', String(data.template));
     if (!data.template || !fs.existsSync(path.join(tdir, 'template.json'))) { console.log(`× ${key}：型「${data.template}」がありません`); process.exitCode = 1; continue; }
     const h = crypto.createHash('sha1');
-    sha(h, file);
+    // 文言セットは、名前（title）をぬいた中身で見る（名前を変えただけでは作り直さない。画像に名前は出ない）
+    const bare = { ...data };
+    delete bare.title;
+    h.update(`\n${path.relative(ROOT, file)}\n`);
+    h.update(JSON.stringify(bare));
     for (const c of common) sha(h, c);
     for (const t of ['template.json', 'template.html', 'template.css']) sha(h, path.join(tdir, t));
     if (fs.existsSync(path.join(dir, 'project.json'))) sha(h, path.join(dir, 'project.json'));

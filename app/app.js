@@ -6,7 +6,7 @@ import { toRuns, fromRuns, plain, TONE_COLORS } from './rich.js';
 import { loadImage, loadThumb, remember } from './images.js';
 import { exportPng, exportJpeg } from './export.js';
 import { $, h, clone, modal, ask, askText } from './ui.js';
-import { R, loadRepo, project as repoProject, save as repoSave, assetView, presetData as repoPreset, presetsUsing, KIND_NAMES } from './repo.js';
+import { R, loadRepo, project as repoProject, save as repoSave, assetView, presetData as repoPreset, presetText, presetsUsing, KIND_NAMES } from './repo.js';
 import { hasToken, setToken, checkToken, target } from './github.js';
 import { customCss, fontFormat, fontInfo } from './fonts.js';
 import { openIntake, isImage } from './intake.js';
@@ -805,7 +805,57 @@ function buildPresets() {
   if (S.preset && !list.some((p) => p.id === S.preset)) sel.append(h('option', { value: S.preset }, S.preset));
   sel.value = S.preset;
   sel.disabled = !list.length && !S.preset;
+  renameState();
 }
+// 「名前を変える」は、文言セットを選んでいて・鍵があるときだけ押せる
+function renameState() {
+  const btn = $('#renamePreset');
+  const key = hasToken();
+  btn.disabled = !key || !S.preset;
+  btn.title = !key ? '設定で鍵を登録すると使えます' : !S.preset ? '文言セットを選ぶと使えます' : '';
+}
+// 文言セットのファイルの title だけを差し替えた文字を作る（ほかは1文字も変えない）
+function retitle(text, name) {
+  const data = JSON.parse(text);
+  const rest = (o) => { const c = { ...o }; delete c.title; return JSON.stringify(c); };
+  const okText = (t) => { try { const d = JSON.parse(t); return d.title === name && rest(d) === rest(data); } catch (e) { return false; } };
+  // "title": "…" をひとつずつ試して、いちばん外の title だけが変わるものを使う（values の中に title という項目があってもよいように）
+  const re = /"title"(\s*:\s*)"(?:[^"\\]|\\.)*"/g;
+  for (let m; (m = re.exec(text));) {
+    const t = text.slice(0, m.index) + `"title"${m[1]}${JSON.stringify(name)}` + text.slice(m.index + m[0].length);
+    if (okText(t)) return t;
+  }
+  // title が無いファイル（手で書いたもの）：いちばん前に足す
+  const t = text.replace(/^(\s*\{)(\s*)/, (all, open, sp) => `${open}${sp || '\n  '}"title": ${JSON.stringify(name)},${sp || '\n  '}`);
+  if (okText(t)) return t;
+  return `${JSON.stringify({ title: name, ...Object.fromEntries(Object.entries(data).filter(([k]) => k !== 'title')) }, null, 2)}\n`;
+}
+// 保存した文言セットの名前だけを変える（ファイル名＝id は変えない。リンクと out/ の画像がそのまま使える）
+async function renamePreset() {
+  if (!hasToken()) { say('設定で鍵を登録すると使えます', true); return; }
+  const id = S.preset;
+  if (!id) return;
+  const list = S.project.presets || [];
+  const cur = list.find((p) => p.id === id);
+  let text;
+  try { text = await presetText(S.project, id); JSON.parse(text); } catch (e) { say(e.message, true); return; }
+  const before = (cur && cur.title) || JSON.parse(text).title || id;
+  const name = await askText('文言セットの名前を変える', '『保存した文言』のプルダウンに出る名前です。中身と画像は変わりません。', { value: before, ok: '保存', empty: true });
+  if (!name || name === before) return;
+  if (list.some((p) => p.id !== id && ((p.title || p.id) === name || p.id === name))) {
+    await ask('同じ名前があります', '同じ名前がもうあります。別の名前にしてください。', [[null, '閉じる', 'main']]);
+    return;
+  }
+  say('保存中…');
+  try {
+    await repoSave([{ path: `assets/${S.project.id}/presets/${id}.json`, text: retitle(text, name) }], `${S.project.name}：文言セットの名前を『${before}』→『${name}』に変更`);
+  } catch (e) { say(e.message, true); return; }
+  refreshProject();
+  S.preset = id;
+  buildPresets();
+  say(`名前を『${name}』に変えました`);
+}
+$('#renamePreset').addEventListener('click', renamePreset);
 // 今の入力を、文言セットの形にする
 function presetData() {
   const notes = [];
@@ -1052,6 +1102,7 @@ function keyState() {
   $('#keyState').textContent = on ? '保存できます' : '鍵が未登録（見る・試す・書き出すだけ）';
   $('#savePreset').disabled = !on;
   $('#savePresetNote').hidden = on;
+  renameState();
 }
 function afterKey() {
   keyState();
