@@ -3,7 +3,7 @@
   "tone": {
     "font": {
       "base": "Noto Sans JP",
-      "display": "Noto Serif JP",
+      "display": "Noto Sans JP",
       "hero": "Noto Sans JP"
     },
     "headline": {
@@ -38,6 +38,16 @@
         "sparks"
       ],
       "density": 1
+    },
+    "colors": {
+      "main": "#183c60",
+      "band": "#0f2a45",
+      "accent": "#b49048",
+      "text": "#222222",
+      "em": "#cc0000",
+      "badge": "#cc0000",
+      "edge": "#3a2400",
+      "deep": "#0f2a45"
     }
   }
 }
