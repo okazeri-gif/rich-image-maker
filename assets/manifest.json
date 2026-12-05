@@ -4,16 +4,16 @@
       "id": "12-jv-fx",
       "name": "12月JV（FX唐仁原さん）",
       "colors": {
-        "main": "#2b4c9b",
-        "accent": "#d1a54f",
-        "text": "#1d2333",
-        "em": "#2b4c9b"
+        "main": "#183c60",
+        "accent": "#b49048",
+        "text": "#222222",
+        "em": "#cc0000"
       },
-      "rev": "671e01710a7bdfcfc3dbc8b0f24a2d9aa140a5a3",
+      "rev": "4dc2ed97fdf775dc1204e591c6cad13f1b774010",
       "tone": {
         "font": {
           "base": "Noto Sans JP",
-          "display": "Noto Serif JP",
+          "display": "Noto Sans JP",
           "hero": "Noto Sans JP"
         },
         "headline": {
@@ -48,6 +48,16 @@
             "sparks"
           ],
           "density": 1
+        },
+        "colors": {
+          "main": "#183c60",
+          "band": "#0f2a45",
+          "accent": "#b49048",
+          "text": "#222222",
+          "em": "#cc0000",
+          "badge": "#cc0000",
+          "edge": "#3a2400",
+          "deep": "#0f2a45"
         }
       },
       "assets": [],
