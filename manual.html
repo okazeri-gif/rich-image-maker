@@ -51,7 +51,7 @@ a{color:#1f4fa8}
     <li><a href="#s1">はじめに1回だけ：鍵を登録する</a></li>
     <li><a href="#s2">案件を選ぶ・新しく作る</a></li>
     <li><a href="#s3">ブランドキットを登録する</a></li>
-    <li><a href="#s4">Geminiで素材を作って、入れる</a></li>
+    <li><a href="#s4">背景・キャラクターを作って、入れる（Gemini）</a></li>
     <li><a href="#s5">型を選んで、文言を打つ</a></li>
     <li><a href="#s6">書き出す（PNG・JPEG）</a></li>
     <li><a href="#s7">文言セットとして保存する・あとで開く</a></li>
@@ -72,6 +72,16 @@ a{color:#1f4fa8}
   <figure><img src="docs/manual/1_settings.png" alt="設定の窓。鍵を貼る欄と、鍵の作り方"><figcaption>右上の「設定」を押すと出る窓。下に、鍵の作り方が順番に書いてあります。</figcaption></figure>
   <figure><img src="docs/manual/1_settings_done.png" alt="鍵を登録したあとの設定の窓"><figcaption>登録できたところ。</figcaption></figure>
   <div class="note warn">鍵は人に見せない・チャットやメールに貼らない。鍵は、登録したブラウザの中だけに覚えています。別のパソコン・別のブラウザで使うときは、そこでもう一度登録します。</div>
+  <h3 id="s1c">Claude の鍵（「背景・キャラクター生成」で使う。無くても使えます）</h3>
+  <p>上のメニューの<span class="btn">背景・キャラクター生成</span>は、喋った文を Claude が整えてから Gemini 用の文にします。そのための鍵です。<b>無くても</b>、入れた文をそのまま使って作れます。</p>
+  <ol class="steps">
+    <li><span class="btn">設定</span>を開いて、下の「Claude の鍵（背景・キャラクター生成で使う）」を見る。</li>
+    <li>「Claude の鍵の作り方（Claude Console の画面で）」を開いて、書いてある順に鍵を作る（Claude Console は、チャットの Claude とは別の画面です）。</li>
+    <li>できた鍵をコピーして欄に貼り、<span class="btn">登録</span>を押す。使える鍵かを1回だけ確かめてから覚えます。</li>
+    <li>「登録しました。」と出たら終わり。消すときは<span class="btn">鍵を消す</span>。</li>
+  </ol>
+  <figure><img src="docs/manual/1_settings_claude.png" alt="設定の窓の、Claude の鍵の欄"><figcaption>設定の窓の下のほう。Claude の鍵の欄と、作り方。</figcaption></figure>
+  <div class="note">Claude の鍵は、使った分だけお金がかかります（1回の「プロンプトを作る」で数円ほど）。鍵は、このブラウザの中だけに置きます。入れた文は、プロンプトを作るときに Anthropic に送られます。</div>
 </section>
 
 <section id="s2">
@@ -112,23 +122,35 @@ a{color:#1f4fa8}
 </section>
 
 <section id="s4">
-  <h2><i>4</i>Geminiで素材を作って、入れる</h2>
-  <p>絵（キャラ・背景・飾り）はGeminiで作り、このツールでは文字を載せて仕上げます。Geminiには<b>文字なし</b>の絵を作ってもらいます。</p>
+  <h2><i>4</i>背景・キャラクターを作って、入れる（Gemini）</h2>
+  <p>絵（キャラ・背景・場面のイラスト・飾り）はGeminiで作り、このツールでは文字を載せて仕上げます。Geminiには<b>文字なし</b>の絵を作ってもらいます。Geminiに貼る文は、上のメニューの<span class="btn">背景・キャラクター生成</span>で作ります。</p>
   <ol class="steps">
-    <li>ブランドキットの「5 絵柄・キャラの説明」で、「作る素材」（背景／人物・キャラ／飾り）を選ぶ。</li>
-    <li><span class="btn">Geminiに渡す文をコピー</span>を押す。色・雰囲気・大きさ・「文字を入れない」「人物は緑の背景で」といった決まりが、まとめてコピーされます。</li>
-    <li>Geminiを開いて、コピーした文を貼って送る。</li>
+    <li>上のメニューの<span class="btn">背景・キャラクター生成</span>を押す（元の画面には<span class="btn">← もどる</span>で戻れます。入力中の中身は消えません）。</li>
+    <li><b>1 案件</b>：今選んでいる案件が入っています。色・雰囲気・「絵柄・キャラの説明」は、その案件のブランドキットから自動で入ります。</li>
+    <li><b>2 作るもの</b>：背景／人物・キャラ／場面のイラスト／飾り から1つ選ぶ。「場面のイラスト」（例：人がパソコンでトレードしている絵）は、<b>切り抜いて使う（緑の背景）</b>か<b>四角い絵のまま使う（背景つき）</b>かも選ぶ。</li>
+    <li><b>3 大きさ</b>：「型に合わせる」で使う型を選ぶ（その型の置き場の大きさに合う比になります）。「自分で選ぶ」なら 1:1・4:5・3:4・9:16・4:3・16:9 から。</li>
+    <li><b>4 描いてほしいもの</b>：作りたい絵を言葉で入れる。音声入力でそのまま喋って大丈夫です（言い直しや「えーと」が入っていてもよい）。</li>
+    <li><span class="btn">プロンプトを作る</span>を押す。Claude が文を整えて、「文字を入れない」「緑の背景で」「大きさ」「色」といった決まりを足した文が「5 できたプロンプト」に出ます（手で直せます）。</li>
+    <li><span class="btn">コピー</span>を押し、<span class="btn">Gemini を開く</span>でGeminiを開いて、貼って送る。</li>
     <li>できた画像を保存する（または画像をコピーする）。</li>
-    <li>このツールにもどって、<span class="btn">＋ 素材を入れる</span>に画像をドラッグする（クリックして選んでもよい。Geminiで画像をコピーしたなら、このツールの画面で <b>Ctrl＋V（Macは ⌘＋V）</b>で貼り付けてもよい）。何枚まとめてでも入ります。</li>
+    <li>このツールにもどって、「6 できた絵を入れる」の<span class="btn">＋ 素材を入れる</span>に画像をドラッグする（クリックして選んでもよい。Geminiで画像をコピーしたなら <b>Ctrl＋V（Macは ⌘＋V）</b>で貼り付けてもよい）。何枚まとめてでも入ります。</li>
     <li>出てきた窓で、1枚ずつ「種類」（背景／人物・キャラ／飾り／ロゴ）を確かめる。名前は自動で付きます。</li>
     <li><span class="btn">保存</span>を押す。すぐに型で使えます。</li>
   </ol>
-  <figure><img src="docs/manual/4_gemini.png" alt="Geminiに渡す文をコピーしたところ"><figcaption>「Geminiに渡す文をコピー」を押したところ。コピーされた文が下に出ます。</figcaption></figure>
+  <figure><img src="docs/manual/4_gen.png" alt="背景・キャラクター生成の画面"><figcaption>「背景・キャラクター生成」。上から順に選んで、描いてほしいものを入れます。</figcaption></figure>
+  <figure><img src="docs/manual/4_gen_done.png" alt="できたプロンプト"><figcaption>「プロンプトを作る」を押したところ。「コピー」して Gemini に貼ります。</figcaption></figure>
   <figure><img src="docs/manual/4_intake.png" alt="素材を入れる窓"><figcaption>「素材を入れる」の窓。種類を選んで「保存」。</figcaption></figure>
-  <figure><img src="docs/manual/4_assets.png" alt="保存した素材が一覧に出たところ"><figcaption>保存すると「6 素材」に並びます。</figcaption></figure>
-  <div class="note">人物・キャラの背景が緑一色なら、このツールが自動で緑を抜きます（透明の画像を別に作らなくてよい）。<br>
-  <span class="btn">保存しないで試す</span>を押すと、その場だけ使えます（「未保存」の札が付き、再読み込みで消えます）。気に入ったら、すぐ下の<span class="btn">保存</span>で残せます。<br>
-  素材を消すときは、ブランドキットの「6 素材」で、その素材の<span class="btn">消す</span>。</div>
+  <figure><img src="docs/manual/4_assets.png" alt="保存した素材が一覧に出たところ"><figcaption>保存すると、ブランドキットの「6 素材」に並びます。</figcaption></figure>
+  <div class="note">Claude の鍵を登録していないときは、入れた文をそのまま使って作ります（決まりは同じように足されます）。登録のしかたは<a href="#s1c">1の「Claude の鍵」</a>。<br>
+  Claude が混んでいる・鍵がちがう、などで作れなかったときは、理由が赤く出ます。<span class="btn">入れた文をそのまま使う</span>を押せば、そのまま作れます。<br>
+  「7 最近作ったプロンプト」に、直近10件が残ります（このブラウザの中だけ）。押すと、入れた文とできたプロンプトが戻ります。</div>
+  <div class="note">人物・キャラ・切り抜いて使う場面の背景が緑一色なら、このツールが自動で緑を抜きます（透明の画像を別に作らなくてよい）。<br>
+  <span class="btn">保存しないで試す</span>を押すと、その場だけ使えます（「未保存」の札が付き、再読み込みで消えます）。気に入ったら、<span class="btn">保存</span>で残せます。<br>
+  素材を消すときは、ブランドキットの「6 素材」で、その素材の<span class="btn">消す</span>。<br>
+  キャラまわりの場所が分からなくなったら、上のメニューの<span class="btn">キャラクターを入れる場所</span>を押すと、3か所とそこへ飛ぶボタンが出ます。</div>
+  <h3>今までのやり方（ブランドキットから文をコピーする）</h3>
+  <p>ブランドキットの「5 絵柄・キャラの説明」で「作る素材」を選び、<span class="btn">Geminiに渡す文をコピー</span>を押すと、決まりだけの文がコピーされます（描いてほしいものは、Geminiに貼ってから自分で書き足します）。</p>
+  <figure><img src="docs/manual/4_gemini.png" alt="Geminiに渡す文をコピーしたところ"><figcaption>「Geminiに渡す文をコピー」を押したところ。</figcaption></figure>
 </section>
 
 <section id="s5">
@@ -191,9 +213,13 @@ a{color:#1f4fa8}
     <dt>「保存できませんでした。もう一度押してください。」と出る</dt>
     <dd>ネットが切れたか、たまたま同じ時に別の保存が重なりました。もう一度押せば入ります。何度やってもだめなら、少し待ってからやり直してください。</dd>
     <dt>「鍵がまちがっているか、期限が切れています」と出る</dt>
-    <dd>鍵の期限（1年）が切れました。<a href="#s1">1の手順</a>で新しい鍵を作り、<span class="btn">設定</span>で登録し直します。</dd>
+    <dd>期限の無い鍵なら、貼りまちがい（前後が欠けている・別の鍵を貼った）か、GitHubの画面で鍵を消したときに出ます。<span class="btn">設定</span>で、鍵を貼り直して登録し直してください。それでもだめなら、<a href="#s1">1の手順</a>で新しい鍵を作ります。<br>期限を付けた鍵の場合は、その期限が切れています。<a href="#s1">1の手順</a>で新しい鍵を作り、<span class="btn">設定</span>で登録し直します。</dd>
     <dt>「この鍵では書き込めません」と出る</dt>
     <dd>鍵を作るときの選び方がちがっています。設定の窓の「鍵の作り方」のとおり、「Repository access」と「Contents」の「Read and write」を確かめて、作り直してください。</dd>
+    <dt>「背景・キャラクター生成」で、赤い字が出て文ができない</dt>
+    <dd>出ている理由を見てください。「Claude の鍵がちがう」は<span class="btn">設定</span>で登録し直す。「残高が足りない」は Claude Console の「Billing」で残高を入れる。「混んでいます」「つながりませんでした」は少し待ってもう一度。急ぐときは<span class="btn">入れた文をそのまま使う</span>を押せば、そのまま作れます。</dd>
+    <dt>新しい型や、別のサイズがほしい</dt>
+    <dd>型は、この画面からは足せません。上のメニューの<span class="btn">型とサイズの足し方</span>に、たのみ方の手順と、今ある型の一覧が出ます。</dd>
     <dt>保存したのに、別のパソコンで見えない</dt>
     <dd>保存してから、ほかのパソコンで見えるようになるまで数分かかります。少し待って、再読み込みしてください（保存したパソコンでは、すぐに見えます）。</dd>
     <dt>画像が出ない・人物の緑が抜けない</dt>

@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { startDev, TEST_TOKEN } from './devserver.mjs';
+import { startDev, TEST_TOKEN, TEST_CLAUDE_KEY, FAKE_WANT } from './devserver.mjs';
 
 const require = createRequire(path.join(process.env.PW_DIR || process.cwd(), 'x.js'));
 const { chromium } = require('playwright-core');
@@ -30,7 +30,8 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
 await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
 // 保存の向け先を、にせのGitHubにする（手元のときだけ効く。app/github.js）。鍵は、あとで画面の「設定」から登録する
-if (dev) await ctx.addInitScript((api) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); }, dev.api);
+// Claude の向け先も、にせの Anthropic にする（手元のときだけ効く。app/claude.js）。本物の API は呼ばない
+if (dev) await ctx.addInitScript(([api, an]) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); localStorage.setItem('rim.an', JSON.stringify({ api: an })); }, [dev.api, dev.anApi]);
 const page = await ctx.newPage();
 page.on('dialog', (d) => d.accept().catch(() => {}));
 const errors = [];
@@ -905,6 +906,262 @@ const grab = async (sel) => {
   ok('見出しの寄せ：「左」に戻すと、注意は消える', !(await page.evaluate(() => window.RIM.warns())).includes('headAlign'));
 }
 
+// ---------- 10d. 上のメニュー・ポップアップ2つ・型の小さな絵 ----------
+{
+  await go('?project=bibi');
+  const nav = await page.$$eval('.top-nav > :not(#keyState)', (els) => els.map((e) => e.textContent.trim()));
+  ok('上のメニュー：背景・キャラクター生成｜型とサイズの足し方｜キャラクターを入れる場所｜使い方｜設定 の順に並ぶ', nav.join('｜') === '背景・キャラクター生成｜型とサイズの足し方｜キャラクターを入れる場所｜使い方｜設定', nav.join('｜'));
+  // 幅が足りないとき（1200px）：折れてもよいが、重ならない・はみ出さない
+  await page.setViewportSize({ width: 1200, height: 900 });
+  const lay = await page.evaluate(() => {
+    const r = [...document.querySelectorAll('.top h1, .top-nav > *')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect());
+    let hit = 0;
+    for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (r[i].left < r[j].right - 1 && r[j].left < r[i].right - 1 && r[i].top < r[j].bottom - 1 && r[j].top < r[i].bottom - 1) hit++;
+    return { hit, out: r.filter((x) => x.left < 0 || x.right > window.innerWidth + 1).length, n: r.length, primary: getComputedStyle(document.querySelector('#openGen')).backgroundColor };
+  });
+  ok('上のメニュー：幅1200pxでも重ならない・はみ出さない。「背景・キャラクター生成」は塗りのボタン', lay.hit === 0 && lay.out === 0 && lay.n === 7 && lay.primary === 'rgb(31, 36, 48)', `重なり${lay.hit}・はみ出し${lay.out}`);
+  await page.setViewportSize({ width: 1500, height: 1000 });
+
+  // 型とサイズの足し方
+  await page.click('#openHelpTpl');
+  await page.waitForFunction(() => document.querySelectorAll('#helpTplNow tr').length === 6);
+  const tp = await page.evaluate(() => ({ t: document.querySelector('#helpTpl').innerText, now: [...document.querySelectorAll('#helpTplNow tr')].map((r) => r.innerText.replace(/\s+/g, ' ')), steps: document.querySelectorAll('#helpTpl .help-steps > li').length, wide: document.querySelector('#helpTpl').classList.contains('wide') }));
+  ok('型とサイズの足し方：開く。決めた文（最初の囲み・5つの手順・よく使うサイズ・最後の1行）がそのまま出る',
+    tp.wide && tp.steps === 5 && tp.t.includes('型は、この画面からは足せません。Claude が指示書を書いて、Claude Code（CC）が足します。 ゼリがやるのは「手本を渡す」「ファイルを置く」「一言打つ」の3つだけ。') && tp.t.includes('手本から真似するのは「配置・大きさの比・余白」だけ。色や飾りは、案件のブランドキットのものになる。') && tp.t.includes('Cursor のターミナルで CC に「◯◯.md を読んで」と打つ（頭に Claude が言ったモデル名を付ける）。') && tp.t.includes('2500×843') && tp.t.includes('今ある型に別のサイズを足すとき（例：告知型に正方形も）も、同じ流れです。文字の位置を決め直すので、手間は新しい型を1つ足すのとほぼ同じです。'));
+  ok('型とサイズの足し方：「今ある型」は、型の一覧とそれぞれのサイズをその場で読んで出す（6つ）', Object.keys(NAMES).every((id) => tp.now.some((r) => r.includes(NAMES[id]) && r.includes(`${SIZES[id][0]}×${SIZES[id][1]}`))), tp.now.join(' / '));
+  await page.click('#helpTpl #helpClose');
+  const closed1 = !(await page.$('#helpTpl'));
+  await page.click('#openHelpTpl'); await page.waitForSelector('#helpTpl'); await page.keyboard.press('Escape');
+  ok('型とサイズの足し方：「閉じる」でも Esc でも閉じる', closed1 && !(await page.$('#helpTpl')));
+
+  // キャラクターを入れる場所
+  await page.click('#openHelpChar');
+  await page.waitForSelector('#helpChar');
+  const ch = await page.evaluate(() => ({ t: document.querySelector('#helpChar').innerText, btns: [...document.querySelectorAll('#helpChar [data-go]')].map((b) => `${b.dataset.go}:${b.textContent}`) }));
+  ok('キャラクターを入れる場所：開く。決めた文と、4つのボタンが出る',
+    ch.t.includes('キャラクター（人物）まわりは3か所あります。全部、今選んでいる案件のものです。') && ch.t.includes('「1 案件」→「ブランドキット」→「6 素材」の「＋ 素材を入れる」。ドラッグでも、貼り付け（⌘＋V）でも入ります。') && ch.t.includes('人物の置き場がない型もあります（そのときは人物の欄が出ません）。') && ch.t.includes('キャラの見た目の説明（銀髪・赤いパーカーなど）は、ブランドキットの「5 絵柄・キャラの説明」に書いておきます。「背景・キャラクター生成」が毎回それを使います。')
+    && ch.btns.join('｜') === 'gen:背景・キャラクター生成を開く｜assets:素材の一覧を開く｜pick:素材を選ぶ所へ｜art:絵柄・キャラの説明を開く', ch.btns.join('｜'));
+  await page.click('#helpChar #helpClose');
+  ok('キャラクターを入れる場所：閉じる', !(await page.$('#helpChar')));
+  // 4つのボタン：ポップアップを閉じて、その場所へ飛び、枠を光らせる
+  const jumpTo = async (where) => { await page.click('#openHelpChar'); await page.waitForSelector('#helpChar'); await page.click(`#helpChar [data-go="${where}"]`); await page.waitForTimeout(450); };
+  const seen = (sel) => page.evaluate((s) => { const el = document.querySelector(s); if (!el) return { ok: false }; const r = el.getBoundingClientRect(), p = document.querySelector('#panel').getBoundingClientRect(); return { ok: el.offsetWidth > 0 && r.bottom > p.top + 20 && r.top < p.bottom - 20, flash: el.classList.contains('flash') }; }, sel);
+  await jumpTo('gen');
+  const g1 = await page.evaluate(() => ({ hash: location.hash, gen: !document.querySelector('#gen').hidden, main: document.querySelector('main.main').hidden, modal: !!document.querySelector('.modal-back') }));
+  ok('入れる場所①：「背景・キャラクター生成を開く」で、生成の画面が出る（ポップアップは閉じる）', g1.hash === '#gen' && g1.gen && g1.main && !g1.modal);
+  await jumpTo('assets');
+  const a1 = await seen('#kitSec6');
+  const a1s = await page.evaluate(() => ({ kit: document.querySelector('#kit').open, gen: document.querySelector('#gen').hidden, title: document.querySelector('#kitSec6 h4').textContent, hash: location.hash }));
+  ok('入れる場所②：「素材の一覧を開く」で、（生成の画面からでも）ブランドキットが開いて「6 素材」が見え、枠が光る', a1.ok && a1.flash && a1s.kit && a1s.gen && a1s.title.includes('素材') && a1s.hash === '', JSON.stringify(a1));
+  await jumpTo('pick');
+  const p1 = await seen('#form .group');
+  ok('入れる場所③：「素材を選ぶ所へ」で、「3 素材と文言」の「素材」が見え、枠が光る', p1.ok && p1.flash && (await page.$eval('#form .group h3', (e) => e.textContent)) === '素材', JSON.stringify(p1));
+  await jumpTo('art');
+  const r1 = await seen('#kitSec5');
+  ok('入れる場所④：「絵柄・キャラの説明を開く」で、ブランドキットの「5 絵柄・キャラの説明」が見え、枠が光る', r1.ok && r1.flash && !!(await page.$('#kitSec5 #kitArt')), JSON.stringify(r1));
+  await page.waitForTimeout(2200);
+  ok('入れる場所：光る枠は2秒ほどで消える', (await page.$$('.flash')).length === 0);
+  await page.click('#kit > summary');
+
+  // 型の小さな絵：今選んでいる案件の色で見える（どの案件でもピンクのまま、ではない）
+  const thumbs = async () => { await page.waitForFunction(() => document.querySelectorAll('#templates .th.live').length === 6 && [...document.querySelectorAll('#templates .th-live')].every((x) => x.shadowRoot.querySelector('.ri-root').style.getPropertyValue('--c-main') === window.RIM.S.tone.colors.main)); return page.evaluate(() => ({ main: window.RIM.S.tone.colors.main, live: [...document.querySelectorAll('#templates .th-live')].map((x) => x.shadowRoot.querySelector('.ri-root').style.getPropertyValue('--c-main')), bg: [...document.querySelectorAll('#templates .th')].map((t) => getComputedStyle(t).backgroundImage) })); };
+  const tb = await thumbs();
+  await go('?project=ajisera');
+  const ta = await thumbs();
+  ok('型の小さな絵：6つとも、今選んでいる案件の色でその場で描く（BIBI とアジセラで色がちがう。用意の thumb.png は隠す）', tb.main !== ta.main && tb.live.every((c) => c === tb.main) && ta.live.every((c) => c === ta.main) && ta.bg.every((b) => b === 'none'), `BIBI ${tb.main}・アジセラ ${ta.main}`);
+  const png0 = await page.evaluate(async () => (await window.RIM.makePng()).size);
+  await page.evaluate(() => window.RIM.setColors({ main: '#00aa55' }));
+  await page.waitForFunction(() => [...document.querySelectorAll('#templates .th-live')].every((x) => x.shadowRoot.querySelector('.ri-root').style.getPropertyValue('--c-main') === '#00aa55'));
+  await go('?project=ajisera');
+  ok('型の小さな絵：ブランドキットで色を変えると、小さな絵も変わる。本番の画像（書き出し）は変わらない', png0 === await page.evaluate(async () => (await window.RIM.makePng()).size), `PNG ${png0}バイト`);
+}
+
+// ---------- 10e. 背景・キャラクター生成（にせの Anthropic に向けて。本物の API は呼ばない） ----------
+if (dev) {
+  const an = dev.an;
+  const RULE_TEXT = '・文字・ロゴ・数字は入れないでください（文字は、あとで別のツールで正確に載せます）。';
+  const outV = () => page.inputValue('#genOut');
+  const noteT = () => page.$eval('#genNote', (e) => (e.hidden ? '' : e.innerText));
+  const make = async () => { await page.click('#genMake'); await page.waitForFunction(() => !document.querySelector('#genMake').disabled); };
+  await go('?project=bibi');
+  // 生成の画面へ行って戻っても、元の入力が残っている
+  await page.fill(FLD('headline'), '行って戻っても残る見出し');
+  await settle();
+  await page.click('#openGen');
+  await page.waitForFunction(() => location.hash === '#gen' && !document.querySelector('#gen').hidden);
+  const in1 = await page.evaluate(() => ({ main: document.querySelector('main.main').hidden, project: document.querySelector('#genProject').value, kind: document.querySelector('#genKinds .on').dataset.k, rows: document.querySelector('#genInput').rows, ph: document.querySelector('#genInput').placeholder, empty: !document.querySelector('#genOutEmpty').hidden && document.querySelector('#genOutBox').hidden }));
+  ok('生成：上のメニューから開く。案件は今選んでいるもの・入力欄は8行以上・見本の文字が出ている', in1.main && in1.project === 'bibi' && in1.rows >= 8 && in1.ph.startsWith('例：30代の男の人が、夜の部屋でノートパソコンを見てガッツポーズしてる。') && in1.empty, JSON.stringify(in1).slice(0, 120));
+  await page.click('#genBack');
+  await page.waitForFunction(() => location.hash === '' && document.querySelector('#gen').hidden);
+  await settle();
+  const back1 = { v: await val('headline'), shown: await stage((root) => root.textContent.includes('行って戻っても残る見出し')), w: await page.$eval('#stageBox', (b) => b.offsetWidth) };
+  await page.click('#openGen');
+  await page.waitForFunction(() => location.hash === '#gen');
+  await page.goBack();
+  await page.waitForFunction(() => location.hash === '' && document.querySelector('#gen').hidden);
+  await settle();
+  ok('生成：「もどる」でも、ブラウザの「戻る」でも元の画面に戻り、入力中の中身は残っている', back1.v === '行って戻っても残る見出し' && back1.shown && back1.w > 100 && await val('headline') === '行って戻っても残る見出し' && (await page.$eval('#stageBox', (b) => b.offsetWidth)) === back1.w);
+
+  // --- 鍵なし ---
+  await page.click('#openGen');
+  await page.waitForFunction(() => location.hash === '#gen');
+  const RAW = 'えーと、30代の男の人が、夜の部屋でノートパソコンを見てガッツポーズしてる。うれしそうな顔で';
+  await page.fill('#genInput', RAW);
+  const c0 = an.calls.length;
+  await make();
+  const o1 = await outV(), n1 = await noteT();
+  ok('生成・鍵なし：入れた文をそのまま「描いてほしいもの」に差し込む（Claude は呼ばない）。未登録の案内と「設定を開く」が出る',
+    o1.includes(`■ 描いてほしいもの\n${RAW}\n`) && an.calls.length === c0 && n1.includes('Claude の鍵が未登録なので、入れた文をそのまま使いました。設定で登録すると、文を整えてから作ります') && !!(await page.$('#genNote #genOpenSettings')), n1.slice(0, 40));
+  ok('生成：できあがりの形（案件名の1行 → 描いてほしいもの → トンマナ → 絵柄・キャラの説明 → 決まり → 大きさ）',
+    o1.startsWith('「BIBI」というブランドの画像に使う素材（人物・キャラ）を1枚作ってください。下の決まりを守ってください。') && ['■ 描いてほしいもの', '■ トンマナ（色と雰囲気）', '■ 絵柄・キャラの説明', '■ 決まり（人物・キャラ）', '■ 大きさ（縦横の比）'].every((t, i, a) => o1.includes(t) && (i === 0 || o1.indexOf(a[i - 1]) < o1.indexOf(t))));
+  // 種類ごとの決まり（プログラムが足す。手で直していなければ、種類を変えると同じ「描いてほしいもの」で作り直す）
+  const byKind = {};
+  for (const [k, m] of [['bg'], ['person'], ['scene', 'cut'], ['scene', 'full'], ['deco']]) {
+    await page.click(`#genKinds [data-k="${k}"]`);
+    if (m) await page.click(`#genModes [data-m="${m}"]`);
+    byKind[m ? `${k}-${m}` : k] = await outV();
+  }
+  const G = '背景は緑一色（#00FF00）';
+  ok('生成：決まり「文字・ロゴ・数字は入れない」は、どの種類でも必ず入る', Object.values(byKind).every((t) => t.includes(RULE_TEXT) && t.includes(RAW)));
+  ok('生成：決まり「緑の背景」は、人物・切り抜いて使う場面・飾りに必ず入る。背景と、四角い絵のまま使う場面には入らず「端から端まで」が入る',
+    [byKind.person, byKind['scene-cut'], byKind.deco].every((t) => t.includes(G)) && [byKind.bg, byKind['scene-full']].every((t) => !t.includes('#00FF00') && t.includes('端から端まで絵で埋めてください')));
+  ok('生成：場面のイラスト（切り抜き）は「1人だけ」を外して「主役と小道具をひとかたまりで、まん中に」。どちらの使い方でも「画面やチャートの中の文字も、読めない模様に」',
+    !byKind['scene-cut'].includes('1人だけ') && byKind['scene-cut'].includes('主役と小道具をひとかたまりで、まん中に') && byKind['scene-cut'].includes('床や地面も描かないでください') && byKind['scene-cut'].includes('緑色を使わないでください') && byKind['scene-cut'].includes('読めない模様') && byKind['scene-full'].includes('読めない模様') && byKind.person.includes('1人だけ'));
+  const modeRow = await page.evaluate(() => { const row = document.querySelector('#genModeRow'); document.querySelector('#genKinds [data-k="scene"]').click(); const shown = !row.hidden; document.querySelector('#genKinds [data-k="person"]').click(); return { shown, hidden: row.hidden, labels: [...document.querySelectorAll('#genModes button')].map((b) => b.textContent) }; });
+  ok('生成：「場面のイラスト」のときだけ、切り抜いて使う（緑の背景）／四角い絵のまま使う（背景つき）の切り替えが出る', modeRow.shown && modeRow.hidden && modeRow.labels.join('｜') === '切り抜いて使う（緑の背景）｜四角い絵のまま使う（背景つき）');
+  // 大きさ
+  const sz = {};
+  sz.tpl = await outV();
+  await page.selectOption('#genTpl', 'banner-wide'); await page.waitForFunction(() => window.RIM.gen.state().tpl === 'banner-wide'); sz.banner = await outV();
+  await page.click('#genSizeModes [data-s="own"]');
+  const ratios = await page.$$eval('#genRatios button', (b) => b.map((x) => x.textContent));
+  await page.click('#genRatios [data-r="16:9"]'); sz.own = await outV();
+  await page.click('#genSizeModes [data-s="tpl"]'); await page.selectOption('#genTpl', 'kokuchi'); await page.waitForFunction(() => window.RIM.gen.state().tpl === 'kokuchi');
+  ok('生成・大きさ：「型に合わせる」は型の差し込み口の大きさから比を出す／「自分で選ぶ」は 1:1・4:5・3:4・9:16・4:3・16:9',
+    sz.tpl.includes('「告知型」の人物：600×816（縦長。いちばん近い比は 3:4）') && sz.banner.includes('「横長バナー型」の右の人物：360×444') && ratios.join('・') === '1:1・4:5・3:4・9:16・4:3・16:9' && sz.own.includes('・横長（16:9）で作ってください。') && !sz.own.includes('告知型') && (await page.textContent('#genRatioNote')).includes('600×816'));
+  // 手で直した文は、種類を変えても勝手に作り直さない
+  await page.fill('#genOut', '手で直した文');
+  await page.click('#genKinds [data-k="bg"]'); await page.click('#genKinds [data-k="person"]');
+  ok('生成：できたプロンプトは手で直せる（手で直したあとは、種類を変えても勝手に書きかえない）', await outV() === '手で直した文');
+
+  // --- 設定：Claude の鍵 ---
+  const nErr = errors.length;
+  await page.click('#genNote #genOpenSettings');
+  await page.waitForSelector('#settings #claudeInput');
+  const st0 = await page.evaluate(() => ({ type: document.querySelector('#claudeInput').type, order: !!(document.querySelector('#tokenInput').compareDocumentPosition(document.querySelector('#claudeInput')) & Node.DOCUMENT_POSITION_FOLLOWING), text: document.querySelector('#claudeSec').innerText, clear: document.querySelector('#claudeClear').hidden }));
+  ok('設定：GitHub の鍵の下に「Claude の鍵（背景・キャラクター生成で使う）」の欄がある（伏せ字・説明つき）', st0.type === 'password' && st0.order && st0.clear && st0.text.includes('Claude の鍵（背景・キャラクター生成で使う）') && st0.text.includes('鍵は、このブラウザの中だけに置きます。入れた文は、プロンプトを作るときに Anthropic に送られます。'));
+  await page.fill('#claudeInput', 'wrong-key');
+  await page.click('#claudeSave');
+  await page.waitForFunction(() => document.querySelector('#claudeMsg').classList.contains('warnline'));
+  const bad = await page.evaluate(() => ({ msg: document.querySelector('#claudeMsg').textContent, saved: localStorage.getItem('rim.claude') }));
+  ok('設定：使えない Claude の鍵は登録しない（理由を日本語で出す）', bad.saved === null && bad.msg.includes('Claude の鍵がちがう'), bad.msg);
+  await page.fill('#claudeInput', TEST_CLAUDE_KEY);
+  await page.click('#claudeSave');
+  await page.waitForFunction(() => document.querySelector('#claudeMsg').textContent.includes('登録しました'));
+  const good = await page.evaluate(() => ({ saved: localStorage.getItem('rim.claude'), gh: localStorage.getItem('rim.token'), input: document.querySelector('#claudeInput').value, clear: !document.querySelector('#claudeClear').hidden, state: document.querySelector('#claudeState').textContent }));
+  const chk = an.calls[an.calls.length - 1];
+  ok('設定：使える鍵は、1回だけ軽く呼んで確かめてから、ブラウザの中に GitHub の鍵と別の名前で覚える', good.saved === TEST_CLAUDE_KEY && good.gh === null && good.input === '' && good.clear && good.state.includes('登録済み') && chk.keyOk && chk.body.max_tokens <= 16);
+  await page.click('#claudeClear');
+  const cleared = await page.evaluate(() => localStorage.getItem('rim.claude'));
+  await page.fill('#claudeInput', TEST_CLAUDE_KEY); await page.click('#claudeSave');
+  await page.waitForFunction(() => document.querySelector('#claudeMsg').textContent.includes('登録しました'));
+  ok('設定：「鍵を消す」で消える（もう一度登録できる）', cleared === null && await page.evaluate(() => !!localStorage.getItem('rim.claude')));
+  await page.click('#settingsClose');
+  errors.length = nErr; // わざと出した 401 は数えない
+
+  // --- 鍵あり ---
+  const INPUT2 = 'あ、えっと、男の人がノートパソコンの前でガッツポーズ、いや両手を上げてる感じで';
+  await page.fill('#genInput', INPUT2);
+  an.delay = 500;
+  const c1 = an.calls.length;
+  await page.click('#genMake');
+  const busy = await page.$eval('#genMake', (b) => ({ dis: b.disabled, text: b.textContent }));
+  await page.evaluate(() => document.querySelector('#genMake').click());
+  await page.waitForFunction(() => !document.querySelector('#genMake').disabled);
+  an.delay = 0;
+  const o2 = await outV();
+  const call = an.calls[an.calls.length - 1];
+  ok('生成・鍵あり：作っている間は「作っています…」で、二度押しできない（呼ぶのは1回）', busy.dis && busy.text === '作っています…' && an.calls.length === c1 + 1 && await page.textContent('#genMake') === 'プロンプトを作る');
+  ok('生成・鍵あり：Claude が整えた文が「描いてほしいもの」に差し込まれる（入れた文そのままではない）', o2.includes(`■ 描いてほしいもの\n${FAKE_WANT}\n`) && !o2.includes(INPUT2) && await noteT() === '');
+  ok('生成・鍵あり：決まり（文字を入れない・緑の背景・大きさ・色）は、Claude の文とは別にプログラムが足している', o2.includes(RULE_TEXT) && o2.includes(G) && o2.includes('■ 大きさ（縦横の比）') && o2.includes('・主役の色：') && !FAKE_WANT.includes('緑'));
+  ok('生成・鍵あり：ブラウザから直接呼ぶヘッダー・版・モデルを付けて送る。渡すのはシステムの指示＋入れた文＋作るものの種類＋絵柄・キャラの説明',
+    call.keyOk && call.browser === 'true' && call.version === '2026-10-21' && call.body.model === 'claude-sonnet-5-5' && call.body.system.includes('音声入力') && call.body.system.includes('見た目の説明に言いかえ') && call.body.messages.length === 1 && call.body.messages[0].content.includes(INPUT2) && call.body.messages[0].content.includes('【作るもの】人物・キャラ') && call.body.messages[0].content.includes('【絵柄・キャラの説明】'), `${call.body.model}・${call.version}`);
+
+  // --- 失敗したとき：理由を1行出して、［入れた文をそのまま使う］。黙って切り替えない ---
+  const nErr2 = errors.length;
+  const fails = [];
+  for (const [f, word] of [
+    [{ status: 401, type: 'authentication_error', message: 'invalid x-api-key' }, '鍵がちがう'],
+    [{ status: 400, type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' }, '残高'],
+    [{ status: 529, type: 'overloaded_error', message: 'Overloaded' }, '混んでいます'],
+    [{ status: 401, type: 'authentication_error', message: 'CORS requests are not allowed for this Organization because of its settings' }, 'ブラウザから直接'],
+    [null, 'つながりませんでした'],
+  ]) {
+    await page.fill('#genOut', '前の文');
+    if (f) an.fail = f; else await page.route('**/__an/**', (r) => r.abort());
+    await make();
+    if (!f) await page.unroute('**/__an/**');
+    const t = await noteT();
+    fails.push({ word, ok: t.includes(word) && !!(await page.$('#genNote.err #genRaw')) && await outV() === '前の文', t });
+  }
+  ok('生成・失敗：鍵がちがう・残高が無い・混んでいる・ブラウザから呼べない・通信できない、の理由を日本語で出し、［入れた文をそのまま使う］を出す（できた文は黙って書きかえない）', fails.every((x) => x.ok), fails.filter((x) => !x.ok).map((x) => `${x.word}→${x.t}`).join(' / '));
+  await page.click('#genRaw');
+  ok('生成・失敗：［入れた文をそのまま使う］を押すと、入れた文をそのまま差し込む', (await outV()).includes(`■ 描いてほしいもの\n${INPUT2}\n`) && (await outV()).includes(RULE_TEXT));
+  errors.length = nErr2; // わざと出した 401・400・529・通信の失敗は数えない
+
+  // --- コピー・Gemini を開く・作り直す ---
+  await page.click('#genCopy');
+  const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
+  ok('生成：「コピー」で、できたプロンプトがコピーされる', clip === await outV() && await page.textContent('#genCopy') === 'コピーしました');
+  const gl = await page.$eval('#genGemini', (a) => ({ href: a.href, target: a.target, text: a.textContent }));
+  ok('生成：「Gemini を開く」は https://gemini.google.com/app を新しいタブで開く', gl.href === 'https://gemini.google.com/app' && gl.target === '_blank' && gl.text === 'Gemini を開く');
+  const c2 = an.calls.length;
+  await page.click('#genRedo'); await page.waitForFunction(() => !document.querySelector('#genMake').disabled);
+  ok('生成：「作り直す」で、もう一度 Claude に整えてもらう', an.calls.length === c2 + 1 && (await outV()).includes(FAKE_WANT));
+
+  // --- 最近作ったプロンプト ---
+  const hist = await page.evaluate(() => ({ n: document.querySelectorAll('#genHist .gen-hist-item').length, saved: JSON.parse(localStorage.getItem('rim.gen.history')) }));
+  const want = hist.saved.find((x) => x.input === RAW);
+  await page.fill('#genInput', ''); await page.fill('#genOut', '');
+  await page.click(`#genHist .gen-hist-item[data-i="${hist.saved.indexOf(want)}"]`);
+  const rest = { input: await page.inputValue('#genInput'), out: await outV() };
+  ok('生成：最近作ったプロンプトをブラウザの中に覚えていて、押すと「描いてほしいもの」と「できたプロンプト」に戻せる', hist.n === hist.saved.length && hist.n >= 3 && hist.n <= 10 && !!want && rest.input === RAW && rest.out === want.prompt && rest.out.includes(RULE_TEXT), `${hist.n}件`);
+  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('rim.gen.history')); const more = Array.from({ length: 14 }, (_, i) => ({ ...l[0], ts: l[0].ts + i + 1, prompt: `${l[0].prompt}${i}` })); localStorage.setItem('rim.gen.history', JSON.stringify([...more, ...l])); });
+  await page.fill('#genInput', '11件目を足す'); await make();
+  ok('生成：覚えるのは直近10件まで', await page.evaluate(() => JSON.parse(localStorage.getItem('rim.gen.history')).length === 10 && document.querySelectorAll('#genHist .gen-hist-item').length === 10 && JSON.parse(localStorage.getItem('rim.gen.history'))[0].input === '11件目を足す'));
+
+  // --- できた絵を入れる（今の「素材を入れる」の窓をそのまま使う） ---
+  await page.setInputFiles('#genFile', [{ name: 'Gemini_キャラ.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(ROOT, 'assets/bibi/person_green.jpg')) }]);
+  await page.waitForSelector('#intake .in-row');
+  const kindSel = await page.$eval('#intake .in-kind', (s) => s.value);
+  await page.click('#inTry');
+  await page.waitForFunction(() => document.querySelector('#genSay').textContent.includes('入れました'));
+  const added = await page.evaluate(() => ({ n: window.RIM.S.session.length, kind: window.RIM.S.session[0].kind, gen: !document.querySelector('#gen').hidden }));
+  ok('生成：「＋ 素材を入れる」から、同じ画面のまま素材を入れられる（種類は作るものに合わせて選ばれている・結果もこの画面に出る）', kindSel === 'person' && added.n === 1 && added.kind === 'person' && added.gen);
+
+  // --- 案件を変える・絵柄の説明が空のとき・直接 #gen で開く ---
+  const artNote = await page.evaluate(() => ({ none: !!document.querySelector('#genArtNone'), has: !!document.querySelector('#genArt details') }));
+  await page.selectOption('#genProject', 'ajisera');
+  await page.waitForFunction(() => window.RIM.S.project.id === 'ajisera' && document.querySelector('#project').value === 'ajisera');
+  await page.fill('#genInput', '案件を変えたあと'); await make();
+  const o3 = await outV();
+  ok('生成：案件はこの画面でも変えられる（色・雰囲気・絵柄の説明は、その案件のブランドキットから）', o3.startsWith('「アジセラ」というブランド') && o3.includes(await page.evaluate(() => window.RIM.S.tone.colors.main.toUpperCase())));
+  await page.evaluate(() => { window.RIM.S.draft.kit.art = ''; delete window.RIM.S.draft.kit.art; window.RIM.gen.show(); });
+  const none = await page.evaluate(() => { const p = document.querySelector('#genArtNone'); return p ? p.innerText : ''; });
+  ok('生成：「絵柄・キャラの説明」が空なら、「まだ書いていません。書くとキャラの見た目がそろいます」と［ブランドキットを開く］を出す', none.includes('まだ書いていません。書くとキャラの見た目がそろいます') && none.includes('ブランドキットを開く') && (artNote.none || artNote.has));
+  await page.click('#genOpenKit');
+  await page.waitForTimeout(450);
+  ok('生成：［ブランドキットを開く］で、元の画面の「5 絵柄・キャラの説明」へ飛ぶ', await page.evaluate(() => document.querySelector('#gen').hidden && document.querySelector('#kit').open && document.querySelector('#kitSec5').classList.contains('flash')));
+  await go('?project=bibi&t=kokuchi#gen'); // # だけがちがうURLは読み込み直さないので、? の中も変えて開く
+  const direct = await page.evaluate(() => ({ gen: !document.querySelector('#gen').hidden, main: document.querySelector('main.main').hidden, hist: document.querySelectorAll('#genHist .gen-hist-item').length, project: document.querySelector('#genProject').value }));
+  await page.click('#genBack');
+  await page.waitForFunction(() => document.querySelector('#gen').hidden);
+  await settle();
+  ok('生成：#gen を付けたURLで直接開ける（最近作ったプロンプトは再読み込みしても残る）。「もどる」で元の画面が描けている', direct.gen && direct.main && direct.hist === 10 && direct.project === 'bibi' && (await page.$eval('#stageBox', (b) => b.offsetWidth)) > 100 && await stage((root) => root.offsetWidth === 1040));
+  ok('生成：Claude の鍵の値が、画面・最近作ったプロンプト・GitHub へのコミットのどこにも出ていない', !(await page.evaluate((t) => document.documentElement.outerHTML.includes(t) || localStorage.getItem('rim.gen.history').includes(t), TEST_CLAUDE_KEY)) && !JSON.stringify(dev.gh.log).includes(TEST_CLAUDE_KEY) && !JSON.stringify(an.calls).includes(TEST_CLAUDE_KEY));
+  await page.evaluate(() => { localStorage.removeItem('rim.claude'); localStorage.removeItem('rim.gen.history'); });
+}
+
 // ---------- 11. 保存（にせのGitHubに向けて。本物のリポジトリには書き込まない） ----------
 if (dev) {
   const gh = dev.gh;
@@ -1300,6 +1557,9 @@ if (dev) {
   try { rendered = execFileSync('node', [path.join(dev.site, 'scripts', 'render_presets.mjs')], { env: { ...process.env }, encoding: 'utf8' }); } catch (e) { rendered = `${e.stdout || ''}${e.stderr || ''}`; }
   const outPng = path.join(dev.site, 'out', PID, `${SID}.png`);
   if (fs.existsSync(outPng)) {
+    // 比べる2枚を _check/ui/ に残す（ちがったときに目で見られるように）
+    fs.copyFileSync(outPng, path.join(OUT, '11_out.png'));
+    fs.writeFileSync(path.join(OUT, '11_page.png'), Buffer.from(png1.split(',')[1], 'base64'));
     const diff = await page.evaluate(async ([a, b]) => {
       const px = async (u) => { const bmp = await createImageBitmap(await fetch(u).then((r) => r.blob())); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const x = c.getContext('2d'); x.drawImage(bmp, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
       const A = await px(a), B = await px(b);

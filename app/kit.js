@@ -258,7 +258,7 @@ export function initKit(app) {
   }
 
   // ---------- 骨組み ----------
-  const sec = (n, title, ...kids) => h('section', { class: 'ks' }, h('h4', {}, h('b', {}, String(n)), title), ...kids);
+  const sec = (n, title, ...kids) => h('section', { class: 'ks', id: `kitSec${n}` }, h('h4', {}, h('b', {}, String(n)), title), ...kids);
   el.save = h('button', { type: 'button', class: 'mini', id: 'kitSave', onclick: () => app.saveKit() }, '保存');
   el.reset = h('button', { type: 'button', class: 'mini ghost', id: 'kitReset', onclick: () => app.resetKit() }, '元に戻す');
   el.keyNote = h('span', { class: 'key-note' }, '設定で鍵を登録すると保存できます');

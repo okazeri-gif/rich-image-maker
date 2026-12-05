@@ -16,6 +16,9 @@
   <p>案件と型を選んで、文言を打つだけ。右の見た目のまま画像（PNG・JPEG）になります。</p>
   <nav class="top-nav">
     <span id="keyState" class="key-state"></span>
+    <button type="button" id="openGen" class="top-link primary">背景・キャラクター生成</button>
+    <button type="button" id="openHelpTpl" class="top-link">型とサイズの足し方</button>
+    <button type="button" id="openHelpChar" class="top-link">キャラクターを入れる場所</button>
     <a href="manual.html" target="_blank" rel="noopener" id="manualLink" class="top-link">使い方</a>
     <button type="button" id="openSettings" class="top-link">設定</button>
   </nav>
@@ -90,6 +93,7 @@
     </div>
   </section>
 </main>
+<div class="gen" id="gen" hidden></div>
 <script type="module" src="app/app.js"></script>
 </body>
 </html>

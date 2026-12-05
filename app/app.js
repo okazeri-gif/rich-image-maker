@@ -11,6 +11,9 @@ import { hasToken, setToken, checkToken, target } from './github.js';
 import { customCss, fontFormat, fontInfo } from './fonts.js';
 import { openIntake, isImage } from './intake.js';
 import { initKit } from './kit.js';
+import { initGen } from './gen.js';
+import { openTplHelp, openCharHelp } from './help.js';
+import { hasKey as hasClaudeKey, setKey as setClaudeKey, checkKey as checkClaudeKey } from './claude.js';
 
 const S = {
   index: null, project: null,
@@ -103,6 +106,7 @@ function setTone() {
   S.colors = S.tone.colors;
   applyCss();
   buildSwatches();
+  drawThumbsSoon();
 }
 function applyCss() {
   if (!S.tone || !S.tpl) return;
@@ -145,7 +149,9 @@ function draw() {
   S.root = root;
   showWarns(fit(root, S.tpl, state()));
   showAreas();
-  S.fontsReady = waitFonts(root, S.fonts).then(() => {
+  // 自分で入れた書体（案件の fonts/）も、届くまで待つ（届く前に位置を決めると、書き出しの文字の位置がずれる）
+  const mine = ((S.draft && S.draft.kit && S.draft.kit.fonts) || []).map((f) => document.fonts.load(`40px "${f.family}"`, root.textContent || 'あ').catch(() => {}));
+  S.fontsReady = Promise.all([waitFonts(root, S.fonts), ...mine]).then(() => {
     if (token === S.token) { showWarns(fit(root, S.tpl, state())); showAreas(); }
   });
 }
@@ -173,7 +179,7 @@ function showAreas() {
 }
 function layout() {
   const area = $('#stageArea'), box = $('#stageBox'), stage = $('#stage');
-  if (!S.size) return;
+  if (!S.size || !area.clientWidth) return; // 「背景・キャラクター生成」の画面を出しているあいだは、右の画像は隠れている
   const sc = Math.min((area.clientWidth - 44) / S.size.w, (area.clientHeight - 44) / S.size.h, 1);
   box.style.width = `${S.size.w * sc}px`;
   box.style.height = `${S.size.h * sc}px`;
@@ -985,7 +991,7 @@ function setQuery(preset) {
   const q = new URLSearchParams();
   q.set('project', S.project.id);
   if (preset) q.set('preset', preset);
-  history.replaceState(null, '', `${location.pathname}?${q}`);
+  history.replaceState(null, '', `${location.pathname}?${q}${location.hash}`);
 }
 $('#preset').addEventListener('change', async (e) => {
   const id = e.target.value;
@@ -1030,9 +1036,42 @@ $('#exportPreset').addEventListener('click', async () => {
 
 // ---------- 型・サイズ ----------
 function buildTemplateCards() {
-  $('#templates').replaceChildren(...S.index.map((t) => h('button', {
-    type: 'button', class: `tpl-card ${S.tpl && S.tpl.id === t.id ? 'on' : ''}`, onclick: () => { say(''); selectTemplate(t.id); },
-  }, h('div', { class: 'th', style: `background-image:url("${t.thumb}")` }), h('span', {}, t.name))));
+  const box = $('#templates');
+  // カードは1回だけ作る（選び直すたびに作り直すと、その場で描いた小さな絵が消えてちらつく）
+  if (box.children.length !== S.index.length) {
+    box.replaceChildren(...S.index.map((t) => h('button', {
+      type: 'button', class: 'tpl-card', dataset: { id: t.id }, onclick: () => { say(''); selectTemplate(t.id); },
+    }, h('div', { class: 'th', style: `background-image:url("${t.thumb}")` }), h('span', {}, t.name))));
+    drawThumbsSoon();
+  }
+  for (const c of box.children) c.classList.toggle('on', !!S.tpl && S.tpl.id === c.dataset.id);
+}
+// 型の小さな絵：今選んでいる案件のトンマナで、その場で描く（見本の文言・素材なし）。
+// 描けるまで・描けなかったときは、用意してある thumb.png のまま。本番の画像（#stage の .ri-root）とは別に描く＝書き出しは変わらない。
+let thumbTimer = 0;
+function drawThumbsSoon() { clearTimeout(thumbTimer); thumbTimer = setTimeout(drawThumbs, 200); }
+async function drawThumbs() {
+  const tone = S.tone;
+  if (!tone || !S.index) return;
+  for (const card of [...$('#templates').children]) {
+    const th = card.querySelector('.th');
+    if (!th || !th.clientWidth) continue; // 隠れているあいだは描かない（出したときに描き直す）
+    try {
+      const tpl = await loadTemplate(card.dataset.id);
+      if (tone !== S.tone) return; // 待っているあいだに色が変わった：新しいほうに任せる
+      const size = tpl.def.sizes[0];
+      const st = { size, tone, values: sampleValues(tpl.def.fields), adjust: {} };
+      let host = th.querySelector('.th-live');
+      if (!host) { host = h('span', { class: 'th-live' }); host.attachShadow({ mode: 'open' }); th.append(host); }
+      const k = Math.min(th.clientWidth / size.w, th.clientHeight / size.h);
+      const wrap = h('div', { style: `position:absolute;left:${(th.clientWidth - size.w * k) / 2}px;top:${(th.clientHeight - size.h * k) / 2}px;width:${size.w}px;height:${size.h}px;transform:scale(${k});transform-origin:0 0` });
+      const root = render(tpl, st);
+      wrap.append(root);
+      host.shadowRoot.replaceChildren(h('style', {}, `${BASE_CSS}\n${toneCss(tone)}\n${tpl.css}`), wrap);
+      fit(root, tpl, st);
+      th.classList.add('live');
+    } catch (e) { console.warn(e); th.classList.remove('live'); }
+  }
 }
 function buildSizes() {
   $('#sizes').replaceChildren(...S.tpl.def.sizes.map((s) => h('button', {
@@ -1055,6 +1094,9 @@ function say(msg, err) {
   const el = $('#status');
   el.textContent = msg || '';
   el.classList.toggle('err', !!err);
+  // 「背景・キャラクター生成」の画面にも同じ知らせを出す（素材を入れたときの結果が見えるように）
+  const g = $('#genSay');
+  if (g) { g.textContent = msg || ''; g.classList.toggle('err', !!err); }
 }
 const pad = (n) => String(n).padStart(2, '0');
 function fileName(ext = 'png') {
@@ -1109,13 +1151,19 @@ $('#copyAreas').addEventListener('click', async () => {
   $('#copyAreas').textContent = 'コピーしました';
   setTimeout(() => { $('#copyAreas').textContent = '表をコピー'; }, 1500);
 });
-$('#project').addEventListener('change', async (e) => {
-  const id = e.target.value;
-  if (id === '__new') { e.target.value = S.project.id; await newProject(); return; }
-  if (!(await leaveOk())) { e.target.value = S.project.id; return; }
+// 案件を切り替える（保存していない変更があれば聞く）。切り替えたら true
+async function changeProject(id) {
+  if (!repoProject(id) || id === S.project.id) return id === S.project.id;
+  if (!(await leaveOk())) return false;
   await selectProject(id);
   try { localStorage.setItem('rim.project', S.project.id); } catch (err) { /* 保存できなくても困らない */ }
   if (new URLSearchParams(location.search).has('preset')) setQuery('');
+  return true;
+}
+$('#project').addEventListener('change', async (e) => {
+  const id = e.target.value;
+  if (id === '__new') { e.target.value = S.project.id; await newProject(); return; }
+  if (!(await changeProject(id))) e.target.value = S.project.id;
 });
 window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = '保存していない変更があります'; } });
 // 貼り付け（Ctrl/⌘＋V）：Geminiなどでコピーした画像を、そのまま素材として受ける
@@ -1158,7 +1206,39 @@ function openSettings() {
     msg.textContent = '登録しました。これで「保存」が押せます。';
     afterKey();
   });
-  const body = h('div', { class: 'settings' }, state,
+  // --- Claude の鍵（背景・キャラクター生成で使う）。GitHub の鍵とは別の名前で、このブラウザの中だけに覚える ---
+  const cState = h('p', { class: 'modal-msg', id: 'claudeState' });
+  const cInput = h('input', { type: 'password', class: 'modal-input', id: 'claudeInput', placeholder: 'Claude の鍵（API キー）を貼る', autocomplete: 'off', spellcheck: 'false' });
+  const cMsg = h('p', { class: 'hint', id: 'claudeMsg' });
+  const cShow = () => { cState.textContent = hasClaudeKey() ? '鍵：登録済み（このブラウザの中だけに覚えています）' : '鍵：まだ登録していません（無くても、入れた文をそのまま使って作れます）'; cClear.hidden = !hasClaudeKey(); };
+  const cClear = h('button', { type: 'button', class: 'mini ghost', id: 'claudeClear', onclick: () => { setClaudeKey(''); cShow(); cMsg.textContent = 'Claude の鍵を消しました'; cMsg.classList.remove('warnline'); } }, '鍵を消す');
+  const cReg = h('button', { type: 'button', class: 'mini', id: 'claudeSave' }, '登録');
+  cReg.addEventListener('click', async () => {
+    const v = cInput.value.trim();
+    if (!v) { cInput.focus(); return; }
+    cMsg.textContent = '確かめています…'; cMsg.classList.remove('warnline');
+    cReg.disabled = true;
+    try { await checkClaudeKey(v); } catch (e) { cMsg.textContent = e.message; cMsg.classList.add('warnline'); return; } finally { cReg.disabled = false; }
+    setClaudeKey(v);
+    cInput.value = '';
+    cShow();
+    cMsg.textContent = '登録しました。「背景・キャラクター生成」で、文を整えてから作れます。';
+  });
+  const claude = h('div', { class: 'settings-sec', id: 'claudeSec' },
+    h('h4', {}, 'Claude の鍵（背景・キャラクター生成で使う）'),
+    cState,
+    h('div', { class: 'modal-row' }, cInput, cReg),
+    cMsg,
+    h('p', { class: 'hint' }, '鍵は、このブラウザの中だけに置きます。入れた文は、プロンプトを作るときに Anthropic に送られます。'),
+    h('details', { class: 'howkey' }, h('summary', {}, 'Claude の鍵の作り方（Claude Console の画面で）'),
+      h('ol', {},
+        h('li', {}, h('a', { href: 'https://platform.claude.com/', target: '_blank', rel: 'noopener' }, 'Claude Console を開く'), '（ログインした状態で。チャットの Claude とは別の画面です）'),
+        h('li', {}, '「API keys」のページで、新しい鍵を作る（名前は好きなもの。例：rich-image-maker）'),
+        h('li', {}, '出てきた鍵をコピーして、上の欄に貼って「登録」（鍵が見えるのは作ったときの1回だけです）'),
+        h('li', {}, '使った分だけお金がかかります（1回の「プロンプトを作る」で数円ほど）。「Billing」で残高を入れておきます')),
+      h('p', { class: 'hint' }, '鍵は人に見せない・チャットに貼らない。')),
+    h('div', { class: 'modal-btns' }, cClear));
+  const body = h('div', { class: 'settings' }, h('h4', {}, '保存用の鍵（GitHub）'), state,
     h('p', { class: 'modal-msg' }, '画面の「保存」は、このツールの置き場（GitHub）に直接書き込みます。そのための鍵を、はじめに1回だけ登録します。鍵は、このブラウザの中だけに覚えます。'),
     h('div', { class: 'modal-row' }, input, reg),
     msg,
@@ -1167,16 +1247,66 @@ function openSettings() {
         h('li', {}, h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, '鍵を作る画面を開く'), '（GitHubにログインした状態で。「New fine-grained personal access token」という画面です）'),
         h('li', {}, h('b', {}, 'Token name'), '：好きな名前（例：rich-image-maker）'),
         h('li', {}, h('b', {}, 'Resource owner'), `：${t.owner}`),
-        h('li', {}, h('b', {}, 'Expiration'), '：「Custom」を選んで、1年後の日付'),
+        h('li', {}, h('b', {}, 'Expiration'), '：期限なしで使うなら「No expiration」。期限を付けるなら「Custom」を選んで日付を入れる'),
         h('li', {}, h('b', {}, 'Repository access'), `：「Only select repositories」を選んで、${t.repo} だけを選ぶ`),
         h('li', {}, h('b', {}, 'Permissions'), '：「Repository permissions」の「Contents」を「Read and write」にする（「Metadata」は自動で「Read-only」になります。ほかは触らない）'),
         h('li', {}, '「Generate token」を押す → 出てきた github_pat_ で始まる文字をコピーして、上の欄に貼って「登録」')),
-      h('p', { class: 'hint' }, '鍵は人に見せない・チャットに貼らない。期限が切れたら、同じ手順で作り直して登録し直します。')),
-    h('div', { class: 'modal-btns' }, clear, h('button', { type: 'button', class: 'mini ghost', id: 'settingsClose', onclick: () => m.close(null) }, '閉じる')));
+      h('p', { class: 'hint' }, '鍵は人に見せない・チャットに貼らない。期限を付けた鍵は、期限が切れたら同じ手順で作り直して登録し直します。')),
+    h('div', { class: 'modal-btns' }, clear),
+    claude,
+    h('div', { class: 'modal-btns' }, h('button', { type: 'button', class: 'mini ghost', id: 'settingsClose', onclick: () => m.close(null) }, '閉じる')));
   const m = modal('設定', body, { wide: true, id: 'settings' });
   show();
+  cShow();
 }
 $('#openSettings').addEventListener('click', openSettings);
+
+// ---------- 上のメニュー：背景・キャラクター生成（#gen）・ポップアップ2つ ----------
+// 「背景・キャラクター生成」は、同じページの中で <main> と入れ替えて出す（#gen）。元の画面は隠すだけ＝入力中の中身は消えない。
+let cameIn = false; // このページの中でメニューから入った（＝ブラウザの「戻る」で元の画面に戻れる）
+const inGen = () => location.hash === '#gen';
+function showView() {
+  const g = inGen();
+  $('main.main').hidden = g;
+  $('#gen').hidden = !g;
+  $('#openGen').classList.toggle('on', g);
+  if (g) gen.show(); else { layout(); drawThumbsSoon(); }
+}
+function openGen() { if (!inGen()) { cameIn = true; location.hash = 'gen'; } }
+function closeGen() {
+  if (!inGen()) return;
+  if (cameIn) { cameIn = false; history.back(); return; }
+  history.replaceState(null, '', `${location.pathname}${location.search}`);
+  showView();
+}
+window.addEventListener('hashchange', showView);
+// 少しのあいだ枠を光らせる（ポップアップから飛んできた場所）
+function flash(el) {
+  if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+  clearTimeout(el._flash);
+  el._flash = setTimeout(() => el.classList.remove('flash'), 2000);
+}
+// ブランドキットを開いて、その中の場所へ（where＝'art'：5 絵柄・キャラの説明／'assets'：6 素材）
+async function openKit(where) {
+  if (inGen()) { history.replaceState(null, '', `${location.pathname}${location.search}`); cameIn = false; showView(); }
+  if (!$('#kit').open) { $('#kit').open = true; await new Promise((r) => setTimeout(r, 150)); } // 開いた中身（部品の見本）が並ぶのを待つ
+  flash($(where === 'assets' ? '#kitSec6' : '#kitSec5'));
+}
+// 「キャラクターを入れる場所」のボタンから飛ぶ
+async function goPlace(where) {
+  if (where === 'gen') { openGen(); return; }
+  if (where === 'assets' || where === 'art') { await openKit(where); return; }
+  if (inGen()) { history.replaceState(null, '', `${location.pathname}${location.search}`); cameIn = false; showView(); }
+  flash($('#form .group') || $('#form'));
+}
+const gen = initGen({ S, intake, openSettings, openKit, changeProject, back: closeGen });
+$('#openGen').addEventListener('click', () => (inGen() ? closeGen() : openGen()));
+$('#openHelpTpl').addEventListener('click', () => openTplHelp(S.index || []));
+$('#openHelpChar').addEventListener('click', () => openCharHelp(goPlace));
 // ページのどこに落としても、画像がブラウザで開いてしまわないようにする
 for (const ev of ['dragover', 'drop']) window.addEventListener(ev, (e) => e.preventDefault());
 
@@ -1206,7 +1336,7 @@ window.RIM = {
   S, draw, buildForm, selectProject, selectTemplate, makePng, makeJpeg, tapAreas, isEmpty, loadPreset, applyPreset, presetData,
   values: () => cur().values, adjust: () => cur().adjust,
   setColors: (c) => { Object.assign(S.colorOver, c); setTone(); kit.render(); draw(); },
-  R, kit, dirty, saveKit, intake, addSession, saveAssetsForTest: saveAssets, gemText: (k) => { $('#gemKind').value = k; return kit.gemText(); },
+  R, kit, gen, dirty, saveKit, intake, addSession, saveAssetsForTest: saveAssets, gemText: (k) => { $('#gemKind').value = k; return kit.gemText(); },
   // 文字の飾りの確認用：入力欄の a〜b 文字目を選ぶ／今の欄の値（記号つき）／飾りを抜いた文字
   select: (path, a, b) => { const ed = document.querySelector(`#form .fld[data-path="${path}"] .ed`); ed.focus(); setSel(ed, a, b); D.sel = [a, b]; return ed.textContent.length; },
   deco: decoApply, plain,
@@ -1215,8 +1345,14 @@ window.RIM = {
   pick: async (path, file) => { const a = assetsFor('any').find((x) => x.name === file); await chooseImage(path, a); buildForm(); draw(); },
   warns: () => [...document.querySelectorAll('#form .fld.over')].map((e) => e.dataset.path),
 };
-window.RIM.ready = init().catch((e) => {
+window.RIM.ready = init().then(async () => {
+  showView();
+  // 型の小さな絵のために、全部の型を先に読んでおく（あとから読むと、ページを離れるときに読みかけが残る）
+  await Promise.all(S.index.map((t) => loadTemplate(t.id).catch(() => null)));
+  clearTimeout(thumbTimer);
+  await drawThumbs();
+}).catch((e) => {
   console.error(e);
-  $('.main').replaceChildren(h('div', { class: 'fatal' }, `読み込めませんでした：${e.message}`));
+  $('main.main').replaceChildren(h('div', { class: 'fatal' }, `読み込めませんでした：${e.message}`));
   throw e;
 });

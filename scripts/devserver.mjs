@@ -1,4 +1,4 @@
-// 確認用の配るサーバー。リポジトリの写し（一時フォルダ）を配り、同じサーバーの /__gh/ に「にせのGitHub」を持つ。
+// 確認用の配るサーバー。リポジトリの写し（一時フォルダ）を配り、同じサーバーの /__gh/ に「にせのGitHub」、/__an/ に「にせの Anthropic」を持つ。
 // 画面の「保存」をテストするとき、本物のリポジトリには何も書き込まない：
 //   にせのGitHubへのコミットは、写しのフォルダの中のファイルになる（＝push されたのと同じ）。
 //   actions() を呼ぶと、写しの中で build_manifest.py を走らせる（＝GitHub Actions が一覧を作り直して、公開ページが追いついたのと同じ）。
@@ -15,6 +15,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 export const TEST_TOKEN = 'github_pat_TEST_ONLY';
+// にせの Anthropic で通る鍵と、返す決まった文（「描いてほしいもの」）
+export const TEST_CLAUDE_KEY = 'claude_key_TEST_ONLY';
+export const FAKE_WANT = '・主役：30代の男性。うれしそうな笑顔\n・ポーズ：両手を上げてガッツポーズ\n・小道具：ノートパソコン（画面にチャート）\n・構図：正面から、上半身\n・雰囲気：少しコミカルで明るい';
 const gitSha = (type, buf) => crypto.createHash('sha1').update(`${type} ${buf.length}\0`).update(buf).digest('hex');
 
 export async function startDev() {
@@ -84,9 +87,32 @@ export async function startDev() {
     }
     return send(404, { message: 'Not Found' });
   };
+  // ---- にせの Anthropic（Messages API の、画面が使う1つだけ）。本物の API は呼ばない ----
+  // calls：届いたリクエスト（ヘッダーと中身。鍵の値は入れない）。fail：次の1回を、その番号と種類で失敗させる（{ status, type, message }）
+  // delay：返事を、そのミリ秒だけ遅らせる（「作っています…」のあいだを確かめる用）
+  const an = { calls: [], fail: null, want: FAKE_WANT, delay: 0 };
+  const anthropic = (req, res, url, body) => {
+    const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    const bad = (code, type, message) => send(code, { type: 'error', error: { type, message }, request_id: 'req_test' });
+    if (url.pathname !== '/__an/v1/messages' || req.method !== 'POST') return bad(404, 'not_found_error', 'Not found');
+    an.calls.push({ version: req.headers['anthropic-version'] || '', browser: req.headers['anthropic-dangerous-direct-browser-access'] || '', keyOk: req.headers['x-api-key'] === TEST_CLAUDE_KEY, body });
+    // 本物と同じく、ブラウザから直接呼ぶときのヘッダーと版が無ければ断る
+    if (req.headers['anthropic-dangerous-direct-browser-access'] !== 'true') return bad(401, 'authentication_error', 'CORS requests must set \'anthropic-dangerous-direct-browser-access\' header');
+    if (!req.headers['anthropic-version']) return bad(400, 'invalid_request_error', 'anthropic-version: header is required');
+    if (req.headers['x-api-key'] !== TEST_CLAUDE_KEY) return bad(401, 'authentication_error', 'invalid x-api-key');
+    if (an.fail) { const f = an.fail; an.fail = null; return bad(f.status, f.type, f.message || ''); }
+    if (!body || !body.model || !body.max_tokens || !Array.isArray(body.messages)) return bad(400, 'invalid_request_error', 'messages: field required');
+    return send(200, { id: 'msg_test', type: 'message', role: 'assistant', model: body.model, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: an.want }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 900, output_tokens: 300 } });
+  };
   const server = http.createServer((req, res) => {
     let url;
     try { url = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400).end(); return; }
+    if (url.pathname.startsWith('/__an/')) {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => { let body = null; try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null; } catch (e) { /* 空 */ } setTimeout(() => anthropic(req, res, url, body), an.delay); });
+      return;
+    }
     if (url.pathname.startsWith('/__gh/')) {
       const chunks = [];
       req.on('data', (c) => chunks.push(c));
@@ -107,8 +133,10 @@ export async function startDev() {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/`;
   return {
-    base, site, gh,
+    base, site, gh, an,
     api: `${base}__gh`,
+    // にせの Anthropic の向け先（画面には localStorage の rim.an で教える。手元のときだけ効く。app/claude.js）
+    anApi: `${base}__an`,
     // GitHub Actions の代わり：写しの中で一覧（manifest）とサムネイルを作り直す
     actions: () => execFileSync('python3', [path.join(site, 'scripts', 'build_manifest.py')], { stdio: 'ignore' }),
     close: () => { server.close(); fs.rmSync(site, { recursive: true, force: true }); },

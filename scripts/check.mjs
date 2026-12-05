@@ -6,6 +6,7 @@
 //   new ＝ 型4〜6の見本を docs/check/ に置く（アジセラ・BIBIの色で各1枚＋リッチメニューをスマホ幅に縮めたもの）
 //   kit ＝ ブランドキットまわりの見本を docs/check/ に置く（ブランドキットの画面・素材を入れる窓・Geminiに渡す文・ロゴを入れた型1〜6。
 //          自分でリポジトリの写しを配るので、python3 -m http.server は要らない。BASE_OLD を付けると、型1のアジセラの「直す前と後」も作る）
+//   menu ＝ 上のメニュー・ポップアップ2つ・「背景・キャラクター生成」の画面・設定の窓・型の小さな絵の見本を docs/check/ に置く（にせの Anthropic を使う。本物の API は呼ばない）
 //   manual ＝ 使い方マニュアル（manual.html）に載せる画面の写しを docs/manual/ に作り直す
 //   直す前と後を並べる： BASE_OLD=http://localhost:8766/ PW_DIR=… node scripts/check.mjs finish
 //     （BASE_OLD は、直す前のコミットを別のフォルダに出して配ったもの。docs/check/ に3枚できる）
@@ -15,7 +16,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startDev, TEST_TOKEN } from './devserver.mjs';
+import { startDev, TEST_TOKEN, TEST_CLAUDE_KEY } from './devserver.mjs';
 
 const require = createRequire(path.join(process.env.PW_DIR || process.cwd(), 'x.js'));
 const { chromium } = require('playwright-core');
@@ -434,13 +435,82 @@ if (what === 'kit') {
   dev.close();
 }
 
+// 上のメニュー・ポップアップ・「背景・キャラクター生成」・設定・型の小さな絵（docs/check/ に置く）
+if (what === 'menu') {
+  const DOCS = path.join(ROOT, 'docs', 'check');
+  const dev = await startDev();
+  const mk = async (w, hgt) => {
+    const c = await browser.newContext({ viewport: { width: w, height: hgt }, deviceScaleFactor: 1 });
+    await c.addInitScript(([api, an]) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); localStorage.setItem('rim.an', JSON.stringify({ api: an })); }, [dev.api, dev.anApi]);
+    const page = await c.newPage();
+    page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
+    return page;
+  };
+  const openM = async (page, q) => { await page.goto(`${dev.base}?${q}`); await page.evaluate(() => window.RIM.ready); await page.evaluate(() => window.RIM.S.fontsReady); await page.waitForTimeout(500); };
+  const shot = async (page, name, sel) => { await page.waitForTimeout(350); if (sel) await (await page.$(sel)).screenshot({ path: path.join(DOCS, name) }); else await page.screenshot({ path: path.join(DOCS, name) }); console.log('saved docs/check/' + name); };
+  const TALK = 'えーと、30代の男の人が、夜の部屋でノートパソコンを見てガッツポーズしてる。画面にはチャートが映ってて、うれしそうな顔。ちょっとコミカルな感じで';
+  // 上のメニュー（広い画面と、幅1200px）
+  const page = await mk(1500, 950);
+  await openM(page, 'project=ajisera');
+  await shot(page, '23_menu_top.png');
+  const narrow = await mk(1200, 700);
+  await openM(narrow, 'project=ajisera');
+  await shot(narrow, '23b_menu_top_1200.png', '.top');
+  await narrow.context().close();
+  // ポップアップ2つ
+  const tall = await mk(1500, 1250);
+  await openM(tall, 'project=ajisera');
+  await tall.click('#openHelpTpl');
+  await tall.waitForFunction(() => document.querySelectorAll('#helpTplNow tr').length > 1);
+  await shot(tall, '24_help_tpl.png', '#helpTpl');
+  await tall.keyboard.press('Escape');
+  await tall.click('#openHelpChar');
+  await shot(tall, '25_help_char.png', '#helpChar');
+  await tall.keyboard.press('Escape');
+  await tall.context().close();
+  // 生成の画面：入力前 → 鍵なし → 設定の窓 → 鍵あり（できたあと）→ 失敗
+  await page.click('#openGen');
+  await page.waitForFunction(() => !document.querySelector('#gen').hidden);
+  await shot(page, '26_gen_empty.png');
+  await page.fill('#genInput', TALK);
+  await page.click('#genMake');
+  await page.waitForFunction(() => !document.querySelector('#genOutBox').hidden);
+  await page.evaluate(() => document.querySelector('#genInput').closest('.step').scrollIntoView({ block: 'start' }));
+  await shot(page, '26c_gen_nokey.png');
+  await page.click('#openSettings');
+  await page.fill('#claudeInput', TEST_CLAUDE_KEY);
+  await page.click('#claudeSave');
+  await page.waitForFunction(() => document.querySelector('#claudeMsg').textContent.includes('登録しました'));
+  await page.click('#claudeSec .howkey summary');
+  await shot(page, '27_settings_claude.png', '#settings');
+  await page.click('#settingsClose');
+  await page.click('#genMake');
+  await page.waitForFunction(() => document.querySelector('#genNote').hidden && !document.querySelector('#genMake').disabled);
+  await shot(page, '26b_gen_done.png');
+  await page.evaluate(() => document.querySelector('#gen').scrollTo(0, document.querySelector('#gen').scrollHeight));
+  await shot(page, '26e_gen_bottom.png');
+  dev.an.fail = { status: 529, type: 'overloaded_error', message: 'Overloaded' };
+  await page.click('#genMake');
+  await page.waitForFunction(() => !!document.querySelector('#genNote.err'));
+  await page.evaluate(() => document.querySelector('#genInput').closest('.step').scrollIntoView({ block: 'start' }));
+  await shot(page, '26d_gen_fail.png');
+  // 型の小さな絵（アジセラ・BIBI・12月JV）
+  for (const p of ['ajisera', 'bibi', '12-jv-fx']) {
+    await openM(page, `project=${p}`);
+    await page.waitForFunction(() => document.querySelectorAll('#templates .th.live').length === document.querySelectorAll('#templates .tpl-card').length);
+    await shot(page, `28_thumbs_${p}.png`, '#panel .step:nth-of-type(2)');
+  }
+  await page.context().close();
+  dev.close();
+}
+
 // 使い方マニュアルの画面の写し（docs/manual/ に置く）
 if (what === 'manual') {
   const DIR = path.join(ROOT, 'docs', 'manual');
   fs.mkdirSync(DIR, { recursive: true });
   const dev = await startDev();
   const mctx = await browser.newContext({ viewport: { width: 1320, height: 860 }, deviceScaleFactor: 1 });
-  await mctx.addInitScript((api) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); }, dev.api);
+  await mctx.addInitScript(([api, an]) => { localStorage.setItem('rim.gh', JSON.stringify({ api })); localStorage.setItem('rim.an', JSON.stringify({ api: an })); }, [dev.api, dev.anApi]);
   const page = await mctx.newPage();
   page.on('pageerror', (e) => console.log('  [pageerror]', e.message));
   const shot = async (name, sel) => { await page.waitForTimeout(350); if (sel) await (await page.$(sel)).screenshot({ path: path.join(DIR, name) }); else await page.screenshot({ path: path.join(DIR, name) }); console.log('saved docs/manual/' + name); };
@@ -458,6 +528,13 @@ if (what === 'manual') {
   await page.waitForFunction(() => document.querySelector('#tokenMsg').textContent.includes('登録しました'));
   await page.click('#settings .howkey summary');
   await shot('1_settings_done.png', '#settings');
+  // Claude の鍵（背景・キャラクター生成で使う）
+  await page.fill('#claudeInput', TEST_CLAUDE_KEY);
+  await page.click('#claudeSave');
+  await page.waitForFunction(() => document.querySelector('#claudeMsg').textContent.includes('登録しました'));
+  await page.click('#claudeSec .howkey summary');
+  await page.evaluate(() => document.querySelector('#claudeSec').scrollIntoView({ block: 'start' }));
+  await shot('1_settings_claude.png', '#settings');
   await page.click('#settingsClose');
   // 2 案件
   await shot('2_project.png', '#panel .step');
@@ -478,7 +555,18 @@ if (what === 'manual') {
   await page.click('#kitFonts .fp-btn[data-role="display"]');
   await page.evaluate(() => document.querySelector('#kitParts').closest('.ks').scrollIntoView({ block: 'start' }));
   await shot('3_parts.png');
-  // 4 Gemini・素材
+  // 4 背景・キャラクター生成（新しい画面）
+  await page.click('#openGen');
+  await page.waitForFunction(() => !document.querySelector('#gen').hidden);
+  await page.fill('#genInput', 'えーと、30代の男の人が、夜の部屋でノートパソコンを見てガッツポーズしてる。画面にはチャートが映ってて、うれしそうな顔。ちょっとコミカルな感じで');
+  await shot('4_gen.png');
+  await page.click('#genMake');
+  await page.waitForFunction(() => !document.querySelector('#genOutBox').hidden && !document.querySelector('#genMake').disabled);
+  await page.evaluate(() => document.querySelector('#genOutBox').closest('.step').scrollIntoView({ block: 'start' }));
+  await shot('4_gen_done.png');
+  await page.click('#genBack');
+  await page.waitForFunction(() => document.querySelector('#gen').hidden);
+  // 4 今までのやり方（ブランドキットの「Geminiに渡す文をコピー」）・素材
   await page.selectOption('#gemKind', 'person');
   await page.click('#gemCopy');
   await page.evaluate(() => document.querySelector('#kitArt').closest('.ks').scrollIntoView({ block: 'start' }));

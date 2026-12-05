@@ -21,7 +21,25 @@ push のあとは GitHub Actions（`.github/workflows/manifest.yml`）が 2 と 
 - 保存先は、手で置くときと同じ場所：`assets/案件のid/project.json`（ブランドキット）・`assets/案件のid/種類_年月日_番号.拡張子`（素材）・`assets/案件のid/fonts/`（自分の書体）・`assets/案件のid/presets/`（文言セット）。1回の保存＝1つのコミット（日本語のメッセージ）。
 - 鍵＝fine-grained personal access token（このリポジトリだけ・Contents: Read and write）。画面の「設定」で登録（`app/github.js`）。鍵が無ければ、見る・試す・書き出すだけ。
 - 保存した直後は、公開ページの更新（数分）を待たずに使える：ブラウザの中に写しを持ち（`app/local.js`）、一覧（manifest）に同じ中身の印（`sha`・`rev`）が出たら写しを捨てる（`app/repo.js`）。`manifest.json`・`_thumbs/`・`out/` は今までどおり Actions が作る。
-- テストは本物に書き込まない：`scripts/devserver.mjs` がリポジトリの写しと「にせのGitHub」を配る（`scripts/uitest.mjs`・`scripts/check.mjs kit`／`manual`）。
+- テストは本物に書き込まない・本物の API を呼ばない：`scripts/devserver.mjs` がリポジトリの写しと「にせのGitHub」（`/__gh/`）・「にせの Anthropic」（`/__an/`。決まった文を返す・わざと失敗も返せる）を配る（`scripts/uitest.mjs`・`scripts/check.mjs kit`／`manual`／`menu`）。向け先を変えられるのは手元（localhost）のときだけ（localStorage の `rim.gh`・`rim.an`）。
+
+## 上のメニュー（グローバルメニュー）
+
+- 並び：`[保存できます]` 背景・キャラクター生成 ｜ 型とサイズの足し方 ｜ キャラクターを入れる場所 ｜ 使い方 ｜ 設定（`index.html` の `<nav class="top-nav">`。幅が足りなければ2段に折れる）。
+- 「型とサイズの足し方」「キャラクターを入れる場所」はポップアップ。文は `app/help.js` にまとめてある（司令塔が決めた文。言い回しを変えない）。「今ある型」は `templates/index.json` と各 `template.json` の `sizes` をその場で読む。
+- 「キャラクターを入れる場所」の4つのボタンは、その場所へ飛んで2秒ほど枠を光らせる（`app/app.js` の `goPlace`・`openKit`・`flash`。ブランドキットの節は `#kitSec1`〜`#kitSec6`）。
+- 型は画面からは足せない。足すときは下の「型」のとおり（司令塔が指示書を書く → CC が足す）。
+
+## 背景・キャラクター生成（`#gen`）
+
+- 流れ：音声入力で喋った文を入れる → Claude が「描いてほしいもの」に整える → 決まりをプログラムが足す → コピーして Gemini に貼る → できた絵を同じ画面の「＋ 素材を入れる」から入れる（`app/intake.js` の窓をそのまま使う）。
+- 画面は `app/gen.js`。`<main>` と入れ替えて出す（`location.hash` が `#gen`。元の画面は隠すだけ＝入力中の中身は消えない。ブラウザの「戻る」でも戻れる）。
+- **決まり（文字を入れない・緑の背景・大きさ・色）は Claude に書かせない。** `app/gemini.js` の `geminiText` が足す（`want`＝描いてほしいもの・`ratio`＝自分で選んだ比・`mode`＝場面のイラストの使い方 を渡す。渡さなければ、ブランドキットの「Geminiに渡す文をコピー」と同じ文）。
+- 作るもの：背景／人物・キャラ／場面のイラスト（切り抜いて使う＝緑の背景／四角い絵のまま使う＝背景つき）／飾り。大きさ：「型に合わせる」（型の `box` から比）／「自分で選ぶ」。
+- Claude を呼ぶのは `app/claude.js`（ブラウザから Messages API を直接。`anthropic-dangerous-direct-browser-access: true` のヘッダーが要る。サーバーは無い）。モデルは頭の定数 `MODEL` の1行だけ。
+- Claude の鍵（Anthropic の API キー）：「設定」の下の欄で登録。ブラウザの中（localStorage の `rim.claude`）だけ。GitHub の鍵（`rim.token`）とは別。**鍵の値を、リポジトリ・ファイル・ログ・報告に書かない。**
+- 鍵が無いとき：入れた文をそのまま差し込む（案内を出す）。失敗したとき：理由を日本語で1行出して［入れた文をそのまま使う］（黙って切り替えない）。
+- 最近作ったプロンプト：直近10件を localStorage（`rim.gen.history`）に。リポジトリには保存しない。
 
 ## 文言セット
 
@@ -53,17 +71,20 @@ push のあとは GitHub Actions（`.github/workflows/manifest.yml`）が 2 と 
 ## 型
 
 - 型を足す＝`templates/型のid/` を置く＋`templates/index.json` に1行。`app/` は触らない。書き方は `docs/型の作り方.md`。
+- 「2 型とサイズ」の小さな絵は、今選んでいる案件のトンマナでその場で描く（`app/app.js` の `drawThumbs`。見本の文言・素材なし）。`templates/型のid/thumb.png` は、描けるまで・描けなかったときの代わり。
 
 ## 作り
 
 - `app/engine.js` 型の読み込み・差し込み・自動縮小 ／ `app/tone.js` トンマナ（部品の見た目のCSS・背景の飾り） ／ `app/fonts.js` 選べる書体・自分の書体 ／ `app/rich.js` 文字の飾りの記法 ／ `app/images.js` 素材の読み込み・緑抜き ／ `app/export.js` PNG・JPEGの書き出し ／ `app/app.js` 画面
-- `app/kit.js` ブランドキット ／ `app/intake.js` 素材を入れる窓 ／ `app/gemini.js` Geminiに渡す文 ／ `app/github.js` GitHubへの保存（鍵） ／ `app/local.js` 手元の写し ／ `app/repo.js` 案件の一覧（公開ページ＋写し） ／ `app/ui.js` 聞く窓
+- `app/gen.js` 背景・キャラクター生成の画面 ／ `app/claude.js` Claude を呼ぶ（鍵・モデル） ／ `app/help.js` 上のメニューのポップアップの文
+- `app/kit.js` ブランドキット ／ `app/intake.js` 素材を入れる窓 ／ `app/gemini.js` Geminiに渡す文（決まりを足す） ／ `app/github.js` GitHubへの保存（鍵） ／ `app/local.js` 手元の写し ／ `app/repo.js` 案件の一覧（公開ページ＋写し） ／ `app/ui.js` 聞く窓
 - 右の画像を押すと左の入力欄へ飛ぶ：`app/app.js` の「右の画像を押すと、左の入力欄へ飛ぶ」（押した所から親へたどって `data-f`、写真・ロゴは `data-img`。文字が先。乗せたときの枠は `#stageBox` に重ねる別の要素で、`.ri-root` の中は触らない＝書き出しは変わらない）
 - 型には、ロゴの置き場（`logo`。初めは「なし」）と、素材の差し込み口の大きさ（`box`。Geminiに渡す文に使う）がある（`docs/型の作り方.md`）
 - 型は6つ：告知型・特典の一覧型・3つの特徴カード型・イベント告知（`event-multi`）・横長バナー（`banner-wide`）・リッチメニュー（`menu-2x2`。2500×1686・JPEGは1MB以下に自動調整・タップの範囲の表が出る）
 - 見た目の確認：`scripts/check.mjs`（`_check/` に書き出す。`_check/` はコミットしない。`long`＝2倍の文言／`colors`＝色3通り／`empty`＝任意の項目を空／`new`＝型4〜6の見本を `docs/check/` に／`tone`＝トンマナと文字の飾りの見本を `docs/check/` に。`PROJECT=案件のid` でその案件のトンマナで見る）
 - `scripts/render_presets.mjs` 文言セットを実寸のPNGとJPEGにして `out/` に置く（配るサーバーは中で立てる）
 - 画面の操作の確認：`scripts/uitest.mjs`（クリック・入力・ドラッグ・ダウンロード・文言セット・保存を実際にやる。配るサーバーは中で立てる。`BASE=公開URL` で公開先にも使える＝そのときは保存の確認はしない）
+- 上のメニュー・ポップアップ・生成の画面・設定の窓・型の小さな絵の見本：`scripts/check.mjs menu`（`docs/check/` に出る）
 - ブランドキットまわりの見本：`scripts/check.mjs kit`（`docs/check/` に出る）／マニュアルの画面の写し：`scripts/check.mjs manual`（`docs/manual/` に出る）
 - 直す前と後を並べた画像：`BASE_OLD=直す前を配っているURL node scripts/check.mjs finish`（`docs/check/` に出る）
 - 司令塔に見せる画像は `docs/check/` に置く（Pages で見える）
