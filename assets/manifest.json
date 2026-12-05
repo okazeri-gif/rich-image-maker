@@ -104,6 +104,72 @@
           "title": "12/13朝 案内7・リスクほぼゼロの理由"
         },
         {
+          "id": "12-13-8",
+          "template": "tokuten-list",
+          "sha": "381aeda2f4a665c3646dbb3a19d2e5fddb2cdfb6",
+          "title": "12/13夜 案内8・飯田が勧める理由"
+        },
+        {
+          "id": "12-14-10",
+          "template": "kokuchi",
+          "sha": "0d303e1e21882e5a81b76053817f97f2e74e0006",
+          "title": "12/14夜 案内10・相場が荒れた日も"
+        },
+        {
+          "id": "12-14-9-3",
+          "template": "tokucho-3",
+          "sha": "7bfc9eaa47f5d26dd736e4e34f261a6b24617dd5",
+          "title": "12/14朝 案内9・当日見られる3つ"
+        },
+        {
+          "id": "12-15-11",
+          "template": "tokuten-list",
+          "sha": "b3b7327d28cb7ad538ce55e026cd3f397082c75d",
+          "title": "12/15朝 案内11・たいせいの実績"
+        },
+        {
+          "id": "12-15-12-10-3",
+          "template": "tokucho-3",
+          "sha": "2d27889683a595e6ee0935c884ce41b8cdfbef48",
+          "title": "12/15夜 案内12・10分動画で分かる3つ"
+        },
+        {
+          "id": "12-16-13-3",
+          "template": "tokuten-list",
+          "sha": "fbd26f88c16a4c45fc0444ed4696151477799e4a",
+          "title": "12/16朝 案内13・やることは3つだけ"
+        },
+        {
+          "id": "12-16-17",
+          "template": "banner-wide",
+          "sha": "dcfeb9928d3e52097ebd3c31ec986b667f7f9986",
+          "title": "12/16夜 前日（17日回）"
+        },
+        {
+          "id": "12-17-17",
+          "template": "banner-wide",
+          "sha": "048c7ab425e53c680944b4022621f41e37706198",
+          "title": "12/17朝 当日朝（17日回）"
+        },
+        {
+          "id": "12-17-2-17",
+          "template": "banner-wide",
+          "sha": "d2b2f38ca4c2cc2fd3f5444db2283450de7945a9",
+          "title": "12/17夕 2時間前（17日回）"
+        },
+        {
+          "id": "12-18-19",
+          "template": "banner-wide",
+          "sha": "8bf0424ea5afb52b970db63de705674e40a1f948",
+          "title": "12/18夜 前日（19日回）"
+        },
+        {
+          "id": "12-19-19",
+          "template": "banner-wide",
+          "sha": "9ed78e95c444ea1123a3720f28c54a675e70ddf4",
+          "title": "12/19朝 当日朝（19日回）"
+        },
+        {
           "id": "12-jv",
           "template": "event-multi",
           "sha": "71be3b34819acdf1fa374b359aaec2c13cb33cd6",
