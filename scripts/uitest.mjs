@@ -768,6 +768,143 @@ const grab = async (sel) => {
   await tctx.close();
 }
 
+// ---------- 10c. 告知型の「見出しの寄せ」（左＝今までどおり／中央＝人物写真なし向け） ----------
+{
+  // 小見出し・飾り線・大見出しの行ごとの、左右の余白（実寸のpx）
+  const margins = () => stage((root) => {
+    const R = root.getBoundingClientRect();
+    const k = R.width / root.offsetWidth;
+    const lr = (l, r) => ({ l: Math.round((l - R.left) / k * 10) / 10, r: Math.round((R.right - r) / k * 10) / 10 });
+    const textBox = (el) => {
+      const rs = [];
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (!n.nodeValue.trim()) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for (const b of rg.getClientRects()) if (b.width > 0) rs.push(b);
+      }
+      return rs;
+    };
+    const out = {};
+    const kick = root.querySelector('.kicker');
+    if (kick) { const rs = textBox(kick); out.kicker = lr(Math.min(...rs.map((b) => b.left)), Math.max(...rs.map((b) => b.right))); }
+    const deco = root.querySelector('svg.deco path');
+    if (deco) { const b = deco.getBoundingClientRect(); out.deco = lr(b.left, b.right); }
+    // 大見出し：文字の四角を、行（行の高さ）ごとにまとめる
+    const h1 = root.querySelector('.h1');
+    const lh = parseFloat(getComputedStyle(h1).lineHeight) * k;
+    const top = h1.getBoundingClientRect().top;
+    const lines = new Map();
+    for (const b of textBox(h1)) {
+      const i = Math.floor(((b.top + b.bottom) / 2 - top) / lh);
+      const L = lines.get(i) || { l: Infinity, r: -Infinity };
+      L.l = Math.min(L.l, b.left); L.r = Math.max(L.r, b.right);
+      lines.set(i, L);
+    }
+    out.lines = [...lines.keys()].sort().map((i) => lr(lines.get(i).l, lines.get(i).r));
+    // 下線の飾り（.ul の ::after。.ul の箱に付く）の箱と、中の文字の左・右・下との差（px）。左のときと同じなら、ずれていない
+    out.ul = [...h1.querySelectorAll('.ul')].map((u) => {
+      const rs = textBox(u);
+      const b = u.getBoundingClientRect();
+      const r1 = (v) => Math.round(v / k * 10) / 10;
+      return [r1(b.left - Math.min(...rs.map((x) => x.left))), r1(b.right - Math.max(...rs.map((x) => x.right))), r1(b.bottom - Math.max(...rs.map((x) => x.bottom)))];
+    });
+    out.cls = [...root.classList].filter((c) => c.startsWith('headAlign-'));
+    return out;
+  });
+  // 下線の付き方が「左」のときと同じ（差1px以内）
+  const sameUl = (a, b) => a.length > 0 && a.length === b.length && a.every((x, i) => x.every((v, j) => Math.abs(v - b[i][j]) <= 1));
+  const sym = (m) => [m.kicker, m.deco, ...m.lines].filter(Boolean).every((x) => Math.abs(x.l - x.r) <= 2);
+  const show = (m) => [m.kicker && `小見出し${m.kicker.l}/${m.kicker.r}`, m.deco && `飾り線${m.deco.l}/${m.deco.r}`, ...m.lines.map((x, i) => `${i + 1}行目${x.l}/${x.r}`)].filter(Boolean).join('・');
+  const sel = '#form .fld[data-path="headAlign"] select';
+
+  // 書いていない文言セットは「左」
+  await go('?project=bibi&preset=webinar-kokuchi');
+  const l0 = await margins();
+  ok('見出しの寄せ：書いていない文言セットは「左」（選ぶ欄も「左」）', l0.cls.join() === 'headAlign-left' && (await page.inputValue(sel)) === 'left', l0.cls.join());
+
+  // 12-10-1 は「中央」
+  await go('?project=12-jv-fx&preset=12-10-1');
+  await page.selectOption(sel, 'left');
+  await settle();
+  const ulLeft2 = (await margins()).ul;
+  await page.selectOption(sel, 'center');
+  await settle();
+  const c0 = await margins();
+  ok('見出しの寄せ：12-10-1 は「中央」で開く', c0.cls.join() === 'headAlign-center' && (await page.inputValue(sel)) === 'center');
+  ok('見出しの寄せ：中央で、小見出し・飾り線・大見出しの行ごとの左右の余白が同じ（差2px以内）', sym(c0), show(c0));
+  ok('見出しの寄せ：中央で、下線の飾りが文字にぴったり付く（2行）', sameUl(c0.ul, ulLeft2), `中央 ${JSON.stringify(c0.ul)}／左 ${JSON.stringify(ulLeft2)}`);
+  ok('見出しの寄せ：文言セットに書き出すと headAlign: "center"', (await page.evaluate(() => window.RIM.presetData().data.values.headAlign)) === 'center');
+
+  // 1行の見出しでも
+  await page.evaluate(() => { window.RIM.values().headline = '__元手が増えない**理由**__'; window.RIM.draw(); });
+  await settle();
+  const c1 = await margins();
+  await page.selectOption(sel, 'left');
+  await settle();
+  const l1 = await margins();
+  ok('見出しの寄せ：中央で、大見出しが1行でも左右の余白が同じ・下線の飾りが文字に付く', c1.lines.length === 1 && sym(c1) && sameUl(c1.ul, l1.ul), `${show(c1)}・下線 中央 ${JSON.stringify(c1.ul)}／左 ${JSON.stringify(l1.ul)}`);
+
+  // 画面で選び直せる
+  ok('見出しの寄せ：画面で「左」に選び直すと、左に寄る', l1.cls.join() === 'headAlign-left' && l1.lines[0].l < l1.lines[0].r - 10, show(l1));
+  await page.selectOption(sel, 'center');
+  await settle();
+
+  // 3つのブランドキットで崩れない（見るだけ。保存はしない）
+  await go('?project=12-jv-fx&preset=12-10-1');
+  for (const pid of ['12-jv-fx', 'ajisera', 'bibi']) {
+    if (pid !== '12-jv-fx') {
+      await page.selectOption('#project', pid);
+      await page.waitForFunction((p) => window.RIM.S.project.id === p, pid);
+      // 案件を切り替えると最初の人物が自動で入るので、入り終わってから外す（中央＝人物写真なし向けの見た目を見る）
+      await page.waitForFunction(() => !!window.RIM.values().person, null, { timeout: 5000 }).catch(() => {});
+      await page.evaluate(() => { window.RIM.values().person = null; window.RIM.buildForm(); window.RIM.draw(); });
+      await settle();
+    }
+    const m = await margins();
+    const over = await page.evaluate(() => window.RIM.warns().filter((p) => p === 'kicker' || p === 'headline'));
+    ok(`見出しの寄せ：中央のまま、${pid} のブランドキットでも左右の余白が同じ・はみ出さない`, m.cls.join() === 'headAlign-center' && sym(m) && !over.length, show(m));
+    await page.locator('#stageBox').screenshot({ path: path.join(OUT, `10c_center_${pid}.png`) });
+  }
+
+  // 押すと入力欄へ飛ぶ（中央でも）
+  await go('?project=12-jv-fx&preset=12-10-1');
+  for (const p of ['kicker', 'headline']) {
+    const pt = await stage((root, sel2) => {
+      const el = root.querySelector(sel2);
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        const i = n.nodeValue.search(/\S/);
+        if (i < 0) continue;
+        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
+        const b = r.getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      }
+      return null;
+    }, p === 'kicker' ? '.kicker' : '.h1');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.click(pt.x, pt.y);
+    await page.waitForTimeout(60);
+    const got = await page.evaluate(() => document.activeElement?.closest('#form .fld')?.dataset.path || '');
+    ok(`見出しの寄せ：中央でも、${p === 'kicker' ? '小見出し' : '大見出し'}を押すとその欄へ飛ぶ`, got === p, got || 'なし');
+  }
+
+  // 人物写真あり＋中央：注意が出る（止めない）。左に戻すと消える
+  ok('見出しの寄せ：人物写真なし＋中央では、注意は出ない', !(await page.evaluate(() => window.RIM.warns())).includes('headAlign'));
+  // 12-jv-fx には人物の写真が無いので、人物の写真がある案件（アジセラ）に切り替えて入れる
+  await page.selectOption('#project', 'ajisera');
+  await page.waitForFunction(() => window.RIM.S.project.id === 'ajisera');
+  await page.waitForFunction(() => !!window.RIM.values().person); // 案件を切り替えると、最初の人物が自動で入る
+  await settle();
+  const hasP = await page.evaluate(() => !!window.RIM.values().person);
+  const w1 = await page.evaluate(() => window.RIM.warns());
+  const msg = await page.locator('#form .fld[data-path="headAlign"] .warn').innerText().catch(() => '');
+  ok('見出しの寄せ：人物写真あり＋中央で、注意「人物写真と見出しが重なることがあります」が出る', hasP && w1.includes('headAlign') && msg.includes('人物写真と見出しが重なることがあります'), w1.join(','));
+  await page.selectOption(sel, 'left');
+  await settle();
+  ok('見出しの寄せ：「左」に戻すと、注意は消える', !(await page.evaluate(() => window.RIM.warns())).includes('headAlign'));
+}
+
 // ---------- 11. 保存（にせのGitHubに向けて。本物のリポジトリには書き込まない） ----------
 if (dev) {
   const gh = dev.gh;

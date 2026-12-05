@@ -178,6 +178,8 @@ export function render(tpl, st) {
       root.style.setProperty(`--n-${f.id}`, n);
       root.setAttribute(`data-n-${f.id}`, n);
     }
+    // 選ぶ項目（type: "choice"）：選んだ値を「項目のid-値」のクラスにして付ける。選んでいない・知らない値なら default
+    if (f.type === 'choice') root.classList.add(`${f.id}-${choiceOf(f, values[f.id])}`);
     if (f.type === 'image' && f.adjust) {
       const a = (st.adjust || {})[f.id] || {};
       root.style.setProperty(`--${f.id}-x`, `${a.x || 0}px`);
@@ -223,6 +225,12 @@ function wrapNumbers(el) {
     if (last < t.length) frag.append(t.slice(last));
     n.parentNode.replaceChild(frag, n);
   }
+}
+
+// 選ぶ項目の今の値（選んでいない・知らない値なら default、それも無ければ最初の選択肢）
+export function choiceOf(f, v) {
+  const opts = (f.options || []).map((o) => o.value);
+  return opts.includes(v) ? v : (opts.includes(f.default) ? f.default : opts[0]);
 }
 
 function fieldDef(def, path) {

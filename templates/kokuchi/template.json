@@ -15,6 +15,11 @@
     { "id": "kicker", "label": "小見出し", "type": "text", "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.5, "sample": "理想の収入と自由な時間の両どりを可能に！" },
     { "id": "headline", "label": "大見出し（2行）", "type": "multiline", "rows": 2, "deco": ["em", "ul", "color", "size"], "emUnderline": true, "sizeAdjust": true, "fitMin": 0.45,
       "sample": "働く時間は**半分**で、\n__**収入**と**時間**を**2倍**__にする" },
+    { "id": "headAlign", "label": "見出しの寄せ", "type": "choice", "default": "left",
+      "options": [
+        { "value": "left", "label": "左（人物写真あり向け）" },
+        { "value": "center", "label": "中央（人物写真なし向け）", "warnWith": "person", "warn": "人物写真と見出しが重なることがあります" }
+      ] },
     { "id": "event", "label": "イベント名（3行まで）", "type": "multiline", "rows": 3, "deco": ["em", "b", "ul", "color", "size"], "fitMin": 0.45,
       "sample": "看護師免許の使い方\n完全攻略ウェビナー\n開催決定" },
     { "id": "month", "label": "月", "type": "text", "width": "s", "sample": "11" },

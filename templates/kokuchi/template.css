@@ -12,6 +12,9 @@
 
 .tpl-kokuchi .h1{position:absolute;top:240px;left:68px;width:932px;z-index:2;
   font-size:calc(76px*var(--fit,1));line-height:1.553em;white-space:nowrap}
+/* 見出しの寄せ＝中央（人物写真なし向け）：大見出しを横幅いっぱい（小見出しと同じ左右40px）にして、行ごとに中央へ。
+   小見出しと飾り線は、もとから左右の真ん中 */
+.tpl-kokuchi.headAlign-center .h1{left:40px;width:960px;text-align:center}
 .tpl-kokuchi .h1 .em-t{font-size:1.237em;padding:0 .02em;vertical-align:-.043em}
 
 /* 見出しの下〜ボタンの上。イベント名と日付の間は、見出しとイベント名の間と同じくらい空ける。

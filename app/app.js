@@ -1,6 +1,6 @@
 // 画面（左の入力・右のプレビュー）。型の中身は知らない。template.json から入力欄を作る。
 
-import { loadTemplate, ensureFonts, waitFonts, render, fit, tooSmall, BASE_CSS, isEmpty } from './engine.js';
+import { loadTemplate, ensureFonts, waitFonts, render, fit, tooSmall, BASE_CSS, isEmpty, choiceOf } from './engine.js';
 import { resolveTone, toneCss, toneFonts, mergeFonts, isLight, COLOR_KEYS, DEFAULT_TONE } from './tone.js';
 import { toRuns, fromRuns, plain, TONE_COLORS } from './rich.js';
 import { loadImage, loadThumb, remember } from './images.js';
@@ -118,7 +118,19 @@ async function loadFonts(tpl = S.tpl) {
   const css = await ensureFonts(fonts).catch(() => { say('フォントが読めません（ネット接続を確認）', true); return ''; });
   S.fonts = fonts; S.fontCss = `${css}\n${mine}`;
 }
+// 選ぶ項目で、いっしょに使うと崩れやすい組み合わせ（選択肢の warnWith の素材が入っているとき）。止めはしない
+function choiceWarns() {
+  const out = new Set();
+  const vals = cur().values;
+  for (const f of S.tpl.def.fields) {
+    if (f.type !== 'choice') continue;
+    const o = (f.options || []).find((x) => x.value === choiceOf(f, vals[f.id]));
+    if (o && o.warnWith && !isEmpty(vals[o.warnWith])) out.add(f.id);
+  }
+  return out;
+}
 function showWarns(warns) {
+  warns = new Set([...warns, ...choiceWarns()]);
   const small = S.root ? tooSmall(S.root, S.tpl, S.size) : new Set();
   for (const el of document.querySelectorAll('#form .fld[data-path]')) {
     el.classList.toggle('over', warns.has(el.dataset.path));
@@ -293,6 +305,19 @@ function textField(f, path) {
     input,
     h('div', { class: 'warn' }, '長すぎます（これ以上は小さくできません。文字を減らすか、改行してください）'),
     h('div', { class: 'warn small' }, 'スマホでは読めない小ささになります（文字を減らすか、改行してください）'));
+}
+
+// 選ぶ項目（type: "choice"）。選択肢に warn があれば、その注意を欄の下に出せるようにしておく
+function choiceField(f, path) {
+  const sel = h('select', { class: 'select', 'aria-label': f.label }, ...(f.options || []).map((o) => h('option', { value: o.value }, o.label)));
+  sel.value = choiceOf(f, getVal(path));
+  sel.addEventListener('change', () => { setVal(path, sel.value); draw(); });
+  sel.addEventListener('focus', () => decoFocus(null));
+  const warn = (f.options || []).find((o) => o.warn);
+  return h('div', { class: 'fld choice', dataset: { path } },
+    h('label', {}, f.label),
+    sel,
+    warn ? h('div', { class: 'warn' }, warn.warn) : null);
 }
 
 // ---------- 文字の飾り（入力欄の中の見た目と、上のボタンの列） ----------
@@ -528,7 +553,7 @@ function fieldRows(fields, prefix) {
   const out = [];
   let row = null;
   for (const f of fields) {
-    const el = f.type === 'image' ? picker(f, prefix + f.id) : f.type === 'repeat' ? repeatField(f) : textField(f, prefix + f.id);
+    const el = f.type === 'image' ? picker(f, prefix + f.id) : f.type === 'repeat' ? repeatField(f) : f.type === 'choice' ? choiceField(f, prefix + f.id) : textField(f, prefix + f.id);
     if (f.width && f.type !== 'image' && f.type !== 'repeat') {
       if (!row) { row = h('div', { class: 'inline' }); out.push(row); }
       row.append(el);
@@ -876,6 +901,7 @@ function presetData() {
       const v = src[f.id];
       if (f.type === 'image') o[f.id] = img(v, prefix + f.id);
       else if (f.type === 'repeat') o[f.id] = (v || []).map((it, i) => vals(f.fields, it, `${prefix}${f.id}.${i}.`));
+      else if (f.type === 'choice') o[f.id] = choiceOf(f, v);
       else o[f.id] = v == null ? '' : String(v);
     }
     return o;
