@@ -9,7 +9,7 @@
         "text": "#222222",
         "em": "#cc0000"
       },
-      "rev": "4dc2ed97fdf775dc1204e591c6cad13f1b774010",
+      "rev": "2a1803b31e82de665cb60f519ca7d6556c4c2b51",
       "tone": {
         "font": {
           "base": "Noto Sans JP",
@@ -17,37 +17,32 @@
           "hero": "Noto Sans JP"
         },
         "headline": {
-          "ground": "glow",
-          "hero": "outline"
+          "ground": "flat",
+          "hero": "gold3d"
         },
         "text": "glow",
-        "em": "grad",
-        "underline": "brush",
+        "em": "flat",
+        "underline": "marker",
         "band": {
-          "top": "line",
+          "top": "solid",
           "cap": "pill",
           "foot": "edge"
         },
         "card": {
           "style": "frame",
-          "number": "ring",
-          "chip": "rotate",
-          "radius": 20
+          "number": "plain",
+          "chip": "solid",
+          "radius": 12
         },
-        "button": "gloss",
-        "badge": "accent",
+        "button": "rim",
+        "badge": "seal",
         "bg": {
           "style": "tint",
-          "ground": [
-            "arcs",
-            "sparks"
-          ],
+          "ground": [],
           "hero": [
-            "rays",
-            "arcs",
-            "sparks"
+            "glints"
           ],
-          "density": 1
+          "density": 0.5
         },
         "colors": {
           "main": "#183c60",
@@ -59,6 +54,10 @@
           "edge": "#3a2400",
           "deep": "#0f2a45"
         }
+      },
+      "kit": {
+        "art": "白い地に紺と金。50〜70代の投資家に向けた、落ち着いて信頼できる雰囲気。人物は50〜70代の日本人が自宅でパソコンに向かう姿。キャラクターは使わない。",
+        "fonts": []
       },
       "assets": [],
       "presets": []
