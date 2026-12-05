@@ -1,0 +1,31 @@
+{
+  "title": "12/16朝 案内13・やることは3つだけ",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "Zoomが初めてでも、大丈夫",
+    "headline": "やることは**3つだけ**",
+    "items": [
+      {
+        "label": "①",
+        "desc": "LINEに登録して、申込フォームで1分",
+        "title": "参加する日を選ぶ"
+      },
+      {
+        "label": "②",
+        "desc": "当日、LINEに届きます",
+        "title": "届いたURLを押す"
+      },
+      {
+        "label": "③",
+        "desc": "パソコンでもスマホでもOK",
+        "title": "画面を見ているだけ"
+      }
+    ],
+    "tag": "明日と19日の2回だけ",
+    "button": "参加する日を選ぶ"
+  }
+}
