@@ -62,6 +62,12 @@
       "assets": [],
       "presets": [
         {
+          "id": "12-10-1",
+          "template": "kokuchi",
+          "sha": "fed8ee13ba6de624de06ec3d3afd2b095b4a97c0",
+          "title": "12/10朝 案内1・問いかけ"
+        },
+        {
           "id": "12-jv",
           "template": "event-multi",
           "sha": "71be3b34819acdf1fa374b359aaec2c13cb33cd6",
