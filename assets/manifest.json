@@ -59,7 +59,14 @@
           "deep": "#0f2a45"
         }
       },
-      "assets": [],
+      "assets": [
+        {
+          "file": "person_20261206_1.jpg",
+          "kind": "person",
+          "sha": "19d374db686fbc5cff9a4c99e9d26d0c0dd932bc",
+          "thumb": "_thumbs/person_20261206_1.147da037.png"
+        }
+      ],
       "presets": [
         {
           "id": "12-10-1",
