@@ -1,0 +1,34 @@
+{
+  "title": "iloop03 登録翌日・手元に残るもの",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "bg2": null,
+    "logo": null,
+    "kicker": "「聞いて終わり」にしないために",
+    "headline": "終わったとき、\n**手元に残る**もの",
+    "dates": [
+      {
+        "name": "1回目",
+        "date": "12月17日（木）",
+        "time": "20:00〜",
+        "note": "Zoom・参加無料"
+      },
+      {
+        "name": "2回目",
+        "date": "12月19日（土）",
+        "time": "13:00〜",
+        "note": "両日とも同じ内容です"
+      }
+    ],
+    "noticeLabel": "当日分かる",
+    "noticeTitle": "**実際の画面**で、この2つが分かります",
+    "noticeDesc": "①何を、どこで、誰に売るのか\n②自分は1日に何をするのか",
+    "deadlineLabel": "",
+    "deadlineTag": "",
+    "deadline": "",
+    "button": "ウェビナーの参加枠を確保する",
+    "sign": ""
+  }
+}
