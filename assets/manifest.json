@@ -223,6 +223,24 @@
           "template": "banner-wide",
           "sha": "8d34ef49daf7ff0bd6f899b4c6f4a79d414330dd",
           "title": "iloop06 12-15夜・あと2日"
+        },
+        {
+          "id": "iloop07-12-16-1",
+          "template": "banner-wide",
+          "sha": "bc5fc7ed8d0344f6c1b6d48f18aa8a1d1bd57cff",
+          "title": "iloop07 12-16夜・1回目は明日"
+        },
+        {
+          "id": "iloop08-12-17",
+          "template": "banner-wide",
+          "sha": "fe853922841433d98ef9b5b292ad1973946f2ff6",
+          "title": "iloop08 12-17朝・今夜"
+        },
+        {
+          "id": "iloop09-12-17-1",
+          "template": "banner-wide",
+          "sha": "c1155491b671a2692ceada5451f95b5d87100d35",
+          "title": "iloop09 12-17夜・あと1時間"
         }
       ]
     },
