@@ -241,6 +241,24 @@
           "template": "banner-wide",
           "sha": "c1155491b671a2692ceada5451f95b5d87100d35",
           "title": "iloop09 12-17夜・あと1時間"
+        },
+        {
+          "id": "iloop10-12-18-19",
+          "template": "banner-wide",
+          "sha": "8c8b9840e7b18f28347461d2d0a98e1b5ff0eec5",
+          "title": "iloop10 12-18朝・19日が最後"
+        },
+        {
+          "id": "iloop11-12-18",
+          "template": "banner-wide",
+          "sha": "a151b4e33585d12994c35d7780fdd45b4d2c764f",
+          "title": "iloop11 12-18夜・最後の回は明日"
+        },
+        {
+          "id": "iloop12-12-19",
+          "template": "banner-wide",
+          "sha": "eb7f2519cfa7427168e1ca6e678c28cab4068ce8",
+          "title": "iloop12 12-19朝・本日最後"
         }
       ]
     },
