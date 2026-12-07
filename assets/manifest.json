@@ -187,6 +187,18 @@
           "template": "event-multi",
           "sha": "71be3b34819acdf1fa374b359aaec2c13cb33cd6",
           "title": "12月JVのオプト前日告知"
+        },
+        {
+          "id": "iloop01",
+          "template": "event-multi",
+          "sha": "ddaaed82c095887bb961f7b116108d90ff5f47bd",
+          "title": "iloop01 挨拶"
+        },
+        {
+          "id": "iloop02-1-3",
+          "template": "tokucho-3",
+          "sha": "10886a7f0756873c8f5401eefae051e7dd2c2fa0",
+          "title": "iloop02 登録1時間後・要点3つ"
         }
       ]
     },
