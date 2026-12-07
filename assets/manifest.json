@@ -259,6 +259,12 @@
           "template": "banner-wide",
           "sha": "eb7f2519cfa7427168e1ca6e678c28cab4068ce8",
           "title": "iloop12 12-19朝・本日最後"
+        },
+        {
+          "id": "iloop13-12-19-1",
+          "template": "banner-wide",
+          "sha": "25272aebdf2de5f264f4bd2f7968fcb24121dc87",
+          "title": "iloop13 12-19昼・あと1時間"
         }
       ]
     },
