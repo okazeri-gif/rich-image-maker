@@ -1,0 +1,34 @@
+{
+  "title": "iloop01 挨拶",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "bg2": null,
+    "logo": null,
+    "kicker": "10分動画を見たら、すぐに",
+    "headline": "ウェビナーの**参加枠**を\n今すぐ確保してください",
+    "dates": [
+      {
+        "name": "1回目",
+        "date": "12月17日（木）",
+        "time": "20:00〜",
+        "note": "Zoom・参加無料"
+      },
+      {
+        "name": "2回目",
+        "date": "12月19日（土）",
+        "time": "13:00〜",
+        "note": "両日とも同じ内容です"
+      }
+    ],
+    "noticeLabel": "参加無料",
+    "noticeTitle": "**実際の画面**を見せながらお話しします",
+    "noticeDesc": "あの商品売り切れの裏側と、\nAIが作業を進めていく様子を、そのままお見せします。",
+    "deadlineLabel": "",
+    "deadlineTag": "",
+    "deadline": "",
+    "button": "ウェビナーの参加枠を確保する",
+    "sign": ""
+  }
+}
