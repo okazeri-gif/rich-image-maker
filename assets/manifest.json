@@ -199,6 +199,30 @@
           "template": "tokucho-3",
           "sha": "10886a7f0756873c8f5401eefae051e7dd2c2fa0",
           "title": "iloop02 登録1時間後・要点3つ"
+        },
+        {
+          "id": "iloop03",
+          "template": "event-multi",
+          "sha": "5f8e21e9d5ce732232270a2615823953f185f6c6",
+          "title": "iloop03 登録翌日・手元に残るもの"
+        },
+        {
+          "id": "iloop04-2-3",
+          "template": "tokucho-3",
+          "sha": "717905eaafacbe3cf6ce44c33984f38933a79ae7",
+          "title": "iloop04 登録2日後・3つの心配"
+        },
+        {
+          "id": "iloop05-3",
+          "template": "tokuten-list",
+          "sha": "f697079d534a152fbab389d8d186288a50e8e8f3",
+          "title": "iloop05 登録3日後・たいせいは何者か"
+        },
+        {
+          "id": "iloop06-12-15-2",
+          "template": "banner-wide",
+          "sha": "8d34ef49daf7ff0bd6f899b4c6f4a79d414330dd",
+          "title": "iloop06 12-15夜・あと2日"
         }
       ]
     },
