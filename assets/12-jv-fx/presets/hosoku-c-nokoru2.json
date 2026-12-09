@@ -1,0 +1,26 @@
+{
+  "title": "補足C 翌日・手元に残る2つ",
+  "template": "tokucho-3",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "logo": null,
+    "band": "",
+    "kicker": "ウェビナーが終わったとき",
+    "headline": "手元に残る**2つ**",
+    "cards": [
+      {
+        "title": "方法",
+        "desc": "投資の軍資金を\n金銭的なリスクほぼなく\n**毎月増やす方法**",
+        "image": null
+      },
+      {
+        "title": "やり方",
+        "desc": "その作業の\n**9割をAIに任せる**\nやり方",
+        "image": null
+      }
+    ],
+    "catch": "",
+    "button": ""
+  }
+}

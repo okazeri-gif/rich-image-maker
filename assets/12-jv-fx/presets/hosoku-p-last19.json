@@ -1,0 +1,28 @@
+{
+  "title": "補足P 12-18朝・ラストもう1回開催します",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "bg2": null,
+    "logo": null,
+    "kicker": "17日にお申し込みいただいた方へ",
+    "headline": "ラスト**もう1回**\n開催します",
+    "dates": [
+      {
+        "name": "最後の回",
+        "date": "12月19日（土）",
+        "time": "13:00〜15:00ごろ",
+        "note": "同じ内容・Zoom・無料"
+      }
+    ],
+    "noticeLabel": "ご案内",
+    "noticeTitle": "もう一度のお申し込みは**不要**です",
+    "noticeDesc": "{特大:ZoomのURLは、前回と同じです}",
+    "deadlineLabel": "",
+    "deadline": "",
+    "deadlineTag": "",
+    "button": "",
+    "sign": ""
+  }
+}

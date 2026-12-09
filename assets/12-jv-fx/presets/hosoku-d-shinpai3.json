@@ -1,0 +1,31 @@
+{
+  "title": "補足D 2日後・3つの心配→心配いりません",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "3つの心配",
+    "headline": "**心配いりません**",
+    "items": [
+      {
+        "label": "1",
+        "desc": "商売の経験がない",
+        "title": "利益が先に確定するので\n売れ残りがない"
+      },
+      {
+        "label": "2",
+        "desc": "パソコンが苦手",
+        "title": "作業のおよそ9割はAI"
+      },
+      {
+        "label": "3",
+        "desc": "もう若くない",
+        "title": "やるのは「これでいい」と\n決めることだけ"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "補足E 3日後・たいせいは何者か 4つの事実",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "たいせいは何者か",
+    "headline": "**4つの事実**",
+    "items": [
+      {
+        "label": "1",
+        "desc": "世界的なネット通販サービスの",
+        "title": "公認パートナー企業の代表"
+      },
+      {
+        "label": "2",
+        "desc": "そのサービスの",
+        "title": "本社の方と直接やりとり"
+      },
+      {
+        "label": "3",
+        "desc": "この商売の",
+        "title": "累計売上 2.3億円"
+      },
+      {
+        "label": "4",
+        "desc": "Kindleストア「マーケティング・eコマース」部門",
+        "title": "ランキング1位（2026年8月）"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

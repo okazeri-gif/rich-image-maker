@@ -1,0 +1,41 @@
+{
+  "title": "補足H 12-17朝・今日お伝えする5つのポイント",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "本日 20:00〜",
+    "headline": "今日お伝えする**5つのポイント**",
+    "items": [
+      {
+        "label": "1",
+        "desc": "",
+        "title": "元手が小さいと、なぜ無理をして減らすのか"
+      },
+      {
+        "label": "2",
+        "desc": "",
+        "title": "あの商品売り切れの画面の裏側"
+      },
+      {
+        "label": "3",
+        "desc": "",
+        "title": "日本に住んでいることが武器になる理由"
+      },
+      {
+        "label": "4",
+        "desc": "",
+        "title": "作業のおよそ9割をAIがこなす実演"
+      },
+      {
+        "label": "5",
+        "desc": "",
+        "title": "実際にやっている人の今の数字"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

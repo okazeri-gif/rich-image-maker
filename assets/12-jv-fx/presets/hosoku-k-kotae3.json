@@ -1,0 +1,31 @@
+{
+  "title": "補足K 12-18夜・明日のお昼に答えが出る3つ",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "12月19日（土）13:00〜 最後の回",
+    "headline": "明日、**答えが出る**3つ",
+    "items": [
+      {
+        "label": "1",
+        "desc": "これまで",
+        "title": "元手が大きく\nならなかった理由"
+      },
+      {
+        "label": "2",
+        "desc": "実際の画面で見えます",
+        "title": "金銭的リスクほぼゼロで\n元手を大きく作る方法"
+      },
+      {
+        "label": "3",
+        "desc": "",
+        "title": "「自分にもできるのか？？」"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

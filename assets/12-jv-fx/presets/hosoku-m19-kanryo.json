@@ -1,0 +1,28 @@
+{
+  "title": "補足M-19 申込完了・お申し込みの回と今すぐやる2つ（19日組）",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "bg2": null,
+    "logo": null,
+    "kicker": "「後出しジャンケン」完全攻略ウェビナー",
+    "headline": "参加枠を**確保**しました",
+    "dates": [
+      {
+        "name": "お申し込みの回",
+        "date": "12月19日（土）",
+        "time": "13:00〜15:00ごろ",
+        "note": "Zoom・無料"
+      }
+    ],
+    "noticeLabel": "今すぐやる2つ",
+    "noticeTitle": "**カレンダーアプリ**に予定を記入",
+    "noticeDesc": "{特大:{太:Zoomのアプリを入れる}（まだ持っていない人）}",
+    "deadlineLabel": "",
+    "deadline": "",
+    "deadlineTag": "",
+    "button": "",
+    "sign": ""
+  }
+}

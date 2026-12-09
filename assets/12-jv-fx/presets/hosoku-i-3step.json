@@ -1,0 +1,31 @@
+{
+  "title": "補足I あと1時間・今からでも間に合う3ステップ",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "お申し込みは1分で終わります",
+    "headline": "今からでも**間に合います**",
+    "items": [
+      {
+        "label": "ステップ1",
+        "desc": "1分で終わります",
+        "title": "フォームを送る"
+      },
+      {
+        "label": "ステップ2",
+        "desc": "送るとすぐに",
+        "title": "ZoomのURLが届く"
+      },
+      {
+        "label": "ステップ3",
+        "desc": "スマホだけで",
+        "title": "そのまま参加できる"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

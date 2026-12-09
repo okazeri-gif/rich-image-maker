@@ -1,0 +1,31 @@
+{
+  "title": "補足G 12-16夜・明日分かる3つのポイント",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "12月17日（木）20:00〜",
+    "headline": "明日分かる**3つのポイント**",
+    "items": [
+      {
+        "label": "1",
+        "desc": "相場に左右されずに",
+        "title": "金銭的リスクほぼゼロで\n元手を大きく作る方法"
+      },
+      {
+        "label": "2",
+        "desc": "実際の画面で",
+        "title": "AIがどう作業を\nこなすのか"
+      },
+      {
+        "label": "3",
+        "desc": "その場で答えが出ます",
+        "title": "「自分にも同じ結果を\n出せるのか？？」"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

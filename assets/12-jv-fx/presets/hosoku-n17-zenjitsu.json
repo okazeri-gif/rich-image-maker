@@ -1,0 +1,28 @@
+{
+  "title": "補足N-17 前日・Zoomアプリの準備（17日組）",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "bg2": null,
+    "logo": null,
+    "kicker": "「後出しジャンケン」完全攻略ウェビナー",
+    "headline": "いよいよ**明日**です",
+    "dates": [
+      {
+        "name": "お申し込みの回",
+        "date": "12月17日（木）",
+        "time": "20:00〜22:00ごろ",
+        "note": "Zoom・無料"
+      }
+    ],
+    "noticeLabel": "事前の準備",
+    "noticeTitle": "**Zoomのアプリ**の準備は大丈夫ですか？？",
+    "noticeDesc": "{特大:事前にダウンロードしておくと便利です}",
+    "deadlineLabel": "",
+    "deadline": "",
+    "deadlineTag": "",
+    "button": "",
+    "sign": ""
+  }
+}

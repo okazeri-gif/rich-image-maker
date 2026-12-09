@@ -1,0 +1,26 @@
+{
+  "title": "補足L 12-19朝・どちらを選びますか",
+  "template": "tokucho-3",
+  "size": "1040x1040",
+  "values": {
+    "bg": null,
+    "logo": null,
+    "band": "",
+    "kicker": "お金の増やし方",
+    "headline": "**どちら**を選びますか？？",
+    "cards": [
+      {
+        "title": "このまま",
+        "desc": "小さな元手のまま\nゆっくり増えるのを\n**何年も待つ**",
+        "image": null
+      },
+      {
+        "title": "正しい順番",
+        "desc": "先に元手を\n大きく作って\n**複利を早く効かせる**",
+        "image": null
+      }
+    ],
+    "catch": "今日の**13時**、必ず参加してくださいね",
+    "button": ""
+  }
+}

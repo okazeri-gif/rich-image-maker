@@ -189,6 +189,120 @@
           "title": "12月JVのオプト前日告知"
         },
         {
+          "id": "hosoku-a-atodashi",
+          "template": "tokucho-3",
+          "sha": "5dc19d81ebb8608541227e185a5bf316205bdb10",
+          "title": "補足A 2通目・ふつうの商売と後出しジャンケンの順番"
+        },
+        {
+          "id": "hosoku-b-5percent",
+          "template": "tokucho-3",
+          "sha": "dae1aeacff6172140d5bb6f819d1066a2486906e",
+          "title": "補足B 登録1時間後・同じ5％でも元手でこんなに違う"
+        },
+        {
+          "id": "hosoku-c-nokoru2",
+          "template": "tokucho-3",
+          "sha": "86430a3087864d33da9c54341eb7fd045f369d84",
+          "title": "補足C 翌日・手元に残る2つ"
+        },
+        {
+          "id": "hosoku-d-shinpai3",
+          "template": "tokuten-list",
+          "sha": "e40635869593d2efe4f9b2f45700b9362d71634c",
+          "title": "補足D 2日後・3つの心配→心配いりません"
+        },
+        {
+          "id": "hosoku-e-jijitsu4",
+          "template": "tokuten-list",
+          "sha": "6f9af8012af74346b5bc824856a5713a0c697d3b",
+          "title": "補足E 3日後・たいせいは何者か 4つの事実"
+        },
+        {
+          "id": "hosoku-f-junban",
+          "template": "tokucho-3",
+          "sha": "db3822d49a450d165176a131c01e4cb1604a1195",
+          "title": "補足F 12-15夜・間違った順番と正しい順番"
+        },
+        {
+          "id": "hosoku-g-ashita3",
+          "template": "tokuten-list",
+          "sha": "ba8634d347ee143f890f75dae9dca26d8745df0d",
+          "title": "補足G 12-16夜・明日分かる3つのポイント"
+        },
+        {
+          "id": "hosoku-h-konya5",
+          "template": "tokuten-list",
+          "sha": "65931bff0a346ecc7792d4f34dc75503e18f29b4",
+          "title": "補足H 12-17朝・今日お伝えする5つのポイント"
+        },
+        {
+          "id": "hosoku-i-3step",
+          "template": "tokuten-list",
+          "sha": "cdf2da60ea2bd5a40fa3817b7a7428fad0615272",
+          "title": "補足I あと1時間・今からでも間に合う3ステップ"
+        },
+        {
+          "id": "hosoku-j-19-3",
+          "template": "tokuten-list",
+          "sha": "ffb5cec6b9d630792b920e47b3f510f9094170fc",
+          "title": "補足J 12-18朝・明日お伝えする3つのポイント"
+        },
+        {
+          "id": "hosoku-k-kotae3",
+          "template": "tokuten-list",
+          "sha": "1ea47baf41a47972620da8b0aa1b181eca2265d7",
+          "title": "補足K 12-18夜・明日のお昼に答えが出る3つ"
+        },
+        {
+          "id": "hosoku-l-dochira",
+          "template": "tokucho-3",
+          "sha": "64511cc9a9bc8c82065d3a237670a2452bf7edde",
+          "title": "補足L 12-19朝・どちらを選びますか"
+        },
+        {
+          "id": "hosoku-m17-kanryo",
+          "template": "event-multi",
+          "sha": "814175726901489c599fbf47eee7eb696279d6f0",
+          "title": "補足M-17 申込完了・お申し込みの回と今すぐやる2つ（17日組）"
+        },
+        {
+          "id": "hosoku-m19-kanryo",
+          "template": "event-multi",
+          "sha": "e1a9da45db7b88d3ffbec30e60848977dd3a953b",
+          "title": "補足M-19 申込完了・お申し込みの回と今すぐやる2つ（19日組）"
+        },
+        {
+          "id": "hosoku-n17-zenjitsu",
+          "template": "event-multi",
+          "sha": "dbdd3ebe254af5c2ead708d6e3adb78debff1a70",
+          "title": "補足N-17 前日・Zoomアプリの準備（17日組）"
+        },
+        {
+          "id": "hosoku-n19-zenjitsu",
+          "template": "event-multi",
+          "sha": "df83c08f7a5f20144d2bdaf552f6c46c99693f35",
+          "title": "補足N-19 前日・Zoomアプリの準備（19日組）"
+        },
+        {
+          "id": "hosoku-o17-toujitsu",
+          "template": "banner-wide",
+          "sha": "851ef64b99c1f997074493b255b3b917916f1db6",
+          "title": "補足O-17 当日朝・今夜20:00スタート"
+        },
+        {
+          "id": "hosoku-o19-toujitsu",
+          "template": "banner-wide",
+          "sha": "da510c040092107f6a540317cf172bce7939dc33",
+          "title": "補足O-19 当日朝・今日13:00スタート"
+        },
+        {
+          "id": "hosoku-p-last19",
+          "template": "event-multi",
+          "sha": "eaeaa00072b097c75b72ac905259121ecf96ea5d",
+          "title": "補足P 12-18朝・ラストもう1回開催します"
+        },
+        {
           "id": "iloop01",
           "template": "event-multi",
           "sha": "ddaaed82c095887bb961f7b116108d90ff5f47bd",
@@ -251,7 +365,7 @@
         {
           "id": "iloop11-12-18",
           "template": "banner-wide",
-          "sha": "a151b4e33585d12994c35d7780fdd45b4d2c764f",
+          "sha": "03c7c921a342c3de5c6b7d2ff4adcbe3b567d251",
           "title": "iloop11 12-18夜・最後の回は明日"
         },
         {
