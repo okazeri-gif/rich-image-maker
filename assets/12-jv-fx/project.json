@@ -21,7 +21,7 @@
     "card": {
       "style": "frame",
       "number": "ring",
-      "chip": "rotate",
+      "chip": "solid",
       "radius": 20
     },
     "button": "gloss",

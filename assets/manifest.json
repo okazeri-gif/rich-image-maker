@@ -9,7 +9,7 @@
         "text": "#222222",
         "em": "#cc0000"
       },
-      "rev": "00bdb44dd00f6fe0bb06c6e56b15b42257ba1677",
+      "rev": "11c362792ace40a4c588d2366a271a2de75c748e",
       "tone": {
         "font": {
           "base": "Noto Sans JP",
@@ -31,7 +31,7 @@
         "card": {
           "style": "frame",
           "number": "ring",
-          "chip": "rotate",
+          "chip": "solid",
           "radius": 20
         },
         "button": "gloss",
