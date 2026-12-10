@@ -249,6 +249,36 @@
           "title": "補足J 12-18朝・明日お伝えする3つのポイント"
         },
         {
+          "id": "hosoku-jv07-junban",
+          "template": "tokucho-3",
+          "sha": "77002823328455c2a26ae6b30723d239b8c18ca8",
+          "title": "補足JV7 12-13朝・ふつうの投資と後出しジャンケンの順番"
+        },
+        {
+          "id": "hosoku-jv09-miru3",
+          "template": "tokuten-list",
+          "sha": "396804218be2379e120b27d49e494d8b32d62369",
+          "title": "補足JV9 12-14朝・当日実際の画面で見られる3つ"
+        },
+        {
+          "id": "hosoku-jv10-souba",
+          "template": "tokucho-3",
+          "sha": "d07b4daa77520f87d540450286ef5d91d1af8b13",
+          "title": "補足JV10 12-14夜・相場まかせと相場の外で元手を作る"
+        },
+        {
+          "id": "hosoku-jv12-douga3",
+          "template": "tokuten-list",
+          "sha": "ab927df232cb8542c34d91af222eb2bac9a64609",
+          "title": "補足JV12 12-15夜・10分の動画で分かる3つ"
+        },
+        {
+          "id": "hosoku-jv13-3step",
+          "template": "tokuten-list",
+          "sha": "22e2768e98382b8269b81bdd685d60500c43020b",
+          "title": "補足JV13 12-16朝・参加までの3ステップ"
+        },
+        {
           "id": "hosoku-k-kotae3",
           "template": "tokuten-list",
           "sha": "1ea47baf41a47972620da8b0aa1b181eca2265d7",

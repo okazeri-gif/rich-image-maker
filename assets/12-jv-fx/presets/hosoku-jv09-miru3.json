@@ -1,0 +1,31 @@
+{
+  "title": "補足JV9 12-14朝・当日実際の画面で見られる3つ",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "17日（木）・19日（土）のウェビナーで",
+    "headline": "実際の画面で**見られる3つ**",
+    "items": [
+      {
+        "label": "1",
+        "desc": "LINEでお見せした",
+        "title": "あの「売り切れ動画の裏側」"
+      },
+      {
+        "label": "2",
+        "desc": "その場で実演！",
+        "title": "利益確定までの9割の作業を\nAIが代行！"
+      },
+      {
+        "label": "3",
+        "desc": "何から、どの順番で",
+        "title": "投資の元手が\n大きくなっていく道筋"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

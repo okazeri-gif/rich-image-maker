@@ -1,0 +1,31 @@
+{
+  "title": "補足JV13 12-16朝・参加までの3ステップ",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "Zoomが初めての方も大丈夫です",
+    "headline": "参加までは**3ステップ**",
+    "items": [
+      {
+        "label": "ステップ1",
+        "desc": "1分で終わります",
+        "title": "LINEに登録して\n参加する日を選ぶ"
+      },
+      {
+        "label": "ステップ2",
+        "desc": "当日になったら",
+        "title": "LINEに届くURLを押す"
+      },
+      {
+        "label": "ステップ3",
+        "desc": "パソコンでもスマホでも",
+        "title": "Zoomが開いたら\nそのまま参加"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}

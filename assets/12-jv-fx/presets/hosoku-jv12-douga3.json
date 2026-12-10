@@ -1,0 +1,31 @@
+{
+  "title": "補足JV12 12-15夜・10分の動画で分かる3つ",
+  "template": "tokuten-list",
+  "size": "1040x1300",
+  "values": {
+    "bg": null,
+    "person": null,
+    "logo": null,
+    "kicker": "LINE登録ですぐに届きます",
+    "headline": "10分の動画で**分かる3つ**",
+    "items": [
+      {
+        "label": "1",
+        "desc": "利益率を上げなくてもお金が増える",
+        "title": "「3つ目の数字」の正体"
+      },
+      {
+        "label": "2",
+        "desc": "なぜ利益を先に確定できるのか",
+        "title": "「後出しジャンケン」\nの仕組み"
+      },
+      {
+        "label": "3",
+        "desc": "金銭的なリスクほぼゼロで始める",
+        "title": "元手を大きく作る\n「3つの条件」"
+      }
+    ],
+    "tag": "",
+    "button": ""
+  }
+}
