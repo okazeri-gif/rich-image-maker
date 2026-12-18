@@ -1,0 +1,25 @@
+{
+  "title": "11通目 12/26朝 ロスタイム・本日14時から",
+  "template": "event-multi",
+  "size": "1040x1040",
+  "values": {
+    "kicker": "ロスタイム・本当に最後のご案内",
+    "headline": "本日**14時**から\n今からでも間に合います",
+    "dates": [
+      {
+        "name": "1日店長 体験ワークショップ",
+        "date": "12月26日（土）",
+        "time": "14:00〜（約2時間）",
+        "note": "Zoom・参加無料"
+      }
+    ],
+    "noticeLabel": "準備するもの",
+    "noticeTitle": "パソコン（あればベスト）",
+    "noticeDesc": "スマホでも参加できます\n電卓（スマホでOK）・メモできるもの",
+    "deadlineLabel": "",
+    "deadline": "",
+    "deadlineTag": "",
+    "button": "",
+    "sign": "{大:※当日はセールスなどは一切ありません。}"
+  }
+}

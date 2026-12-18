@@ -75,3 +75,12 @@
 .tpl-tokucho-3 .logo{position:absolute;left:34px;top:8px;z-index:6;max-width:220px;max-height:40px}
 .tpl-tokucho-3.has-band .logo{left:28px;top:44px;transform:translateY(-50%);max-width:150px;max-height:60px}
 .tpl-tokucho-3.has-band.has-logo .band>span{max-width:600px}
+
+/* カードの間の矢印（link=arrow のときだけ）：カードの間をあけ、間に太い右向きの矢印 */
+.tpl-tokucho-3.link-arrow .cards{--gap:104px}
+.tpl-tokucho-3.link-arrow .cd:not(:last-child)::after{content:"";position:absolute;top:50%;right:calc(-1 * var(--gap) / 2);width:96px;height:110px;
+  transform:translate(50%,-50%);z-index:3;background:var(--c-main);
+  clip-path:polygon(0 30%,52% 30%,52% 0,100% 50%,52% 100%,52% 70%,0 70%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+/* いちばん下の小さい注記（空欄なら消える） */
+.tpl-tokucho-3 .note{flex:none;width:940px;text-align:center;white-space:nowrap;margin-top:18px;font-weight:700;font-size:calc(26px*var(--fit,1));line-height:1.3;letter-spacing:.04em;color:var(--c-text)}
+.tpl-tokucho-3.has-note .wrap{padding-bottom:30px}

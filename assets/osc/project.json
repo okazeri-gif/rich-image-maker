@@ -1,0 +1,54 @@
+{
+  "name": "OSC（12/26 1日店長WS）",
+  "tone": {
+    "font": {
+      "base": "Noto Sans JP",
+      "display": "Noto Serif JP",
+      "hero": "Noto Serif JP"
+    },
+    "headline": {
+      "ground": "glow",
+      "hero": "outline"
+    },
+    "text": "glow",
+    "em": "grad",
+    "underline": "brush",
+    "band": {
+      "top": "solid",
+      "cap": "pill",
+      "foot": "edge"
+    },
+    "card": {
+      "style": "frame",
+      "number": "ring",
+      "chip": "solid",
+      "radius": 16
+    },
+    "button": "gloss",
+    "badge": "seal",
+    "bg": {
+      "style": "tint",
+      "ground": [
+        "rays"
+      ],
+      "hero": [
+        "rays",
+        "sparks"
+      ],
+      "density": 0.8
+    },
+    "colors": {
+      "main": "#0e2f4d",
+      "band": "#0a2238",
+      "deep": "#081a2c",
+      "accent": "#c9a24a",
+      "text": "#1e2a36",
+      "em": "#e2262b",
+      "badge": "#e2262b",
+      "edge": "#3a2400"
+    }
+  },
+  "kit": {
+    "art": "OSC公式HPに合わせた紺×白×赤（ボタン）×金（実績の月桂樹）。見出しは太めの明朝体。ロゴ・写真・OSCの文字は画像に入れない（23日のたいせいリストでも使い回すため）。"
+  }
+}

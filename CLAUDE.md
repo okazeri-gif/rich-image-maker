@@ -71,6 +71,7 @@ push のあとは GitHub Actions（`.github/workflows/manifest.yml`）が 2 と 
 ## 型
 
 - 型を足す＝`templates/型のid/` を置く＋`templates/index.json` に1行。`app/` は触らない。書き方は `docs/型の作り方.md`。
+- 3つの特徴カード型に `link`（カードの間の矢印）・`note`（下の注記）、特典の一覧型に `note` を足した（2026-12-18）
 - 「2 型とサイズ」の小さな絵は、今選んでいる案件のトンマナでその場で描く（`app/app.js` の `drawThumbs`。見本の文言・素材なし）。`templates/型のid/thumb.png` は、描けるまで・描けなかったときの代わり。
 
 ## 作り

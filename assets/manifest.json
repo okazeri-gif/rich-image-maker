@@ -668,6 +668,102 @@
           "title": "ウェビナー告知"
         }
       ]
+    },
+    {
+      "id": "osc",
+      "name": "OSC（12/26 1日店長WS）",
+      "colors": {
+        "main": "#0e2f4d",
+        "accent": "#c9a24a",
+        "text": "#1e2a36",
+        "em": "#e2262b"
+      },
+      "rev": "ef5bce0e870fbcb0d4a0c2fdcc415dd9fe62c298",
+      "tone": {
+        "font": {
+          "base": "Noto Sans JP",
+          "display": "Noto Serif JP",
+          "hero": "Noto Serif JP"
+        },
+        "headline": {
+          "ground": "glow",
+          "hero": "outline"
+        },
+        "text": "glow",
+        "em": "grad",
+        "underline": "brush",
+        "band": {
+          "top": "solid",
+          "cap": "pill",
+          "foot": "edge"
+        },
+        "card": {
+          "style": "frame",
+          "number": "ring",
+          "chip": "solid",
+          "radius": 16
+        },
+        "button": "gloss",
+        "badge": "seal",
+        "bg": {
+          "style": "tint",
+          "ground": [
+            "rays"
+          ],
+          "hero": [
+            "rays",
+            "sparks"
+          ],
+          "density": 0.8
+        },
+        "colors": {
+          "main": "#0e2f4d",
+          "band": "#0a2238",
+          "deep": "#081a2c",
+          "accent": "#c9a24a",
+          "text": "#1e2a36",
+          "em": "#e2262b",
+          "badge": "#e2262b",
+          "edge": "#3a2400"
+        }
+      },
+      "kit": {
+        "art": "OSC公式HPに合わせた紺×白×赤（ボタン）×金（実績の月桂樹）。見出しは太めの明朝体。ロゴ・写真・OSCの文字は画像に入れない（23日のたいせいリストでも使い回すため）。",
+        "fonts": []
+      },
+      "assets": [],
+      "presets": [
+        {
+          "id": "04-12-22-te-wo-ugokasu",
+          "template": "tokucho-3",
+          "sha": "0eb79b2a6f197f87d28486e3d54c5bbba5b64a17",
+          "title": "4通目 12/22夜 聞くだけの3時間より手を動かす2時間"
+        },
+        {
+          "id": "07-12-24-issho-ni",
+          "template": "tokuten-list",
+          "sha": "aa1e9209aa0e88338f7814933f1f94345764626b",
+          "title": "7通目 12/24朝 パソコンが苦手でも一緒にやる"
+        },
+        {
+          "id": "08-12-24-dentaku",
+          "template": "tokuten-list",
+          "sha": "252eee1d0cbbb9c797d5ef37d21581d6a7158b7b",
+          "title": "8通目 12/24夜 本当に稼げる？は自分の電卓で"
+        },
+        {
+          "id": "10-12-25-kotoshi-no-uchi",
+          "template": "tokucho-3",
+          "sha": "ebc43a5fff28fb60a512b8f894a048876ba5887a",
+          "title": "10通目 12/25夜 来年こそはを今年のうちに"
+        },
+        {
+          "id": "11-12-26-losstime",
+          "template": "event-multi",
+          "sha": "5389ad7c2d1d9867ebf31fc6b73010fb11ee3cda",
+          "title": "11通目 12/26朝 ロスタイム・本日14時から"
+        }
+      ]
     }
   ]
 }
