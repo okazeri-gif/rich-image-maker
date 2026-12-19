@@ -762,6 +762,18 @@
           "template": "event-multi",
           "sha": "5389ad7c2d1d9867ebf31fc6b73010fb11ee3cda",
           "title": "11通目 12/26朝 ロスタイム・本日14時から"
+        },
+        {
+          "id": "i5-12-21-point3",
+          "template": "tokuten-list",
+          "sha": "6dbb9ec9dd5c572dfb862c37f223dbe7dd6f2ca0",
+          "title": "iLoop I-5 12/21夜 動画の大事なポイント3つ"
+        },
+        {
+          "id": "i6-12-22-temoto",
+          "template": "tokucho-3",
+          "sha": "8bd72b15a5b6ce19b523bcda7bfeca3fa075fcbe",
+          "title": "iLoop I-6 12/22夜 2時間後に手元に残るもの"
         }
       ]
     }
